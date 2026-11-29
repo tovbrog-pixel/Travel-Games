@@ -1438,12 +1438,17 @@ const W3 = (() => {
     // lamps and a porter walking the aisle
     for (let x = -Lc / 2 + 2; x < Lc / 2; x += 4) { const l = new THREE.Mesh(geo('carlamp', () => new THREE.SphereGeometry(0.14, 10, 8)), glow('carlampm', 0xfff0c8, 0xffd090, 2.0)); l.position.set(x, Hc - 0.25, 0); scene.add(l); const lc = new THREE.PointLight(0xffd090, 0.0, 7, 1.5); lc.position.set(x, Hc - 0.35, 0); lc.userData.base = 3.2; scene.add(lc); lampLights.push(lc); }
     { const p = person(-6, 0, pst, { kind: 'officer', color: '#1a1a1a' }); npcs.push(Object.assign(p, { path: [[-7, 0], [7, 0]], seg: 0, t: 0.3, speed: 0.5, phase: 0 })); }
+    // pass 62: after 9 p.m. the porter makes up the berths: heavy green curtains closed along the aisle, boots set out beneath them, the lamps turned low
+    { const hr = spec.hour || 12; if (hr >= 21 || hr < 6) { const cm = mat('berthcurtain', () => M({ color: 0x2a4a3a, roughness: 1, side: THREE.DoubleSide, map: canvasTex('pleat', 64, 8, (c, W, Hh) => { for (let x = 0; x < W; x++) { const v = 0.75 + 0.25 * Math.sin(x * 0.8); c.fillStyle = `rgb(${Math.round(255 * v)},${Math.round(255 * v)},${Math.round(255 * v)})`; c.fillRect(x, 0, 1, Hh); } }, [6, 1]) }));
+        for (const sz of [-1, 1]) { const cu = new THREE.Mesh(new THREE.PlaneGeometry(Lc - 2, 2.35), cm); cu.position.set(0, 1.3, sz * 0.48); scene.add(cu); for (let x = -Lc / 2 + 1; x < Lc / 2; x += 2) if (R() < 0.6) for (const bx of [-0.1, 0.1]) box(0.1, 0.12, 0.26, mat('dark0', () => M({ color: 0x1b1714, roughness: 0.6 })), x + bx, 0.06, sz * 0.36, false); }
+        idlers.forEach(p => { p.g.visible = false; p.cull = true; }); for (let i = idlers.length - 1; i >= 0; i--) if (idlers[i].cull) { scene.remove(idlers[i].g); idlers.splice(i, 1); }
+        scene.traverse(o => { if (o.isPointLight) o.intensity *= 0.45; }); spec._made = true; } }
     // pass 42: valises and hatboxes on the empty seats, brass cuspidors in the aisle, readers with their papers
     { const leatherB = mat('valise', () => M({ color: 0x4a2a16, roughness: 0.55 })), hatbox = mat('hatbox', () => M({ color: 0xd8c8a8, roughness: 0.8 }));
       for (let x = -Lc / 2 + 1; x < Lc / 2; x += 2) for (const sz of [-1, 1]) { if (R() < 0.5) continue; const zc = sz * 0.95, dx = R() < 0.5 ? -0.75 : 0.75; if (R() < 0.5) box(0.45, 0.28, 0.2, leatherB, x + dx, 0.82, zc, true); else { const hb = new THREE.Mesh(geo('hatboxg', () => new THREE.CylinderGeometry(0.17, 0.17, 0.22, 14)), hatbox); hb.position.set(x + dx, 0.79, zc); scene.add(hb); } }
       for (const x of [-5, 3]) { const cu = new THREE.Mesh(geo('cuspidor', () => lathe([[0.001, 0], [0.14, 0], [0.16, 0.08], [0.1, 0.14], [0.13, 0.18], [0.001, 0.16]])), mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }))); cu.position.set(x, 0.07, 0.35); scene.add(cu); }
       idlers.forEach(p => { if (R() < 0.45 && p.kind === 'man') { const pp = new THREE.Mesh(geo('paper', () => new THREE.PlaneGeometry(0.42, 0.52)), mat('paperm', () => M({ map: paperTex(), side: THREE.DoubleSide }))); pp.position.set(0, 1.25, 0.34); pp.rotation.x = -0.35; p.body.add(pp); p.armL.rotation.x = -1.1; p.armR.rotation.x = -1.1; p.busy = 'read'; } }); }
-    bounds = { x0: -Lc / 2 + 0.4, x1: Lc / 2 - 0.4, z0: -1.3, z1: 1.3, y: 0 };
+    bounds = { x0: -Lc / 2 + 0.4, x1: Lc / 2 - 0.4, z0: spec._made ? -0.3 : -1.3, z1: spec._made ? 0.3 : 1.3, y: 0 };
     P.x = -2.6; P.z = 0.0; P.y = 1.55; yaw = Math.PI - 0.6; pitch = -0.08;
   }
   function interiorEuro(spec) {
