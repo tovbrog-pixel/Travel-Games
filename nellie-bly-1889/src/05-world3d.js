@@ -638,6 +638,22 @@ const W3 = (() => {
       if (kind === 'man') { const shirt = new THREE.Mesh(geo('shirt', () => new THREE.BoxGeometry(0.12, 0.22, 0.02)), M({ color: 0xf2efe6 })); add2(shirt, 0, 1.33, 0.18); }
       if (kind === 'tunic') { const tun = new THREE.Mesh(geo('tunicskirt', () => lathe([[0.2, 0], [0.24, -0.32], [0.001, -0.32]].reverse())), cm); add2(tun, 0, 0.88, 0); }
     }
+    // pass 32: clothing detail: lapels, buttons, watch chains, ties and collars; sailors' square collars; officers' gilt; sashes, shoulder drapes, frog fastenings, shawls and aprons
+    { const gold = mat('gilt', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 })), btnM = mat('btn', () => M({ color: 0x1a1410, roughness: 0.4 })), white = mat('collarw', () => M({ color: 0xf4f0e6 }));
+      if (kind === 'man' || kind === 'officer') {
+        for (const sx of [-1, 1]) { const lp = new THREE.Mesh(geo('lapel', () => new THREE.BoxGeometry(0.05, 0.2, 0.015)), new THREE.MeshStandardMaterial({ color: new THREE.Color(coatCol).multiplyScalar(0.7), roughness: 0.8 })); lp.position.set(sx * 0.05, 1.36, 0.185); lp.rotation.z = sx * 0.35; add2(lp, lp.position.x, lp.position.y, lp.position.z); }
+        for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo('button', () => new THREE.SphereGeometry(0.011, 6, 4)), kind === 'officer' ? gold : btnM); add2(b, 0, 1.24 - i * 0.09, 0.2); }
+        const col = new THREE.Mesh(geo('collar', () => new THREE.CylinderGeometry(0.058, 0.06, 0.04, 10, 1, true)), white); add2(col, 0, 1.52, 0);
+        const tie = new THREE.Mesh(geo('bowtie', () => new THREE.BoxGeometry(0.06, 0.022, 0.02)), dark); add2(tie, 0, 1.47, 0.19);
+        if (kind === 'man' && R() < 0.4) { const ch = new THREE.Mesh(geo('watchch', () => new THREE.TorusGeometry(0.06, 0.005, 4, 10, Math.PI)), gold); ch.rotation.z = Math.PI; add2(ch, 0.06, 1.17, 0.205); }
+        if (kind === 'officer') for (const sx of [-0.22, 0.22]) { const ep = new THREE.Mesh(geo('epaul', () => new THREE.BoxGeometry(0.1, 0.02, 0.07)), gold); add2(ep, sx * 0.8, 1.5, 0); }
+      } else if (kind === 'sailor') { const sc = new THREE.Mesh(geo('saicollar', () => new THREE.BoxGeometry(0.3, 0.22, 0.015)), mat('saicol', () => M({ color: 0x1e2a44 }))); add2(sc, 0, 1.38, -0.19); for (let k = 0; k < 2; k++) { const st2 = new THREE.Mesh(geo('saistripe', () => new THREE.BoxGeometry(0.3, 0.008, 0.017)), white); add2(st2, 0, 1.3 + k * 0.025, -0.19); } const nk = new THREE.Mesh(geo('neckerch', () => new THREE.ConeGeometry(0.04, 0.12, 4).rotateX(Math.PI)), dark); add2(nk, 0, 1.38, 0.19); }
+      else if (kind === 'woman') { if (R() < 0.35) { const shawl = new THREE.Mesh(geo('shawl', () => new THREE.SphereGeometry(0.2, 12, 6, 0, Math.PI * 2, 0.3, 0.9).scale(1, 0.9, 0.85)), M({ color: pick(['#5a2a3a', '#2a3a2a', '#8a6a4a', '#3a2a4a', '#c8b898']), roughness: 1 })); add2(shawl, 0, 1.28, 0); } else { for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(geo('button', () => new THREE.SphereGeometry(0.011, 6, 4)), btnM); add2(b, 0, 1.42 - i * 0.08, 0.15); } const lc = new THREE.Mesh(geo('lacecol', () => new THREE.CylinderGeometry(0.06, 0.07, 0.05, 10, 1, true)), white); add2(lc, 0, 1.52, 0); }
+        if (st.fam !== 'deck' && R() < 0.15) { const ap = new THREE.Mesh(geo('apron', () => new THREE.PlaneGeometry(0.4, 0.6)), mat('apron', () => M({ color: 0xf2eee4, side: THREE.DoubleSide }))); add2(ap, 0, 0.62, 0.3); ap.rotation.x = -0.15; } }
+      else if (kind === 'robe') { const sash = new THREE.Mesh(geo('sash', () => new THREE.CylinderGeometry(0.235, 0.235, 0.06, 12)), M({ color: pick(['#a02a2a', '#2a3a6a', '#c8a040', '#3a3a3a']) })); add2(sash, 0, 0.92, 0); }
+      else if (kind === 'wrap') { const dr = new THREE.Mesh(geo('drape', () => new THREE.BoxGeometry(0.1, 0.6, 0.36)), M({ color: pick(['#f4f1e8', '#e8c040', '#d8402a', '#e0d8f0']), roughness: 1 })); dr.rotation.z = 0.5; add2(dr, 0.06, 1.2, 0); }
+      else if (kind === 'tunic') { for (let i = 0; i < 4; i++) { const fr = new THREE.Mesh(geo('frog', () => new THREE.BoxGeometry(0.05, 0.01, 0.01)), mat('frogm', () => M({ color: 0x1a1410 }))); add2(fr, 0.05, 1.42 - i * 0.08, 0.17); } const col2 = new THREE.Mesh(geo('mandar', () => new THREE.CylinderGeometry(0.06, 0.062, 0.035, 10, 1, true)), cm); add2(col2, 0, 1.52, 0); }
+    }
     // neck and head with face and hair
     add2(new THREE.Mesh(geo('neck', () => new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8)), sm), 0, 1.55, 0);
     const head = new THREE.Group(); head.position.set(0, 1.68, 0); body.add(head);
