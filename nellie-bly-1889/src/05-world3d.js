@@ -28,7 +28,10 @@ const W3 = (() => {
   function signTex(text, bg = '#2b1d10', fg = '#f3e3b5', w = 512, h = 96) {
     return canvasTex('sign' + text + bg, w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; let fs = 54; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; while (g.measureText(text).width > w - 40 && fs > 16) { fs -= 2; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
   }
-  let tgt = null; const add = (o) => (tgt || cityRoot || scene).add(o);
+  let tgt = null, FAR = 0; const add = (o) => { if (FAR && o.material) o.material = farOf(o.material, FAR); (tgt || cityRoot || scene).add(o); };
+  // pass 21: distant landmarks take a thinner share of the scene fog, so the Eiffel Tower or Fuji reads through the haze
+  const farCache = {};
+  function farOf(m, k) { if (!m || !m.isMeshStandardMaterial) return m; const key = m.uuid + k; if (farCache[key]) return farCache[key]; const f = m.clone(); f.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float farDz = vFogDepth * ' + k.toFixed(3) + ';\n #ifdef FOG_EXP2\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * farDz * farDz );\n #else\n float fogFactor = smoothstep( fogNear, fogFar, farDz );\n #endif\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif'); }; f.customProgramCacheKey = () => 'far' + k; return (farCache[key] = f); }
   const M = (opts) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, opts));
   const matCache = {}; const mat = (key, f) => matCache[key] || (matCache[key] = f());
 
@@ -665,12 +668,20 @@ const W3 = (() => {
     else if (top === 'crenel') { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const a = [[-1, 0], [1, 0], [0, -1], [0, 1]][i]; const off = (j - 1) * w / 3; box(0.9, 1.2, 0.9, m, x + (a[0] ? a[0] * w / 2 : off), h + 0.9, z + (a[1] ? a[1] * w / 2 : off), true); } }
     else if (top === 'lantern') { const l = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, 3, 8), glow('lighthouse', 0xfff4d0, 0xfff0b0, 3.0)); l.position.set(x, h + 1.8, z); add(l); const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.45, 2, 8), trimMat('#2a2a2a')); c.position.set(x, h + 4.2, z); add(c); }
   }
-  function landmark(nid, st) {
+  function mountain(x, z, r, h, col, snow, seed, sq = 1) {
+    scene.userData.ridge = true;
+    const g = new THREE.ConeGeometry(r, h, 28, 6); const p = g.attributes.position; const rnd = mulberry32(seed || 7);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > h / 2 - 0.01) continue; const t = (h / 2 - y) / h; const a = Math.atan2(p.getZ(i), p.getX(i)); const n = 1 + 0.12 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + seed * 2) + (rnd() - 0.5) * 0.06; p.setX(i, p.getX(i) * n); p.setZ(i, p.getZ(i) * n); p.setY(i, y + (rnd() - 0.5) * h * 0.04 * t); }
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, mat('mtn' + col, () => M({ color: col, roughness: 1, flatShading: true }))); m.position.set(x, h / 2 - 2, z); m.scale.z = sq; m.castShadow = false; m.receiveShadow = false; add(m);
+    if (snow) { const c = new THREE.Mesh(new THREE.ConeGeometry(r * snow * 1.02, h * snow, 28, 1, true), mat('mtnsnow', () => M({ color: 0xf2f4f8, roughness: 0.8, side: THREE.DoubleSide }))); c.position.set(x, h - 2 - h * snow / 2 + 0.2, z); c.scale.z = sq; add(c); }
+  }
+  function ridge(x0, x1, z, hmin, hmax, col, seed) { scene.userData.ridge = true; const rnd = mulberry32(seed); for (let x = x0; x <= x1; x += (x1 - x0) / 7) { const h = hmin + rnd() * (hmax - hmin); mountain(x + (rnd() - 0.5) * 30, z + 120 + (rnd() - 0.5) * 40, h * 1.7, h * 1.15, col, 0, Math.floor(rnd() * 99), Math.min(0.5, (z - 60) / (h * 1.7))); } }
+  function landmark(nid, st) { FAR = 0.3; try { landmarkInner(nid, st); } finally { FAR = 0; } }
+  function landmarkInner(nid, st) {
     const stone = mat('lmstone', () => M({ map: stoneTex('#c8c0ae') })), white = mat('lmwhite', () => M({ map: plasterTex('#f0ebe0') })), brick = mat('lmbrick', () => M({ map: brickTex('#8a4b38') }));
     switch (nid) {
       case 'portsaid': box(4, 1.2, 160, stone, -84, -0.6, -80, true); tower(-84, -150, 5, 50, mat('concrete', () => M({ map: plasterTex('#d8d2c4') })), 'lantern'); break; // lighthouse of 1869 on the breakwater
       case 'calais': box(4, 1.2, 120, stone, -80, -0.6, -60, true); tower(-80, -110, 4, 26, white, 'lantern'); break;
-      case 'hongkong': tower(0, 66, 3.2, 24, white, 'spire', true); break; // Pedder Street clock tower, 1862
       case 'colombo': tower(-38, 66, 4, 26, white, 'lantern', true); break; // clock tower lighthouse, 1857
       case 'singapore': tower(34, 96, 5, 22, white, 'spire'); box(12, 12, 26, white, 34, 6, 112, true); break; // St Andrew's Cathedral
       case 'southampton': { box(14, 10, 5, stone, 0, 5, 66, true); box(4, 5, 5.2, mat('archdark', () => M({ color: 0x1a1612 })), 0, 2.5, 66, false); for (let i = 0; i < 7; i++) box(1, 1.2, 5, stone, -6 + i * 2, 10.6, 66, true); break; } // the Bargate
@@ -690,7 +701,14 @@ const W3 = (() => {
       case 'bombay': tower(0, 130, 8, 70, mat('lmbuff', () => M({ map: stoneTex('#c8b48a') })), 'spire', true); break; // Rajabai Tower, 1878
       case 'calcutta': tower(-30, 140, 7, 40, white, 'dome'); break;
       case 'liverpool': case 'queenstown': case 'havre': tower(20, 130, 6, 34, stone, 'spire'); break;
-      case 'aden': case 'yokohama': case 'sanfrancisco': case 'vancouver': break;
+      case 'aden': ridge(-320, 320, 380, 230, 320, '#4a3a32', 11); break; // the volcanic crater rim behind Steamer Point
+      case 'suez': ridge(-480, 160, 460, 200, 300, '#9a7a5a', 23); break; // Jebel Ataqa above Suez
+      case 'yokohama': mountain(1250, -160, 700, 300, '#5a6a80', 0.26, 3); ridge(-260, 300, 360, 90, 150, '#3a5a3a', 5); break; // Mount Fuji seen across the bay; the Bluff
+      case 'hongkong': tower(0, 66, 3.2, 24, white, 'spire', true); ridge(-340, 340, 360, 280, 380, '#3e5a3a', 31); break; // Pedder Street clock tower, 1862; Victoria Peak
+      case 'sanfrancisco': ridge(-260, 260, 320, 110, 170, '#7a7a5a', 41); for (let i = 0; i < 40; i++) { const hz = rr(110, 300), hh = rr(6, 10); box(rr(6, 10), hh, rr(6, 9), mat('sfh' + (i % 3), () => M({ color: ['#d8c9a0', '#c8c4b8', '#e0d0b8'][i % 3] })), rr(-170, 170), hh / 2 + (hz - 110) * 0.18, hz, false); } break; // the city's hills
+      case 'vancouver': mountain(-120, 520, 260, 220, '#4a5a6a', 0.3, 9); mountain(120, 560, 300, 260, '#4a5a6a', 0.32, 13); mountain(320, 520, 240, 200, '#4a5a6a', 0.3, 17); break; // the North Shore mountains
+      case 'penang': { ridge(-300, 300, 380, 240, 330, '#3a5a36', 51); const fm = mat('fortbrick', () => M({ map: brickTex('#9a6a4a') })); const fx = 98, fz = -2; for (const [w, d, ox, oz] of [[30, 2, 0, -15], [30, 2, 0, 15], [2, 30, -15, 0], [2, 30, 15, 0]]) box(w, 4.5, d, fm, fx + ox, 2.25, fz + oz, true, true); for (const [ox, oz] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 5, 5), fm); b.position.set(fx + ox, 2.5, fz + oz); b.castShadow = true; add(b); } const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 16, 6), mat('lamppost', () => M({ color: 0x22201c }))); fp.position.set(fx, 8, fz); add(fp); break; } // Fort Cornwallis and its flagstaff; Penang Hill
+      case 'jaffa': { const hill = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('jhill', () => M({ color: 0xb09870, roughness: 1 }))); hill.scale.set(0.9, 0.45, 1.1); hill.position.set(-230, -2, 40); add(hill); for (let i = 0; i < 40; i++) { const a = R() * Math.PI * 2, rr2 = R() * 70; const hx = -230 + Math.cos(a) * rr2 * 0.8, hz = 40 + Math.sin(a) * rr2 * 1.0; const hy = 40 * Math.sqrt(Math.max(0, 1 - (rr2 / 90) ** 2)) - 2; box(rr(6, 10), rr(5, 9), rr(6, 10), mat('jh' + (i % 3), () => M({ map: stoneTex(['#d8ccb0', '#c8b898', '#e0d4bc'][i % 3]) })), hx, hy + 2, hz, false); } tower(-200, -30, 4, 18, white, 'lantern'); for (let i = 0; i < 9; i++) { const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rr(2, 5), 0), mat('reef', () => M({ color: 0x3a3430, flatShading: true }))); rk.position.set(rr(-90, 40), -0.5, rr(-110, -80)); rk.scale.y = 0.6; add(rk); } break; } // old Jaffa on its hill, the lighthouse of 1865, the reef that kept steamers offshore
       default: break;
     }
   }
@@ -824,6 +842,7 @@ const W3 = (() => {
   }
   // ---------- backdrops ----------
   function backdrop(st) {
+    if (scene.userData.ridge) return;
     if (st.peak || st.hills || st.cliffs) {
       const col = st.peak || st.hills || st.cliffs; const g = new THREE.PlaneGeometry(900, 260, 90, 20);
       const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); const n = Math.sin(x * 0.02) * 30 + Math.sin(x * 0.051 + 1) * 18 + Math.sin(x * 0.11) * 6; pa.setZ(i, (y + 130) / 260 * (st.cliffs ? 70 : 50) + n * ((y + 130) / 260)); }
@@ -836,7 +855,7 @@ const W3 = (() => {
   function buildPort(nid, spec) {
     reset(); mode = 'port'; R = mulberry32(hashStr(nid));
     const n = NODES[nid], st = STY[n.style] || STY.english; weatherRain = spec.rain || 0;
-    addSky(st); backdrop(st);
+    addSky(st);
     cityRoot = new THREE.Group(); scene.add(cityRoot);
     const station = spec.station; // rail-only places
     // ground
@@ -893,7 +912,7 @@ const W3 = (() => {
     if (!station) { for (let i = 0; i < 7; i++) cargo(st, rr(-50, 50), rr(-1.5, 3.5)); crane(-44, -2.4); crane(30, -2.4); building(st, -70, -1, 20, 14, 1, { col: '#8a7a68' }); building(st, 72, -1, 20, 14, 1, { col: '#8a7a68' }); }
     sidewalk(st, rowZ);
     streetDetail(st, rowZ, station);
-    landmark(nid, st);
+    landmark(nid, st); backdrop(st);
     mergeStatic(cityRoot); cityRoot = null;
     // ships and boats
     if (!station && spec.ship) {
@@ -1196,6 +1215,7 @@ const W3 = (() => {
     setSea(s) { seaState = s; },
     onNear(f) { nearCb = f; }, onInteract(f) { interactCb = f; }, onFrame(f) { frameCb = f; },
     interactNear() { if (nearVenue) interactCb(nearVenue); },
+    debugPick(nx, ny) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera); const h = rc.intersectObjects(scene.children, true)[0]; if (!h) return null; const o = h.object, g = o.geometry; g.computeBoundingBox(); const bb = g.boundingBox; return { type: o.type, parent: o.parent && o.parent.type, dist: h.distance.toFixed(1), point: h.point.toArray().map(v => v.toFixed(1)), size: [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z].map(v => v.toFixed(2)), color: o.material.color && o.material.color.getHexString(), map: !!o.material.map, geo: g.type, params: g.parameters }; },
     debugNaN() { const out = []; scene.traverse(o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return; const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) if (!isFinite(a[i])) { out.push((o.type) + ":" + (g.type) + ":" + a.length + ":" + (o.material && o.material.map ? "map" : "") + ":" + (o.material && o.material.color ? o.material.color.getHexString() : "")); break; } }); return out; },
     debugLineup(fam) { const st = Object.assign({}, STY[scene.userData.styleKey] || STY.english, { fam }); const kinds = ['man', 'woman', 'robe', 'wrap', 'tunic', 'kimono', 'sailor', 'officer']; kinds.forEach((k, i) => { const p = person(P.x + 3.2, P.z - 2.8 + i * 0.8, st, { kind: k }); p.g.rotation.y = -Math.PI / 2; idlers.push(p); }); yaw = -Math.PI / 2; pitch = -0.12; },
     debugCam(x, z, yw, pt, y) { P.x = x; P.z = z; yaw = yw; pitch = pt || 0; if (y != null) P.y = y; },
