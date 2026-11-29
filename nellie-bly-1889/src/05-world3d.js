@@ -784,6 +784,11 @@ const W3 = (() => {
     box(260, 3.4, 3, qm, 0, -1.7, -2.5, false);
     box(260, 0.35, 1.1, mat('coping', () => M({ map: stoneTex('#a8a094') })), 0, 0.02, -3.6, false);
     box(260, 0.5, 0.08, mat('weed', () => M({ color: 0x2c3a2a, roughness: 1 })), 0, -1.2, -4.05, false);
+    // pass 37: rope fenders on the quay face, iron ladders down to the water, buoys in the roads
+    { const fm = mat('fender', () => M({ color: 0x5a4a32, roughness: 1 })), iron = mat('iron', () => M({ color: 0x1e1e1e }));
+      for (let x = -91.5; x <= 96; x += 9) { const f = new THREE.Mesh(geo('fenderg', () => new THREE.CylinderGeometry(0.22, 0.22, 0.9, 8)), fm); f.position.set(x, -0.55, -4.25); add(f); box(0.02, 0.5, 0.02, fm, x, 0.0, -4.2, false); }
+      for (const lx of [-63, 27, 81]) { for (const sx of [-0.25, 0.25]) box(0.05, 2.8, 0.05, iron, lx + sx, -1.2, -4.1, false); for (let k = 0; k < 9; k++) box(0.5, 0.04, 0.04, iron, lx, -2.4 + k * 0.3, -4.1, false); }
+      for (let i = 0; i < 4; i++) { const bc = i % 2 ? 0xa02a1e : 0x1a1a1a; const buoy = new THREE.Group(); const can = new THREE.Mesh(geo('buoy', () => new THREE.CylinderGeometry(0.7, 0.9, 1.6, 12)), mat('buoy' + bc, () => M({ color: bc, roughness: 0.6 }))); buoy.add(can); const top = new THREE.Mesh(geo('buoytop', () => new THREE.ConeGeometry(0.5, 0.8, 10)), can.material); top.position.y = 1.2; buoy.add(top); buoy.position.set(-120 + i * 80 + rr(-10, 10), -1.0, rr(-120, -60)); scene.add(buoy); movers.push({ o: buoy, bob: R() * 6, base: -1.0 }); } }
     for (let x = -96; x <= 96; x += 9) { const b = new THREE.Mesh(geo('bollard', () => lathe([[0.001, 0], [0.26, 0], [0.22, 0.45], [0.3, 0.6], [0.28, 0.7], [0.001, 0.72]])), mat('bollardm', () => M({ color: 0x1c1c1c, metalness: 0.5, roughness: 0.5 }))); b.position.set(x, 0.2, -3.3); b.castShadow = true; add(b); }
   }
   function crane(x, z) {
@@ -1047,7 +1052,7 @@ const W3 = (() => {
     // ground
     const gt = st.ground === 'cobble' ? cobbleTex() : st.ground === 'snow' ? dirtTex('#e8ecf0') : dirtTex(st.groundCol || '#9a8a70');
     gt.repeat.set(30, 30);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), weatherRain ? M({ map: gt, color: 0x8e8e8e, roughness: 0.32, metalness: 0.18 }) : M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 70); ground.receiveShadow = true; scene.add(ground);
+    const gD = station ? 200 : 174; const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, gD), weatherRain ? M({ map: gt, color: 0x8e8e8e, roughness: 0.32, metalness: 0.18 }) : M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, station ? 70 : -4 + gD / 2); ground.receiveShadow = true; scene.add(ground); // pass 37: the street ends at the quay edge, so the harbour shows beside the ship
     if (!station) {
       addWater(-1.4, st === STY.english || st === STY.french || st === STY.stone ? '#3d5250' : st === STY.italian ? '#1e3448' : '#2f6a78');
       quay(st); quayFoam();
@@ -1114,6 +1119,9 @@ const W3 = (() => {
     // ships and boats
     if (!station && spec.ship) {
       const shp = ship(14, -11.6, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2, name: shipName(spec.ship) }); shp.g.position.y = -3; addSmoke(shp, new THREE.Vector3(0.35, 0.2, -0.25), 0.6);
+      // pass 37: mooring lines sagging from bow and stern to the bollards
+      { const ropeM = mat('hawser', () => M({ color: 0x8a7650, roughness: 1 })), dy0 = -3 + shp.deckY + 0.9;
+        for (const [sx, bx] of [[63, 72], [60, 54], [-35, -45], [-32, -27]]) { const a3 = new THREE.Vector3(sx, dy0, -4.9), b3 = new THREE.Vector3(bx, 0.8, -3.3), mid = a3.clone().lerp(b3, 0.5); mid.y -= 1.6; const cv = new THREE.QuadraticBezierCurve3(a3, mid, b3); const tb = new THREE.Mesh(new THREE.TubeGeometry(cv, 16, 0.05, 5, false), ropeM); scene.add(tb); } }
       // gangway with handrails, running up along the ship's side
       const gw = new THREE.Group(); const gm = mat('gang', () => M({ map: woodTex('#6a5238', 'gw') }));
       const plank = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.15, 1.3), gm); gw.add(plank);
