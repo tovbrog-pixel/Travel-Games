@@ -305,7 +305,11 @@ const W3 = (() => {
     }
     if (opts.door && nW > 2) for (let i = 0; i < nW; i++) { const wx = x - w / 2 + (i + 0.5) * w / nW; if (Math.abs(wx - x) < 1.5) continue; windowUnit(st, wx, 1.75, faceZ, ww, 1.7, 0, frameCol); }
     // upper floors
-    for (let f = 1; f < floors; f++) for (let i = 0; i < nW; i++) { const wx = x - w / 2 + (i + 0.5) * w / nW; windowUnit(st, wx, gf + (f - 1) * fh + fh * 0.52, faceZ, ww, st.tallWin ? 2.1 : 1.65, f, frameCol); }
+    for (let f = 1; f < floors; f++) for (let i = 0; i < nW; i++) { const wx = x - w / 2 + (i + 0.5) * w / nW, wy = gf + (f - 1) * fh + fh * 0.52, wh2 = st.tallWin ? 2.1 : 1.65; windowUnit(st, wx, wy, faceZ, ww, wh2, f, frameCol);
+      // pass 52: window boxes of geraniums and trailing ivy on the sills in Europe, the Levant and America
+      if (!st.lattice && !st.verandah && !tgt && ['english', 'italian', 'western', 'levant'].includes(st.fam) && R() < (LOW() ? 0.1 : 0.22)) { const by = wy - wh2 / 2 - 0.02, bz = faceZ - 0.32; box(ww + 0.1, 0.22, 0.26, mat('wbox', () => M({ map: woodTex('#4a3a2a', 'wbox') })), wx, by + 0.09, bz, false); const fc = pick([0xc8202a, 0xe85a6a, 0xf0e8e0, 0xd84a1a]); for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(geo('geran', () => new THREE.IcosahedronGeometry(0.075, 0)), k % 2 ? mat('geranleaf', () => M({ color: 0x3a6a2a, flatShading: true })) : mat('geran' + fc, () => M({ color: fc, flatShading: true }))); b.position.set(wx - ww / 2 + 0.05 + k * ww / 6, by + 0.24 + (k % 3) * 0.03, bz); add(b); } for (const ix of [-ww / 3, ww / 4]) { const iv = new THREE.Mesh(geo('ivy', () => new THREE.BoxGeometry(0.1, 0.45, 0.04).translate(0, -0.22, 0)), mat('geranleaf', () => M({ color: 0x3a6a2a, flatShading: true }))); iv.position.set(wx + ix, by + 0.02, bz - 0.12); add(iv); } } }
+    // pass 52: cornice with modillion brackets under the eaves of brick and stone buildings
+    if (['brick', 'stone', 'plaster'].includes(st.tex) && !st.lattice && !st.verandah && st.roof !== 'curved') { const cm2 = trimMat(trim); box(w + 0.5, 0.3, 0.55, cm2, x, h - 0.05, faceZ - 0.25, true); box(w + 0.3, 0.14, 0.35, cm2, x, h - 0.32, faceZ - 0.15, false); for (let bx = x - w / 2 + 0.3; bx <= x + w / 2 - 0.2; bx += 0.6) box(0.12, 0.2, 0.3, cm2, bx, h - 0.27, faceZ - 0.32, false); }
     // arcade (five-foot way, colonial colonnade)
     if (st.arcade) {
       const n = Math.max(2, Math.floor(w / 3)); const cm = trimMat(trim);
