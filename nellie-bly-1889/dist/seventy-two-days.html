@@ -1844,7 +1844,7 @@ const W3 = (() => {
     if (paved) { const gm = mat('gutter', () => M({ color: 0x2a2a28, roughness: 0.3, metalness: 0.2 })); decal(120, 0.35, gm, 0, rowZ - 4.35, 0, 0.015);
       for (let x = -50; x <= 50; x += 18) { const dc = new THREE.Mesh(geo('drain', () => new THREE.CircleGeometry(0.35, 14)), mat('drainm', () => M({ color: 0x1e1e1e, metalness: 0.6, roughness: 0.5 }))); dc.rotation.x = -Math.PI / 2; dc.position.set(x + 3, 0.018, 10.5); add(dc); } }
     const wet = st === STY.english || st === STY.french || st === STY.stone || st === STY.sf || weatherRain > 0;
-    if (wet) { const pm = mat('puddle', () => M({ color: 0x6a7880, roughness: 0.06, metalness: 0.15 })); for (let i = 0; i < 9; i++) { const pd = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(rr(0.6, 1.8), rr(0.4, 1.0), 1); pd.position.set(rr(-48, 48), 0.016, rr(5, 13)); add(pd); } }
+    if (wet) { const pm = mat('puddle', () => M({ color: 0x6a7880, roughness: 0.06, metalness: 0.15 })); for (let i = 0; i < 9; i++) { const pd = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(rr(0.6, 1.8), rr(0.4, 1.0), 1); pd.position.set(rr(-48, 48), 0.016, rr(5, 13)); add(pd); const gl2 = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), nightMat('puddleglow', 0xffb060, 0.35 + weatherRain * 0.3)); gl2.rotation.x = -Math.PI / 2; gl2.scale.copy(pd.scale).multiplyScalar(0.8); gl2.position.set(pd.position.x, 0.02, pd.position.z); gl2.renderOrder = 2; scene.add(gl2); } } /* pass 66: puddles catch the lamplight after dark */
     if (!paved) { const pm2 = (k, c) => mat('patch' + k, () => new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasTex('patch' + k, 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
       for (let i = 0; i < 22; i++) decal(rr(3, 9), rr(2, 6), pm2(i % 2, i % 2 ? 'rgba(40,28,16,0.22)' : 'rgba(255,240,210,0.18)'), rr(-52, 52), rr(1, 16), R() * 3); }
     // pass 54: contact shading where the walls meet the ground, along the main row, the side street and the far row
@@ -2105,7 +2105,7 @@ const W3 = (() => {
     P.x = -30; P.z = 6.5; P.y = 1.65; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; if (spec.startAt) { P.x = spec.startAt.x; P.z = spec.startAt.z; yaw = spec.startAt.yaw; } // looking along the street, facades on the left
     setTime(spec.hour, st); scene.userData.st = st; scene.userData.styleKey = n.style;
     if (st.snow || spec.snow) addPrecip(true);
-    if (weatherRain) addPrecip(false);
+    if (weatherRain) { addPrecip(false); addDrips(18, st.arcade || st.verandah ? 4.0 : 2.9, LOW() ? 60 : 160); }
     running = true;
   }
 
@@ -2128,6 +2128,9 @@ const W3 = (() => {
     rings.frustumCulled = false; scene.add(rings);
     tickers.push((t, dt) => { const cx = camera.position.x, cz = camera.position.z; for (let i = 0; i < rs.length; i++) { const r = rs[i]; r.t += (dt || 0.016) * 2.2; if (r.t > 1) { r.t -= 1; r.x = cx + rr(-14, 14); r.z = cz + rr(-12, 8); if (mode === 'deck' && bounds) { r.z = Math.max(bounds.z0, Math.min(bounds.z1, r.z)); r.x = Math.max(bounds.x0, Math.min(bounds.x1, r.x)); } } dm.position.set(r.x, gy, r.z); dm.scale.setScalar(0.4 + r.t * 2.4); dm.updateMatrix(); rings.setMatrixAt(i, dm.matrix); const f = (1 - r.t) * 0.35; rings.setColorAt(i, fc.setRGB(f * 0.8, f * 0.85, f * 0.9)); } rings.instanceMatrix.needsUpdate = true; if (rings.instanceColor) rings.instanceColor.needsUpdate = true; ringM.opacity = 0.6 * weatherRain; });
   }
+  // pass 66: drips falling from the awnings, verandahs and eaves in the rain
+  function addDrips(rowZ, y0, n) { const pos = new Float32Array(n * 6), base = []; for (let i = 0; i < n; i++) { const x = rr(-52, 52), z = rowZ - rr(0.9, 1.6); base.push([x, z, R()]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8e0e8, transparent: true, opacity: 0.6, depthWrite: false })); ln.frustumCulled = false; scene.add(ln);
+    tickers.push((t, dt) => { dt = dt || 0.016; const a = g.attributes.position.array; base.forEach((b, i) => { b[2] += dt * 1.6; if (b[2] > 1) b[2] -= 1; const y = y0 - b[2] * b[2] * y0; a.set([b[0], y, b[1], b[0], y + 0.18, b[1]], i * 6); }); g.attributes.position.needsUpdate = true; }); }
   // pass 19: sea spray bursting over the bow in a running sea
   function addSpray(bowX, deckY, strength) {
     const tex = smokeTex(), parts = [];
