@@ -28,7 +28,7 @@ const W3 = (() => {
   function signTex(text, bg = '#2b1d10', fg = '#f3e3b5', w = 512, h = 96) {
     return canvasTex('sign' + text + bg, w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; let fs = 54; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; while (g.measureText(text).width > w - 40 && fs > 16) { fs -= 2; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
   }
-  let officeKind = null; let QUALITY = 'high'; try { QUALITY = localStorage.getItem('bly-quality') || 'high'; } catch (e) { }
+  let officeKind = null, chimneyPots = []; let QUALITY = 'high'; try { QUALITY = localStorage.getItem('bly-quality') || 'high'; } catch (e) { }
   const LOW = () => QUALITY === 'low'; let tgt = null, FAR = 0; const add = (o) => { if (FAR && o.material) o.material = farOf(o.material, FAR); (tgt || cityRoot || scene).add(o); };
   // pass 21: distant landmarks take a thinner share of the scene fog, so the Eiffel Tower or Fuji reads through the haze
   const farCache = {};
@@ -96,7 +96,7 @@ const W3 = (() => {
   }
   function reset() {
     if (scene) disposeScene(scene);
-    scene = new THREE.Scene(); cityRoot = null; vehicles = []; critters = []; smoke = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
+    scene = new THREE.Scene(); chimneyPots = []; cityRoot = null; vehicles = []; critters = []; smoke = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
     for (const k in keys) keys[k] = false;
   }
 
@@ -323,7 +323,9 @@ const W3 = (() => {
       const g2 = new THREE.CylinderGeometry(0.1, 1, 1, 4, 1); g2.rotateY(Math.PI / 4); const rm = new THREE.Mesh(g2, mat('roof' + rc, () => M({ color: rc, roughness: 0.7 }))); rm.scale.set(w * 0.72, 2.8, d * 0.72); rm.position.set(x, h + 1.4, z); rm.castShadow = true; add(rm);
       for (let i = 0; i < Math.floor(w / 3); i++) { const dx = x - w / 2 + 1.5 + i * 3; box(1.0, 1.2, 0.7, trimMat(trim), dx, h + 1.0, faceZ + 0.75, false); box(0.6, 0.75, 0.05, glassM(), dx, h + 1.0, faceZ + 0.39, false); const cap = new THREE.Mesh(geo('dormercap', () => new THREE.ConeGeometry(0.75, 0.5, 4).rotateY(Math.PI / 4)), mat('roof' + rc, () => M({ color: rc }))); cap.position.set(dx, h + 1.85, faceZ + 0.75); add(cap); }
     }
-    if (st.chimneys) for (let i = 0; i < 2; i++) { const cx = x + (i ? 1 : -1) * w * 0.3; box(0.8, 1.9, 0.8, wm, cx, h + 2.4, z, true); box(0.95, 0.15, 0.95, trimMat(trim), cx, h + 3.35, z, false); for (let k = 0; k < 2; k++) { const pot = new THREE.Mesh(geo('pot', () => new THREE.CylinderGeometry(0.11, 0.14, 0.45, 8)), trimMat('#a0583a')); pot.position.set(cx + (k ? 0.18 : -0.18), h + 3.65, z); add(pot); } }
+    if (st.chimneys || st.fam === 'western') for (let i = 0; i < 2; i++) { const cx = x + (i ? 1 : -1) * w * 0.3; if (!tgt) chimneyPots.push(new THREE.Vector3(cx, h + 3.9, z)); box(0.8, 1.9, 0.8, wm, cx, h + 2.4, z, true); box(0.95, 0.15, 0.95, trimMat(trim), cx, h + 3.35, z, false); for (let k = 0; k < 2; k++) { const pot = new THREE.Mesh(geo('pot', () => new THREE.CylinderGeometry(0.11, 0.14, 0.45, 8)), trimMat('#a0583a')); pot.position.set(cx + (k ? 0.18 : -0.18), h + 3.65, z); add(pot); } }
+    // pass 35: wooden water tanks on American flat roofs
+    if (st.roof === 'flat' && st.fam === 'western' && R() < 0.35 && !tgt) { const tx = x + rr(-w * 0.25, w * 0.25), tw = mat('tankwood', () => M({ map: woodTex('#6a5038', 'tank') })); const tank = new THREE.Mesh(geo('wtank', () => new THREE.CylinderGeometry(1.1, 1.1, 2.2, 14)), tw); tank.position.set(tx, h + 2.6, z + 1); tank.castShadow = true; add(tank); const cap = new THREE.Mesh(geo('wtankcap', () => new THREE.ConeGeometry(1.2, 0.8, 14)), mat('roof#3a3a3a', () => M({ color: 0x3a3a3a }))); cap.position.set(tx, h + 4.1, z + 1); add(cap); for (const [lx, lz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) box(0.12, 1.5, 0.12, mat('lamppost', () => M({ color: 0x22201c, metalness: 0.4, roughness: 0.5 })), tx + lx, h + 0.75, z + 1 + lz, false); for (let k = 0; k < 3; k++) { const hp = new THREE.Mesh(geo('hoop', () => new THREE.TorusGeometry(1.11, 0.025, 4, 20).rotateX(Math.PI / 2)), mat('lamppost', () => M({ color: 0x22201c }))); hp.position.set(tx, h + 1.8 + k * 0.75, z + 1); add(hp); } }
     if (st.domes && R() < 0.45) { const dm = new THREE.Mesh(geo('dome' + Math.round(Math.min(w, d)), () => new THREE.SphereGeometry(Math.min(w, d) * 0.3, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2)), wm); dm.position.set(x, h + 0.6, z); dm.castShadow = true; add(dm); box(Math.min(w, d) * 0.62, 0.6, Math.min(w, d) * 0.62, wm, x, h + 0.3, z, true); }
     if (st.lanterns && floors >= 1) for (let i = 0; i < 2; i++) { const l = new THREE.Mesh(geo('lantern', () => new THREE.SphereGeometry(0.25, 10, 8).scale(1, 1.3, 1)), glow('lantern', 0xc0281a, 0xff4a20, 1.8)); l.position.set(x + (i ? 1 : -1) * w * 0.3, gf - 0.55, faceZ - (st.arcade ? 2.4 : 0.5)); add(l); }
     if (st.lattice && !opts.door && R() < 0.6) { const nc = pick(['#2a3550', '#6a2a2a', '#e8e0cc', '#3a4a3a']); box(Math.min(w - 1, 3), 1.0, 0.03, mat('noren' + nc, () => M({ color: nc, side: THREE.DoubleSide })), x, 2.3, faceZ - 0.4, false); }
@@ -1096,6 +1098,14 @@ const W3 = (() => {
     for (let i = 0; i < (LOW() ? 2 : 4); i++) { const rx = rr(-48, 48), rz = rr(14.5, 15.5); if (Math.abs(rx + 30) < 5 || Math.abs(rx) < 6) continue; const p = person(rx, rz, st); p.g.rotation.y = Math.PI + rr(-0.4, 0.4); if (p.kind !== 'woman' || R() < 0.3) addPaper(p); else addPipe(p); idlers.push(p); colliders.push({ x0: rx - 0.6, x1: rx + 0.6, z0: rz - 0.6, z1: rz + 0.6 }); }
     if (!station) for (let i = 0; i < 4; i++) { let vx = -44 + i * 26 + rr(-4, 4); if (Math.abs(vx + 30) < 5) vx += 8; vendor(st, vx, rr(13.2, 14.2), Math.PI); }
     mergeStatic(cityRoot); cityRoot = null;
+    // pass 35: coal smoke from chimney pots in the cold ports; washing strung across the side street in the Eastern and Italian ports
+    if (chimneyPots.length && (st.fam === 'english' || st.fam === 'western')) { const tex = smokeTex(), pots = chimneyPots.filter(() => R() < 0.45).slice(0, LOW() ? 5 : 12), parts = [];
+      pots.forEach(pp => { for (let i = 0; i < 5; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x9a968e, transparent: true, opacity: 0, depthWrite: false })); scene.add(sp); parts.push({ s: sp, o: pp, a: i / 5, sp: 0.12 + R() * 0.08 }); } });
+      tickers.push((t, dt) => { dt = dt || 0.016; parts.forEach(q => { q.a += dt * q.sp; if (q.a > 1) q.a -= 1; q.s.position.set(q.o.x + q.a * 5, q.o.y + q.a * 6, q.o.z + q.a * 1.5); const sc = 0.6 + q.a * 4; q.s.scale.set(sc, sc, 1); q.s.material.opacity = Math.min(1, q.a * 5) * (1 - q.a) * 0.45; }); }); }
+    if (!station && ['hongkong', 'straits', 'colonial', 'italian', 'levant', 'egypt'].includes(st.fam)) { const rope = mat('wire', () => M({ color: 0x2a2a2a })), cloths = [];
+      for (let zz = 27; zz < 58; zz += 8) { const yy = rr(5.2, 7.8); box(12, 0.02, 0.02, rope, 0, yy, zz, false); for (let k = 0; k < 6; k++) { if (R() < 0.3) continue; const cc = pick(['#f2efe6', '#e8d8b0', '#2a4a7a', '#a02a2a', '#e8c040', '#5a7a5a', '#f0e8f0']); const cl = new THREE.Mesh(geo('cloth' + (k % 3), () => new THREE.PlaneGeometry(0.6 + (k % 3) * 0.25, 0.8 + (k % 2) * 0.3).translate(0, -0.45, 0)), mat('cloth' + cc, () => M({ color: cc, side: THREE.DoubleSide, roughness: 1 }))); cl.position.set(-4.5 + k * 1.7, yy, zz); scene.add(cl); cloths.push({ m: cl, ph: R() * 6 }); } }
+      tickers.push(t => cloths.forEach(c => { c.m.rotation.x = Math.sin(t * 1.4 + c.ph) * 0.18; })); }
+
     // ships and boats
     if (!station && spec.ship) {
       const shp = ship(14, -11.6, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2, name: shipName(spec.ship) }); shp.g.position.y = -3; addSmoke(shp, new THREE.Vector3(0.35, 0.2, -0.25), 0.6);
