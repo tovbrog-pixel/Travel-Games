@@ -879,7 +879,8 @@ const W3 = (() => {
       if (f === 'egypt' || f === 'aden' || f === 'levant') felucca(x, z, r);
       else if (f === 'colonial') outrigger(x, z, r);
       else if (f === 'straits' || f === 'hongkong' || f === 'japan') sampan(x, z, r);
-      else rowboat(x, z, r); }
+      else rowboat(x, z, r);
+      if (f === 'hongkong' || f === 'japan' || f === 'straits' || f === 'egypt') { const lt = new THREE.Sprite(nightMat('boatlantern', 0xffa040, 0.95, true)); lt.position.set(x, 0.6, z); lt.scale.setScalar(1.6); scene.add(lt); movers.push({ o: lt, bob: R() * 6, base: 0.6 }); } }
   }
   function tower(x, z, w, h, m, top, clock) {
     box(w, h, w, m, x, h / 2, z, true, x > -56 && x < 56 && z < 64);
@@ -1107,6 +1108,10 @@ const W3 = (() => {
     if (!station) {
       addWater(-1.4, st === STY.english || st === STY.french || st === STY.stone ? '#3d5250' : st === STY.italian ? '#1e3448' : '#2f6a78');
       quay(st); quayFoam();
+      // pass 49: after dark, lamplight and lit portholes lay long shimmering streaks on the harbour; small craft show lanterns
+      { const sm2 = mat('streakglow', () => { const m = new THREE.MeshBasicMaterial({ map: canvasTex('waterstreak', 16, 128, (c, W, Hh) => { for (let y = 0; y < Hh; y++) { const a = Math.max(0, y / Hh) * (0.6 + 0.4 * Math.sin(y * 0.9)); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(W / 2 - 3 + Math.sin(y * 0.5) * 2, y, 6, 1); } }), color: 0xffb860, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }); m.userData.on = 0.55; nightMats.add(m); return m; }); const streaks = [];
+        for (const [x0, x1] of [[-110, -46], [74, 116]]) for (let x = x0; x <= x1; x += rr(6, 11)) { const q = new THREE.Mesh(geo('wstreak2', () => new THREE.PlaneGeometry(1.8, 9).translate(0, 4.5, 0)), sm2); q.rotation.x = -Math.PI / 2; q.position.set(x, -1.32, -4.6); scene.add(q); streaks.push(q); const lp = new THREE.Sprite(nightMat('lamphalo', 0xffc880, 0.8, true)); lp.position.set(x, 3.2, -3.9); lp.scale.setScalar(1.4); scene.add(lp); const post = new THREE.Mesh(geo('qlpost', () => new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6)), mat('lamppost', () => M({ color: 0x22201c, metalness: 0.4, roughness: 0.5 }))); post.position.set(x, 1.6, -3.9); scene.add(post); const lg = new THREE.Mesh(geo('qlglass', () => new THREE.BoxGeometry(0.3, 0.36, 0.3)), glow('lampglass', 0xfff0c0, 0xffc070, 2.0)); lg.position.set(x, 3.3, -3.9); scene.add(lg); }
+        tickers.push(t => streaks.forEach((q, i) => { q.scale.x = 0.8 + Math.sin(t * 2.1 + i) * 0.25; })); }
     } else if (nid === 'jerusalem') {
       // the Old City wall (no railway reached Jerusalem until 1892)
       const wm2 = mat('citywall', () => M({ map: stoneTex('#d8c8a0') }));
