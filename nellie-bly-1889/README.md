@@ -9,7 +9,9 @@ Open `dist/seventy-two-days.html` in Chrome. It loads three.js and fonts from pu
 - **Sailing board:** every departure from your port, with fare, travel-time range, risks and source.
 - **Ports:** walkable in 3D. WASD or arrows to walk, mouse to look (click to lock, Esc to free), Shift to hurry, E at a red marker.
 - **At sea and on the line:** walk the deck or sit in the compartment; Space or "Steam ahead" skips to the next event or arrival.
+- **Telegraph office and booking hall:** walk in from the street; E at the counter to file a cable or see the sailings, E at the door to go back out.
 - **M** switches between the chart and the 3D view. The game saves itself in the browser.
+- **G** switches graphics between High and Low (Low halves the crowds and the shadow detail).
 
 ## Modes
 

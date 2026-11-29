@@ -521,7 +521,7 @@ const W3 = (() => {
       const gas = new THREE.Mesh(geo('gasol', () => new THREE.SphereGeometry(0.18, 12, 8)), M({ color: 0xfff0c8, emissive: 0xffd090, emissiveIntensity: 1.6 })); gas.position.set(x, H - 1.0, 0); scene.add(gas); box(0.03, 0.6, 0.03, brass, x, H - 0.6, 0, false); const pl = new THREE.PointLight(0xffd8a0, 10, 14, 1.6); pl.position.set(x, H - 1.1, 0); scene.add(pl); }
     hemi.intensity = 0.55; sun.intensity = 0.0;
     venues.push({ key: 'officedoor', label: 'Back to the street', x: -L / 2 + 2.2, z: -W / 2 + 1, r: 1.6 }); venueMarker(-L / 2 + 2.2, 2.7, -W / 2 + 0.7);
-    P.x = -L / 2 + 2.2; P.z = -W / 2 + 1.6; yaw = -Math.PI / 2 - 0.45; pitch = -0.05;
+    P.x = -L / 2 + 2.2; P.z = -W / 2 + 1.6; P.y = 1.65; yaw = -Math.PI / 2 - 0.45; pitch = -0.05;
     bounds = { x0: -L / 2 + 0.5, x1: L / 2 - 0.5, z0: -W / 2 + 0.5, z1: W / 2 - 0.5 };
     setTime(spec.hour, st); scene.userData.st = st; running = true;
   }
@@ -1088,7 +1088,7 @@ const W3 = (() => {
     // quay/board venue
     if (spec.boardLabel) { const bx = station ? 0 : 4, bz = station ? 1 : 0.4; venues.push({ key: 'board', label: spec.boardLabel, x: bx, z: bz, r: 3.0 }); venueMarker(bx, 2.6, bz + 0.6); }
     // player start
-    P.x = -30; P.z = 6.5; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; if (spec.startAt) { P.x = spec.startAt.x; P.z = spec.startAt.z; yaw = spec.startAt.yaw; } // looking along the street, facades on the left
+    P.x = -30; P.z = 6.5; P.y = 1.65; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; if (spec.startAt) { P.x = spec.startAt.x; P.z = spec.startAt.z; yaw = spec.startAt.yaw; } // looking along the street, facades on the left
     setTime(spec.hour, st); scene.userData.st = st; scene.userData.styleKey = n.style;
     if (st.snow || spec.snow) addPrecip(true);
     if (weatherRain) addPrecip(false);

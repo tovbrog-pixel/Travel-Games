@@ -69,3 +69,14 @@ Author: Tov Binyamin Brog. These notes trace every historical figure in `src/01-
 ## Design estimates (no source)
 
 Sailing dates for the Cunard, French Line, Austrian Lloyd, CPR and Preussen alternatives; all legs marked "est." in `src/01-data.js`; the readers' median guess of 75d 10h; event probabilities; market prices except the kimono and oysters; the monkey's price.
+
+## Scenery (general knowledge, no source fetched)
+
+These dates and places shape the 3D scenery only. They come from general knowledge and were not checked against a fetched source in this project.
+
+- Port Said lighthouse on the breakwater, 1869. Pedder Street clock tower, Hong Kong, 1862. Colombo clock tower lighthouse, 1857. Eiffel Tower, completed 1889. Brooklyn Bridge, 1883. Rajabai Tower, Bombay, 1878. No railway reached Jerusalem until 1892.
+- Jaffa lighthouse, 1865, and the offshore reef that kept steamers in the roads, with passengers landed by boat.
+- Fort Cornwallis and its flagstaff on the Penang waterfront; Penang Hill behind George Town.
+- The volcanic crater rim behind Steamer Point at Aden; Jebel Ataqa above Suez; Victoria Peak above Hong Kong; Mount Fuji visible across the bay from Yokohama; the North Shore mountains at Vancouver.
+- Steamers of the period carried a white masthead light and red (port) and green (starboard) side lights.
+- Design choices (no source): the regional light grading, the bazaar goods by region, the fruit sellers, the yoke and head-basket porters, and the office interiors.
