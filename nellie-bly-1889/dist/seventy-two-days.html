@@ -1135,7 +1135,15 @@ const W3 = (() => {
       const tr = TRADES[st.fam] || TRADES.western; if (tr.length) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.6), new THREE.MeshStandardMaterial({ map: signTex(pick(tr), pick(['#1d2a1d', '#2b1d10', '#5a1a14', '#1a2238']), '#e8d8a8'), roughness: 0.8 })); sg.position.set(x, 3.15, faceZ - 0.1); sg.rotation.y = Math.PI; add(sg); }
       if (st.awnings !== false && !st.arcade && !st.verandah && R() < 0.7) { const stripe = pick(['#7a2a22', '#2a4a3a', '#2a3550', '#8a6a2a']); const am = mat('awn' + stripe, () => M({ side: THREE.DoubleSide, map: canvasTex('awn' + stripe, 64, 16, (g, w2, h2) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#efe6d2' : stripe; g.fillRect(i * 8, 0, 8, h2); } }) })); const aw = new THREE.Mesh(new THREE.PlaneGeometry(sw + 0.6, 1.6), am); aw.position.set(x, 2.95, faceZ - 0.68); aw.rotation.x = -Math.PI / 2 + 0.55; aw.castShadow = true; add(aw); }
     } else {
-      for (let i = 0; i < nW; i++) { const wx = x - w / 2 + (i + 0.5) * w / nW; windowUnit(st, wx, 1.75, faceZ, ww, 1.7, 0, frameCol); }
+      // pass 53: a street door on every house: panelled door, fanlight, brass knocker and a stone step
+      const di = st.lattice ? -1 : Math.floor(nW / 2);
+      for (let i = 0; i < nW; i++) { const wx = x - w / 2 + (i + 0.5) * w / nW; if (i !== di) { windowUnit(st, wx, 1.75, faceZ, ww, 1.7, 0, frameCol); continue; }
+        const dc = pick(st.fam === 'english' ? ['#1e2a22', '#3a1a16', '#1a1e2a', '#2a2a2a'] : st.fam === 'italian' ? ['#4a3a20', '#2a3a2a', '#5a2a1a'] : ['#3b2616', '#2a1e14', '#1e2a22']);
+        box(1.25, 2.55, 0.14, trimMat(trim), wx, 1.28, faceZ - 0.07, false);
+        box(1.0, 2.2, 0.06, mat('hdoor' + dc, () => M({ color: 0xffffff, roughness: 0.5, map: canvasTex('hdoort' + dc, 32, 64, (g, w2, h2) => { g.fillStyle = dc; g.fillRect(0, 0, w2, h2); g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 2; for (const [px, py, pw, ph] of [[4, 4, 10, 18], [18, 4, 10, 18], [4, 26, 10, 34], [18, 26, 10, 34]]) g.strokeRect(px, py, pw, ph); g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1; for (const [px, py, pw, ph] of [[5, 5, 8, 16], [19, 5, 8, 16]]) g.strokeRect(px, py, pw, ph); }) })), wx, 1.12, faceZ - 0.11, false);
+        const fan = new THREE.Mesh(geo('fanlight', () => new THREE.CircleGeometry(0.5, 14, 0, Math.PI)), R() < 0.4 ? glassLit() : glassM()); fan.rotation.y = Math.PI; fan.position.set(wx, 2.25, faceZ - 0.12); add(fan);
+        const kn = new THREE.Mesh(geo('knocker', () => new THREE.TorusGeometry(0.06, 0.015, 5, 12)), mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }))); kn.position.set(wx, 1.35, faceZ - 0.15); add(kn); const hd = new THREE.Mesh(geo('doorknob', () => new THREE.SphereGeometry(0.035, 6, 5)), kn.material); hd.position.set(wx + 0.38, 1.05, faceZ - 0.15); add(hd);
+        box(1.5, 0.16, 0.5, trimMat('#8a8478'), wx, 0.08, faceZ - 0.25, false); box(1.6, 0.08, 0.7, trimMat('#8a8478'), wx, 0.04, faceZ - 0.4, false); }
     }
     if (opts.door && nW > 2) for (let i = 0; i < nW; i++) { const wx = x - w / 2 + (i + 0.5) * w / nW; if (Math.abs(wx - x) < 1.5) continue; windowUnit(st, wx, 1.75, faceZ, ww, 1.7, 0, frameCol); }
     // upper floors
