@@ -917,7 +917,7 @@ const W3 = (() => {
   function releaseLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
 
   function reset() {
-    scene = new THREE.Scene(); cityRoot = null; vehicles = []; critters = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
+    scene = new THREE.Scene(); cityRoot = null; vehicles = []; critters = []; smoke = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
     for (const k in keys) keys[k] = false;
   }
 
@@ -1154,6 +1154,7 @@ const W3 = (() => {
   // ---------- ships ----------
   // line colors: hull, funnel, funnelTop
   const LINE = { hapag: ['#1a1a1a', '#e0b060', '#1a1a1a'], po: ['#1a1a1a', '#1a1a1a', '#1a1a1a'], whitestar: ['#1a1a1a', '#d8a050', '#1a1a1a'], cunard: ['#1a1a1a', '#c8502a', '#1a1a1a'], cgt: ['#1a1a1a', '#c8402a', '#1a1a1a'], cpr: ['#1a1a1a', '#d8b070', '#1a1a1a'], ndl: ['#1a1a1a', '#d8b070', '#d8b070'], lloyd: ['#1a1a1a', '#1a1a1a', '#1a1a1a'], generic: ['#2a2a2a', '#3a3a3a', '#1a1a1a'] };
+  function shipName(c) { c = (c || '').split(',')[0].replace(/^(P&O|Canadian Pacific steamer|Norddeutscher Lloyd|Cunard|La|French Line|Austrian Lloyd|Straits coasting|P&O China|P&O Bombay|P&O mail)\s*/i, '').replace(/\(.*\)/, '').trim(); return c.length > 2 && c.length < 22 ? c : 'STEAMER'; }
   function lineFor(carrier) { const c = (carrier || '').toLowerCase(); if (c.includes('oceanic') || c.includes('o&o') || c.includes('occidental')) return 'whitestar'; if (c.includes('hamburg') || c.includes('augusta')) return 'hapag'; if (c.includes('p&o') || c.includes('oriental') && !c.includes('o&o') || c.includes('thames') || c.includes('britannia') || c.includes('victoria')) return 'po'; if (c.includes('o&o') || c.includes('oceanic')) return 'whitestar'; if (c.includes('cunard') || c.includes('bothnia')) return 'cunard'; if (c.includes('french')) return 'cgt'; if (c.includes('canadian')) return 'cpr'; if (c.includes('norddeutscher') || c.includes('ems')) return 'ndl'; if (c.includes('lloyd')) return 'lloyd'; return 'generic'; }
   function deckTex() { return canvasTex('deckplank', 256, 256, (g, w, h) => { g.fillStyle = '#b89a6c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { for (let x0 = ((y / 16) % 4) * 48; x0 < w + 192; x0 += 192) { g.fillStyle = `rgba(${120 + R() * 30},${90 + R() * 20},${50 + R() * 15},0.25)`; g.fillRect(x0 % w, y + 1, 190, 14); g.fillStyle = 'rgba(30,20,10,0.6)'; g.fillRect(x0 % w, y, 2, 16); } g.fillStyle = 'rgba(25,18,10,0.85)'; g.fillRect(0, y, w, 1.5); } noise(g, w, h, 0.06); }); }
   function cowl(g, x, y, z, rot) {
@@ -1195,7 +1196,7 @@ const W3 = (() => {
     addB(3, 0.25, beam + 2.4, teak, bx, deckY + 5.2, 0); addB(2.6, 2.1, 3.2, teak, bx, deckY + 6.4, 0); addB(2.65, 0.6, 3.25, winM, bx, deckY + 6.9, 0); addB(3, 0.15, 3.6, wh, bx, deckY + 7.5, 0);
     for (const sz of [-1, 1]) { addB(0.18, 2.5, 0.18, wh, bx, deckY + 3.9, sz * (beam / 2 - 0.5)); addB(3, 0.9, 0.06, M({ color: 0xe8e2d8 }), bx, deckY + 5.75, sz * (beam / 2 + 1.15)); }
     // funnels
-    const nf = opts.funnels || 2; for (let i = 0; i < nf; i++) { const fx = -len * 0.05 + (i - (nf - 1) / 2) * len * 0.16; const f = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 9, 20), M({ color: L[1] })); f.position.set(fx, deckY + 2.8 + 4.5, 0); f.rotation.z = 0.06; f.castShadow = true; g.add(f); const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 2, 20), M({ color: L[2] })); ft.position.set(fx + 0.27, deckY + 2.8 + 8.2, 0); ft.rotation.z = 0.06; g.add(ft); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.08, 6, 20).rotateX(Math.PI / 2), M({ color: 0x1a1a1a })); rim.position.set(fx + 0.3, deckY + 2.8 + 9.2, 0); g.add(rim); }
+    const funnelTops = []; const nf = opts.funnels || 2; for (let i = 0; i < nf; i++) { const fx = -len * 0.05 + (i - (nf - 1) / 2) * len * 0.16; funnelTops.push(new THREE.Vector3(fx + 0.35, deckY + 12.3, 0)); const f = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 9, 20), M({ color: L[1] })); f.position.set(fx, deckY + 2.8 + 4.5, 0); f.rotation.z = 0.06; f.castShadow = true; g.add(f); const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 2, 20), M({ color: L[2] })); ft.position.set(fx + 0.27, deckY + 2.8 + 8.2, 0); ft.rotation.z = 0.06; g.add(ft); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.08, 6, 20).rotateX(Math.PI / 2), M({ color: 0x1a1a1a })); rim.position.set(fx + 0.3, deckY + 2.8 + 9.2, 0); g.add(rim); }
     // masts, yards and rigging
     const nm = opts.masts || 3; const lines = []; const rigY = deckY + 22;
     for (let i = 0; i < nm; i++) {
@@ -1217,8 +1218,11 @@ const W3 = (() => {
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4, 6, 2), M({ map: canvasTex('ensign' + line, 64, 36, (gg, w, hh) => { gg.fillStyle = line === 'hapag' || line === 'ndl' ? '#f0f0f0' : line === 'cgt' ? '#2a3a8a' : '#b01e1e'; gg.fillRect(0, 0, w, hh); if (line === 'hapag' || line === 'ndl') { gg.fillStyle = '#1a1a1a'; gg.fillRect(0, 0, w, hh / 3); gg.fillStyle = '#c01e1e'; gg.fillRect(0, hh * 2 / 3, w, hh / 3); } else if (line === 'cgt') { gg.fillStyle = '#f0f0f0'; gg.fillRect(w / 3, 0, w / 3, hh); gg.fillStyle = '#c01e1e'; gg.fillRect(w * 2 / 3, 0, w / 3, hh); } else { gg.fillStyle = '#1a2a6a'; gg.fillRect(0, 0, w / 2, hh / 2); gg.strokeStyle = '#f0f0f0'; gg.lineWidth = 3; gg.beginPath(); gg.moveTo(0, 0); gg.lineTo(w / 2, hh / 2); gg.moveTo(w / 2, 0); gg.lineTo(0, hh / 2); gg.stroke(); gg.strokeStyle = '#c01e1e'; gg.lineWidth = 2; gg.stroke(); } }), side: THREE.DoubleSide }));
     flag.position.set(-len / 2 - 1.2, deckY + 4.2, 0); g.add(flag); addB(0.08, 4.5, 0.08, M({ color: 0x5a4632 }), -len / 2 + 0.2, deckY + 2.2, 0);
     tickers.push(t => { flag.rotation.y = Math.sin(t * 2.3) * 0.25; });
+    if (opts.name) { const nt = signTex(opts.name.toUpperCase(), '#1a1a1a', '#e8d8a0', 512, 80); for (const sz of [-1, 1]) { const nb = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.95), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.6 })); nb.position.set(len / 2 - len * 0.12, deckY - 1.0, sz * (beam / 2 + 0.06) * 0.92); nb.rotation.y = sz < 0 ? Math.PI : 0; g.add(nb); } const sb = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.95), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.6 })); sb.position.set(-len / 2 - 1.6, deckY - 1.2, 0); sb.rotation.y = -Math.PI / 2; g.add(sb); }
+    const buoyM = mat('buoy', () => M({ map: canvasTex('buoyt', 64, 8, (gg, w, h) => { for (let i = 0; i < 8; i++) { gg.fillStyle = i % 2 ? '#f0ece4' : '#c0281a'; gg.fillRect(i * 8, 0, 8, h); } }) }));
+    for (let i = 0; i < 6; i++) for (const sz of [-1, 1]) { const b = new THREE.Mesh(geo('lifebuoy', () => new THREE.TorusGeometry(0.36, 0.1, 8, 18)), buoyM); b.position.set(-len * 0.4 + i * len * 0.14, deckY + 0.6, sz * (beam / 2 - 0.24)); g.add(b); }
     g.position.set(x0, 0, z0); if (opts.rotY) g.rotation.y = opts.rotY; scene.add(g);
-    return { g, deckY, len, beam, houses, bridgeX: bx };
+    return { g, deckY, len, beam, houses, bridgeX: bx, funnelTops };
   }
   // ---------- SALOON (below decks) ----------
   function buildSaloon(spec) {
@@ -1597,6 +1601,17 @@ const W3 = (() => {
       else if (c.type === 'stand') { c.o.legs.forEach(l => l.rotation.z = 0); c.o.g.children[3].rotation.z = -0.5 + Math.sin(t * 0.6 + c.ph) * 0.1; }
     });
   }
+
+  // ---------- pass 12: funnel smoke ----------
+  let smoke = [];
+  const smokeTex = () => canvasTex('smokepuff', 64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  function addSmoke(shp, wind, rate) {
+    shp.g.updateMatrixWorld(true);
+    shp.funnelTops.forEach(ft => { const wp = ft.clone().applyMatrix4(shp.g.matrixWorld); const parts = []; for (let i = 0; i < 26; i++) { const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex(), color: 0x3a3632, transparent: true, depthWrite: false, opacity: 0 })); scene.add(sm); parts.push({ s: sm, age: i / 26 * 6, life: 6 }); } smoke.push({ at: wp, wind, rate: rate || 1, parts }); });
+  }
+  function updateSmoke(dt) {
+    smoke.forEach(e => e.parts.forEach(p => { p.age += dt * e.rate; if (p.age > p.life) p.age -= p.life; const f = p.age / p.life; p.s.position.set(e.at.x + e.wind.x * f * 30, e.at.y + f * 9 + e.wind.y * f * 4, e.at.z + e.wind.z * f * 30); const sc = 2.2 + f * 9; p.s.scale.set(sc, sc, 1); p.s.material.opacity = Math.min(1, f * 6) * (1 - f) * 0.55; const gcol = 0.22 + f * 0.45; p.s.material.color.setRGB(gcol, gcol * 0.97, gcol * 0.94); }));
+  }
   // ---------- backdrops ----------
   function backdrop(st) {
     if (st.peak || st.hills || st.cliffs) {
@@ -1672,7 +1687,7 @@ const W3 = (() => {
     mergeStatic(cityRoot); cityRoot = null;
     // ships and boats
     if (!station && spec.ship) {
-      const shp = ship(14, -11.6, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2 }); shp.g.position.y = -3;
+      const shp = ship(14, -11.6, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2, name: shipName(spec.ship) }); shp.g.position.y = -3; addSmoke(shp, new THREE.Vector3(0.35, 0.2, -0.25), 0.6);
       // gangway with handrails, running up along the ship's side
       const gw = new THREE.Group(); const gm = mat('gang', () => M({ map: woodTex('#6a5238', 'gw') }));
       const plank = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.15, 1.3), gm); gw.add(plank);
@@ -1715,8 +1730,9 @@ const W3 = (() => {
     weatherRain = spec.storm ? 0.8 : 0;
     addSky(st); seaState = spec.sea; seaSpeed = 6;
     addWater(-3, spec.warm ? '#1f6a86' : '#2e4f62', 4000);
-    const shp = ship(0, 0, 120, 15, lineFor(spec.carrier), { funnels: spec.funnels || 2, hullH: 7 });
+    const shp = ship(0, 0, 120, 15, lineFor(spec.carrier), { funnels: spec.funnels || 2, hullH: 7, name: shipName(spec.carrier) });
     shp.g.position.y = -3 + 0; // waterline
+    addSmoke(shp, new THREE.Vector3(-1.1, -0.15, 0.08), 1.3);
     const dy = shp.deckY - 3;
     if (!spec.canal) shipWake(120, 15, -3);
     if (spec.warm || R() < 0.5) for (let i = 0; i < 4; i++) { const b = bird(0xf2f2ee, 1.6); critters.push({ type: 'gull', o: b, cx: rr(-70, -40), cz: rr(-10, 10), r: rr(10, 20), h: rr(14, 24), sp: rr(0.25, 0.4), ph: R() * 6 }); }
@@ -1856,6 +1872,7 @@ const W3 = (() => {
     tickers.forEach(f => f(t));
     if (vehicles.length) updateVehicles(dt, t);
     if (critters.length) updateCritters(dt, t);
+    if (smoke.length) updateSmoke(dt);
     if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 46; if (trainScroll.tex2) trainScroll.tex2.offset.x += trainScroll.speed * dt / 7; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
     // nearest venue
     let best = null, bd = 1e9; const fwdx = -Math.sin(yaw), fwdz = -Math.cos(yaw);
