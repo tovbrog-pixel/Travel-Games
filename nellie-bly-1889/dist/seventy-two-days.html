@@ -1215,6 +1215,9 @@ const W3 = (() => {
       if (i < nm - 1) { const nx = len * 0.42 - (i + 1) * len * 0.84 / Math.max(1, nm - 1); lines.push(mx + 0.7, rigY - 2, 0, nx + 0.4, deckY + 4, 0); }
     }
     lines.push(len * 0.42 + 0.7, rigY - 2, 0, len / 2, deckY + 1, 0);
+    // pass 20: navigation lamps: white masthead light on the foremast, red to port and green to starboard on the bridge wings
+    { const navs = [[len * 0.42 + 0.35, deckY + 15.5, 0, 0xfff4e0, 'navw'], [bx, deckY + 6.1, -(beam / 2 + 1.25), 0xff3020, 'navr'], [bx, deckY + 6.1, beam / 2 + 1.25, 0x30ff60, 'navg']];
+      navs.forEach(([nx, ny, nz, c, k]) => { const l = new THREE.Mesh(geo('navlamp', () => new THREE.BoxGeometry(0.35, 0.4, 0.3)), glow(k, c, c, 2.4)); l.position.set(nx, ny, nz); g.add(l); const h = new THREE.Sprite(nightMat(k + 'h', c, 0.9, true)); h.position.set(nx, ny, nz); h.scale.setScalar(2.2); g.add(h); }); }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2a2018 })));
     // rails and stanchions
     const rm = M({ color: 0x7a5a38 }); for (const sgn of [-1, 1]) addB(len * 0.78, 0.09, 0.12, rm, -len * 0.05, deckY + 1.15, sgn * (beam / 2 - 0.15));
@@ -1814,6 +1817,11 @@ const W3 = (() => {
     for (let i = 0; i < 2; i++) { const z = i ? 5.2 : -5.2; const p = person(-40, z, pst, { kind: 'sailor', color: '#f0ece4' }); p.g.position.y = dy; const tray = new THREE.Mesh(geo('tray', () => new THREE.CylinderGeometry(0.22, 0.22, 0.02, 14)), mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }))); tray.position.set(0, -0.55, 0.25); p.armR.add(tray); p.armR.rotation.x = -1.3; npcs.push(Object.assign(p, { path: [[-44, z], [30, z]], seg: 0, t: R(), speed: 0.8, phase: 1, y: dy })); }
     for (let i = 0; i < 3; i++) { const z = (i % 2 ? 1 : -1) * 6.0; const p = person(rr(-10, 20), z, pst, { kind: i % 2 ? 'man' : 'woman', hat: 'none' }); p.g.position.y = dy; p.g.scale.setScalar(0.58); npcs.push(Object.assign(p, { path: [[-12 + i * 4, z], [8 + i * 4, z + (i % 2 ? -0.8 : 0.8)]], seg: 0, t: R(), speed: 1.6, phase: i, y: dy })); }
     { const cap = person(shp.bridgeX, 7.4, pst, { kind: 'officer' }); cap.g.position.y = dy + 5.35; cap.g.rotation.y = Math.PI / 2; idlers.push(cap); }
+    // pass 20: bulkhead lamps along the deckhouse, with warm pools on the planking at night
+    { const [hx, hl, hw] = shp.houses[0]; let nl = 0; for (let x = hx - hl / 2 + 3; x < hx + hl / 2 - 2; x += 8) for (const sz of [-1, 1]) { const lz = sz * (hw / 2 + 0.12); const lb = new THREE.Mesh(geo('bulklamp', () => new THREE.CylinderGeometry(0.14, 0.14, 0.3, 10)), glow('bulklampm', 0xfff0c8, 0xffc070, 2.2)); lb.position.set(x, dy + 2.4, lz); scene.add(lb);
+        const pl = new THREE.Mesh(geo('lamppool', () => new THREE.CircleGeometry(4.2, 24).rotateX(-Math.PI / 2)), nightMat('lamppoolm', 0xffb060, 0.42)); pl.scale.setScalar(0.62); pl.position.set(x, dy + 0.05, sz * (hw / 2 + 1.6)); pl.renderOrder = 2; scene.add(pl);
+        const h = new THREE.Sprite(nightMat('lamphalo', 0xffc880, 0.8, true)); h.position.set(x, dy + 2.4, lz + sz * 0.15); h.scale.setScalar(1.4); scene.add(h);
+        if (nl++ < 6) { const l = new THREE.PointLight(0xffc080, 0, 9, 1.6); l.position.set(x, dy + 2.3, sz * (hw / 2 + 0.8)); l.userData.base = 5; scene.add(l); lampLights.push(l); } } }
     // door to the saloon below
     const hw0 = shp.houses[0][2]; box(1.1, 2.1, 0.08, mat('door', () => M({ color: 0x3b2616 })), -20, dy + 1.05, hw0 / 2 + 0.05, false);
     box(1.1, 2.1, 0.08, mat('door', () => M({ color: 0x3b2616 })), -8, dy + 1.05, -hw0 / 2 - 0.05, false);
