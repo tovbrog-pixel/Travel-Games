@@ -138,16 +138,16 @@ const W3 = (() => {
   function addWater(y, col, size = 3000) {
     const geo = new THREE.PlaneGeometry(size, size, 160, 160); geo.rotateX(-Math.PI / 2);
     const m = new THREE.ShaderMaterial({ transparent: false, fog: true,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, amp: { value: 0.3 }, off: { value: 0 }, col: { value: new THREE.Color(col) }, deep: { value: new THREE.Color(col).multiplyScalar(0.45) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, amp: { value: 0.3 }, off: { value: 0 }, col: { value: new THREE.Color(col) }, deep: { value: new THREE.Color(col).multiplyScalar(0.45) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, moonDir: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 } }]),
       vertexShader: `uniform float t; uniform float amp; uniform float off; varying vec3 vW; varying vec3 vN; varying float vH;
         #include <fog_pars_vertex>
         float wv(vec2 p){ return sin(p.x*0.09+t*0.9)*0.6 + sin(p.y*0.13+t*1.3+p.x*0.04)*0.5 + sin((p.x+p.y)*0.21 - t*1.7)*0.25 + sin(p.x*0.4-p.y*0.33+t*2.3)*0.1; }
         void main(){ vec3 p = position; vec2 q = p.xz + vec2(off,0.0); float h = wv(q)*amp; float e=0.8; float hx = wv(q+vec2(e,0.0))*amp; float hz = wv(q+vec2(0.0,e))*amp; p.y += h; vH = h; vN = normalize(vec3(h-hx, e, h-hz)); vec4 wp = modelMatrix*vec4(p,1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix*wp; gl_Position = projectionMatrix*mvPosition;
         #include <fog_vertex>
         }`,
-      fragmentShader: `uniform vec3 col; uniform vec3 deep; uniform vec3 sunDir; uniform float night; varying vec3 vW; varying vec3 vN; varying float vH;
+      fragmentShader: `uniform vec3 col; uniform vec3 deep; uniform vec3 sunDir; uniform vec3 moonDir; uniform float night; varying vec3 vW; varying vec3 vN; varying float vH;
         #include <fog_pars_fragment>
-        void main(){ vec3 V = normalize(cameraPosition - vW); vec3 N = normalize(vN); float fr = pow(1.0-max(dot(N,V),0.0),3.0); vec3 sky = mix(vec3(0.62,0.72,0.8), vec3(0.05,0.07,0.12), night); vec3 c = mix(deep, col, 0.5+vH*0.6); c = mix(c, sky, fr*0.6); vec3 Hh = normalize(normalize(sunDir)+V); float sp = pow(max(dot(N,Hh),0.0),90.0)*(1.0-night); c += vec3(1.0,0.9,0.7)*sp*1.2; c += vec3(0.9)*smoothstep(0.55,0.9,vH)*0.25; c *= mix(1.0,0.3,night); gl_FragColor = vec4(c,1.0);
+        void main(){ vec3 V = normalize(cameraPosition - vW); vec3 N = normalize(vN); float fr = pow(1.0-max(dot(N,V),0.0),3.0); vec3 sky = mix(vec3(0.62,0.72,0.8), vec3(0.05,0.07,0.12), night); vec3 c = mix(deep, col, 0.5+vH*0.6); c = mix(c, sky, fr*0.6); vec3 Hh = normalize(normalize(sunDir)+V); float sp = pow(max(dot(N,Hh),0.0),90.0)*(1.0-night); c += vec3(1.0,0.9,0.7)*sp*1.2; c += vec3(0.9)*smoothstep(0.55,0.9,vH)*0.25; c *= mix(1.0,0.3,night); vec3 Hm = normalize(normalize(moonDir)+V); float sm = pow(max(dot(N,Hm),0.0),70.0)*night; c += vec3(0.78,0.84,0.95)*sm*0.85; gl_FragColor = vec4(c,1.0);
         #include <fog_fragment>
         }` });
     water = new THREE.Mesh(geo, m); water.position.y = y; scene.add(water); return water;
@@ -666,7 +666,11 @@ const W3 = (() => {
     else if (top === 'pyramid') { const s = new THREE.Mesh(new THREE.ConeGeometry(w * 0.75, w * 1.2, 4).rotateY(Math.PI / 4), mat('slate', () => M({ color: 0x4b5058 }))); s.position.set(x, h + w * 0.6 + 0.3, z); add(s); }
     else if (top === 'dome') { const s = new THREE.Mesh(new THREE.SphereGeometry(w * 0.55, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), m); s.position.set(x, h + 0.3, z); add(s); }
     else if (top === 'crenel') { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const a = [[-1, 0], [1, 0], [0, -1], [0, 1]][i]; const off = (j - 1) * w / 3; box(0.9, 1.2, 0.9, m, x + (a[0] ? a[0] * w / 2 : off), h + 0.9, z + (a[1] ? a[1] * w / 2 : off), true); } }
-    else if (top === 'lantern') { const l = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, 3, 8), glow('lighthouse', 0xfff4d0, 0xfff0b0, 3.0)); l.position.set(x, h + 1.8, z); add(l); const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.45, 2, 8), trimMat('#2a2a2a')); c.position.set(x, h + 4.2, z); add(c); }
+    else if (top === 'lantern') { const l = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, 3, 8), glow('lighthouse', 0xfff4d0, 0xfff0b0, 3.0)); l.position.set(x, h + 1.8, z); add(l); const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.45, 2, 8), trimMat('#2a2a2a')); c.position.set(x, h + 4.2, z); add(c);
+      // pass 22: a turning beam from the lantern after dark
+      const bg = new THREE.Group(); bg.position.set(x, h + 1.8, z); const bm = nightMat('lhbeam', 0xfff2c8, 0.16); bm.side = THREE.DoubleSide;
+      for (const sgn of [1, -1]) { const cone = new THREE.Mesh(geo('lhcone', () => new THREE.ConeGeometry(9, 300, 16, 1, true).translate(0, -150, 0).rotateZ(Math.PI / 2)), bm); cone.rotation.y = sgn > 0 ? 0 : Math.PI; cone.rotation.z = -0.02; bg.add(cone); }
+      scene.add(bg); tickers.push(t => { bg.rotation.y = t * 0.45; }); }
   }
   function mountain(x, z, r, h, col, snow, seed, sq = 1) {
     scene.userData.ridge = true;
@@ -1172,7 +1176,7 @@ const W3 = (() => {
     camera.position.set(P.x, P.y + Math.sin(bobT) * 0.025 + shake + (mode === 'deck' ? Math.sin(t * 0.6) * 0.15 * seaState : 0), P.z);
     camera.rotation.set(pitch + pitchSea, yaw, roll, 'YXZ');
     // water
-    if (water) { water.material.uniforms.t.value = t; water.material.uniforms.amp.value = 0.15 + seaState * 1.6; water.material.uniforms.off.value += seaSpeed * dt; water.material.uniforms.sunDir.value.copy(sky.material.uniforms.sunDir.value); water.material.uniforms.night.value = sky.material.uniforms.night.value; water.position.x = camera.position.x; water.position.z = camera.position.z; }
+    if (water) { water.material.uniforms.t.value = t; water.material.uniforms.amp.value = 0.15 + seaState * 1.6; water.material.uniforms.off.value += seaSpeed * dt; water.material.uniforms.sunDir.value.copy(sky.material.uniforms.sunDir.value); if (moon) water.material.uniforms.moonDir.value.copy(moon.position).normalize(); water.material.uniforms.night.value = sky.material.uniforms.night.value; water.position.x = camera.position.x; water.position.z = camera.position.z; }
     if (sky) sky.position.copy(camera.position);
     if (starPts) starPts.position.copy(camera.position);
     if (clouds) { clouds.position.copy(camera.position); clouds.rotation.y += dt * 0.004; }
