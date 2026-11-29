@@ -917,7 +917,7 @@ const W3 = (() => {
   function releaseLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
 
   function reset() {
-    scene = new THREE.Scene(); cityRoot = null; vehicles = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
+    scene = new THREE.Scene(); cityRoot = null; vehicles = []; critters = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
     for (const k in keys) keys[k] = false;
   }
 
@@ -1517,8 +1517,8 @@ const W3 = (() => {
   // ---------- pass 10: horses, carriages, rickshaws, carts ----------
   let vehicles = [];
   function quadruped(kind) {
-    const g = new THREE.Group(); const col = kind === 'donkey' ? pick(['#8a7a6a', '#6a5a4a', '#9a8a7a']) : kind === 'camel' ? '#c8a878' : kind === 'ox' ? pick(['#e8e0d0', '#8a6a4a']) : pick(['#4a2e1a', '#2a1e14', '#6a4a2a', '#8a7a6a', '#1a1a1a']);
-    const m = M({ color: col, roughness: 0.85 }); const S2 = kind === 'donkey' ? 0.72 : kind === 'camel' ? 1.15 : kind === 'ox' ? 0.95 : 1;
+    const g = new THREE.Group(); const col = kind === 'dog' ? pick(['#c8a878', '#2a2420', '#8a6a4a', '#e8e0d0']) : kind === 'donkey' ? pick(['#8a7a6a', '#6a5a4a', '#9a8a7a']) : kind === 'camel' ? '#c8a878' : kind === 'ox' ? pick(['#e8e0d0', '#8a6a4a']) : pick(['#4a2e1a', '#2a1e14', '#6a4a2a', '#8a7a6a', '#1a1a1a']);
+    const m = M({ color: col, roughness: 0.85 }); const S2 = kind === 'donkey' ? 0.72 : kind === 'camel' ? 1.15 : kind === 'ox' ? 0.95 : kind === 'dog' ? 0.36 : 1;
     const body = new THREE.Mesh(geo('qbody', () => new THREE.CapsuleGeometry(0.42, 1.3, 6, 10).rotateZ(Math.PI / 2)), m); body.position.y = 1.35; g.add(body);
     if (kind === 'camel') { const hump = new THREE.Mesh(geo('hump', () => new THREE.SphereGeometry(0.42, 10, 8)), m); hump.position.set(0, 1.85, 0); hump.scale.set(1.1, 0.9, 0.9); g.add(hump); }
     const neck = new THREE.Mesh(geo('qneck', () => new THREE.CylinderGeometry(0.18, 0.28, 0.95, 8)), m); neck.position.set(0.85, 1.75, 0); neck.rotation.z = kind === 'camel' ? -0.2 : -0.75; g.add(neck);
@@ -1576,6 +1576,25 @@ const W3 = (() => {
       const ph = t * sp * 2.4 + v.ph;
       if (v.animal) v.animal.legs.forEach((l, k) => { l.rotation.z = sp ? Math.sin(ph + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.4 : 0; });
       if (v.puller && v.puller.legL) { const sw = sp ? Math.sin(ph * 1.4) * 0.6 : 0; v.puller.legL.rotation.x = sw; v.puller.legR.rotation.x = -sw; }
+    });
+  }
+
+  // ---------- pass 11: dogs, gulls, pigeons, standing animals ----------
+  let critters = [];
+  function bird(col, size) { const g = new THREE.Group(); const m = M({ color: col, side: THREE.DoubleSide }); const body = new THREE.Mesh(geo('birdbody', () => new THREE.CapsuleGeometry(0.08, 0.25, 4, 6).rotateZ(Math.PI / 2)), m); g.add(body); const wings = []; for (const sz of [-1, 1]) { const w = new THREE.Mesh(geo('wing', () => { const q = new THREE.PlaneGeometry(0.22, 0.6); q.translate(0, 0, 0); q.rotateX(Math.PI / 2); q.translate(0, 0, 0.3); return q; }), m); w.scale.z = sz; g.add(w); wings.push(w); } g.scale.setScalar(size); scene.add(g); return { g, wings }; }
+  function addCritters(st, station) {
+    critters = [];
+    for (let i = 0; i < 3; i++) { const d = quadruped('dog'); d.g.position.set(rr(-40, 40), 0, rr(3, 14)); scene.add(d.g); critters.push({ type: 'dog', o: d, x: d.g.position.x, z: d.g.position.z, tx: rr(-40, 40), tz: rr(3, 14), wait: 0 }); }
+    if (!station) for (let i = 0; i < 9; i++) { const b = bird(0xf2f2ee, 1.6); critters.push({ type: 'gull', o: b, cx: rr(-40, 60), cz: rr(-40, -8), r: rr(8, 25), h: rr(8, 22), sp: rr(0.2, 0.45) * (R() < 0.5 ? 1 : -1), ph: R() * 6 }); }
+    if (st.fam === 'english' || st.fam === 'western' || st.fam === 'italian') for (let i = 0; i < 10; i++) { const b = bird(0x7a7a84, 0.9); b.g.position.set(rr(-30, 30), 0.1, rr(5, 13)); critters.push({ type: 'pigeon', o: b, x: b.g.position.x, z: b.g.position.z, ph: R() * 6, fly: 0 }); }
+    if (st.fam === 'egypt' || st.fam === 'aden' || st.fam === 'levant') for (let i = 0; i < 3; i++) { const d = quadruped(st.fam === 'aden' && i === 0 ? 'camel' : 'donkey'); d.g.position.set(rr(-40, 40), 0, rr(14.2, 15.5)); d.g.rotation.y = R() < 0.5 ? 0 : Math.PI; d.g.scale.multiplyScalar(1); scene.add(d.g); colliders.push({ x0: d.g.position.x - 1.2, x1: d.g.position.x + 1.2, z0: d.g.position.z - 0.5, z1: d.g.position.z + 0.5 }); critters.push({ type: 'stand', o: d, ph: R() * 6 }); }
+  }
+  function updateCritters(dt, t) {
+    critters.forEach(c => {
+      if (c.type === 'dog') { const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz); if (c.wait > 0) { c.wait -= dt; c.o.legs.forEach(l => l.rotation.z = 0); } else if (d < 0.4) { c.wait = 1 + R() * 4; c.tx = rr(-40, 40); c.tz = rr(3, 14); } else { c.x += dx / d * 1.6 * dt; c.z += dz / d * 1.6 * dt; c.o.g.rotation.y = Math.atan2(-dz, dx); c.o.legs.forEach((l, k) => l.rotation.z = Math.sin(t * 14 + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.5); } c.o.g.position.set(c.x, 0, c.z); }
+      else if (c.type === 'gull') { const a = t * c.sp + c.ph; c.o.g.position.set(c.cx + Math.cos(a) * c.r, c.h + Math.sin(t * 0.7 + c.ph) * 1.2, c.cz + Math.sin(a) * c.r); c.o.g.rotation.set(0, -a + (c.sp > 0 ? 0 : Math.PI), c.sp > 0 ? 0.25 : -0.25); const f = Math.sin(t * 6 + c.ph) * 0.5; c.o.wings[0].rotation.x = f; c.o.wings[1].rotation.x = -f; }
+      else if (c.type === 'pigeon') { const near = Math.hypot(P.x - c.x, P.z - c.z) < 3; if (near && c.fly <= 0) c.fly = 3; if (c.fly > 0) { c.fly -= dt; c.o.g.position.y = Math.min(6, c.o.g.position.y + dt * 4); c.x += dt * 3; const f = Math.sin(t * 20) * 0.7; c.o.wings[0].rotation.x = f; c.o.wings[1].rotation.x = -f; if (c.fly <= 0) { c.x = rr(-30, 30); c.z = rr(5, 13); c.o.g.position.y = 0.1; } } else { c.o.g.position.y = 0.1; c.o.g.rotation.y = Math.sin(t * 0.8 + c.ph) * 2; c.o.wings[0].rotation.x = 0.1; c.o.wings[1].rotation.x = -0.1; } c.o.g.position.x = c.x; c.o.g.position.z = c.z; }
+      else if (c.type === 'stand') { c.o.legs.forEach(l => l.rotation.z = 0); c.o.g.children[3].rotation.z = -0.5 + Math.sin(t * 0.6 + c.ph) * 0.1; }
     });
   }
   // ---------- backdrops ----------
@@ -1664,6 +1683,7 @@ const W3 = (() => {
     // other ships at anchor
     if (!station) for (let i = 0; i < 2; i++) ship(rr(-300, 300), rr(-260, -160), 80, 11, 'generic', { funnels: 1, masts: 2 });
     if (!station || nid === 'jerusalem') addTraffic(st);
+    addCritters(st, station);
     // NPC walkers
     for (let i = 0; i < 22; i++) { const z1 = rr(3, 14); const a = rr(-50, 50), b = rr(-50, 50); walker(st, [[a, z1], [b, z1 + rr(-2, 2)]]); }
     for (let i = 0; i < 6; i++) { const xx = (R() < 0.5 ? -1 : 1) * rr(1.5, 4); walker(st, [[xx, 16], [xx, 58]]); }
@@ -1699,6 +1719,7 @@ const W3 = (() => {
     shp.g.position.y = -3 + 0; // waterline
     const dy = shp.deckY - 3;
     if (!spec.canal) shipWake(120, 15, -3);
+    if (spec.warm || R() < 0.5) for (let i = 0; i < 4; i++) { const b = bird(0xf2f2ee, 1.6); critters.push({ type: 'gull', o: b, cx: rr(-70, -40), cz: rr(-10, 10), r: rr(10, 20), h: rr(14, 24), sp: rr(0.25, 0.4), ph: R() * 6 }); }
     // colliders: deckhouses
     shp.houses.forEach(([hx, hl, hw]) => colliders.push({ x0: hx - hl / 2, x1: hx + hl / 2, z0: -hw / 2, z1: hw / 2 }));
     bounds = { x0: -52, x1: 50, z0: -7.0, z1: 7.0, y: dy };
@@ -1834,6 +1855,7 @@ const W3 = (() => {
     movers.forEach(m => { m.o.position.y = (m.base != null ? m.base : -0.8) + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
     tickers.forEach(f => f(t));
     if (vehicles.length) updateVehicles(dt, t);
+    if (critters.length) updateCritters(dt, t);
     if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 46; if (trainScroll.tex2) trainScroll.tex2.offset.x += trainScroll.speed * dt / 7; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
     // nearest venue
     let best = null, bd = 1e9; const fwdx = -Math.sin(yaw), fwdz = -Math.cos(yaw);
