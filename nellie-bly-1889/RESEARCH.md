@@ -94,3 +94,18 @@ These passes added no game data. Period details used in the scenery, all from ge
 - Bougainvillea, banana and bamboo in the hot ports; house crows and kites over India, Ceylon and the Straits.
 
 Design choices (no source): regional sky types, shop-window goods, office staffing, saloon furnishings, and the placement of washing lines and stalls.
+
+### Passes 51-70 (scenery, design choices)
+
+No game data changed. Period details, all general knowledge with no source fetched:
+
+- Red cast-iron pillar boxes in British streets; fire hydrants and hitching posts in American streets; advertising columns in Paris and other French towns.
+- Fanlights over street doors; geranium window boxes; cornices with brackets.
+- Carriage lamps on hansom cabs and broughams; paper lanterns on rickshaws.
+- Funnel hoops and steam whistles on steamers; lifeboats under canvas covers in davits.
+- A ship's wake spreads at about 19.5 degrees either side of its track (the Kelvin wake angle).
+- Pullman sleeping cars made up at night with curtained berths.
+- Camel caravans along the Suez Canal banks; canal signal stations with masts.
+- Winter snow in New York, Chicago and Montreal.
+
+Design choices (no source): how often New York and Chicago get snow on a winter visit (half of six-hour windows), the timing of the made-up berths (9 p.m. to 6 a.m.), lit-window interiors, shop light spill, sun shafts, and the night-sky effects.
