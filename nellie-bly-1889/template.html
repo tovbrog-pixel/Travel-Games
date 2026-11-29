@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Tov Binyamin Brog">
+<meta name="description" content="Seventy-Two Days: race around the world with Nellie Bly in 1889, on real timetables.">
+<title>Seventy-Two Days: Nellie Bly, 1889</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Rye&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an 1889 newspaper office and a steamship booking hall: brisk, factual, a little theatrical.
+   IDEA: the game behaves like the New York World of 1889 and a P&O sailing board.
+   PICTURE: a chromolithograph globe-circler's chart, and walkable 3D ports and decks.
+   COLOUR and TYPE: newsprint and printer's ink with one telegraph red; Old Standard TT, IM Fell English, Rye for the title.
+   LAYOUT: masthead strip on top, chart and sailing board side by side, 3D views full bleed. */
+:root{color-scheme:light;--paper:#f3ead3;--paper2:#e9dcbc;--ink:#1d150d;--ink2:#4a3a28;--red:#9e1f18;--rule:#3b2a1a;--sea:#a6c1b8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#1d150d;color:var(--ink);font:16px/1.5 "Old Standard TT",Georgia,serif;overflow:hidden}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);padding:9px 14px;min-height:40px;cursor:pointer;border-radius:2px}
+button:hover{background:#fff8e6}button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}button.primary:hover{background:#3b2a1a}
+button[disabled]{opacity:.5;cursor:not-allowed}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr}
+#hud{background:var(--paper);border-bottom:3px double var(--rule);padding:6px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;z-index:5}
+#hud .hl{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+#hud .logo{font-weight:700;letter-spacing:.06em;font-size:18px}
+#h-place{font-weight:700;font-size:17px}#h-time{font-style:italic;color:var(--ink2)}
+#h-ticket{font-size:14px;background:var(--paper2);padding:3px 8px;border-left:3px solid var(--ink)}#h-ticket.urgent{border-color:var(--red);color:var(--red)}
+#hud .hm{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;margin-left:auto}
+.meter i,.bar i{font-style:normal;color:var(--ink2);margin-right:5px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.bar{display:inline-flex;align-items:center;gap:4px}.bar u{display:inline-block;width:64px;height:7px;background:#d9cba8;border:1px solid var(--rule);text-decoration:none}.bar s{display:block;height:100%;background:var(--ink);text-decoration:none}
+#hud .hb{display:flex;gap:6px}#hud .hb button{min-height:34px;padding:5px 10px;font-size:14px}
+#stage{position:relative;overflow:hidden}
+#view3d{position:absolute;inset:0;background:#000}#view3d canvas{display:block;outline:none}
+#mapview{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,430px);background:var(--sea)}
+#mapcv{width:100%;height:100%;display:block}
+#board{background:var(--paper);border-left:3px double var(--rule);overflow-y:auto;padding:14px 16px 24px}
+.bhead h2{margin:0;font-size:30px;line-height:1.05}.bsub{font-style:italic;color:var(--ink2);margin-bottom:8px}
+#board h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--rule);margin:16px 0 6px;padding-bottom:2px}
+.tkt{background:var(--paper2);border:1px solid var(--rule);padding:10px;margin:8px 0}.tkt>div:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dep{display:grid;grid-template-columns:76px minmax(0,1fr) 92px;gap:8px;padding:9px 0;border-bottom:1px dotted #b5a27c;align-items:start}
+.dep.booked{background:#efe2bf;outline:2px solid var(--ink);outline-offset:-2px;padding:9px 6px}
+.when b{display:block;font-size:17px;white-space:nowrap}.when span{display:block;font-size:13px;white-space:nowrap}.when em{font-size:12px;color:var(--red);white-space:nowrap}
+.what b{font-size:17px}.what span{display:block;font-size:14px}.what .eta{color:var(--ink2);font-style:italic}
+.what .hist{display:inline;font-size:11px;background:var(--red);color:#fff;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.risks i{display:inline-block;font-style:normal;font-size:12px;border:1px solid #9a8458;padding:0 5px;margin:3px 4px 0 0}
+.what .src{font-size:11px;color:#7a6a50;margin-top:3px;line-height:1.3}
+.price{text-align:right}.price b{display:block;white-space:nowrap}.price span{display:block;font-size:12px;color:var(--ink2);white-space:nowrap}.price em{display:block;color:var(--red);font-weight:700}.price button{margin-top:6px;min-height:34px;padding:4px 14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{font-size:14px}
+.none{font-style:italic;color:var(--ink2)}.rivalnote{margin-top:14px;font-size:14px;color:#1e3c8c}
+#prompt{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(29,21,13,.85);color:var(--paper);padding:10px 16px;font-size:16px;cursor:pointer;border:1px solid var(--paper2)}
+#prompt b{display:inline-block;background:var(--paper);color:var(--ink);padding:0 7px;margin-right:6px}
+#portbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(243,234,211,.92);border-top:3px double var(--rule);font-size:14px}
+#travelbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto auto;gap:12px;align-items:center;padding:8px 12px;background:rgba(243,234,211,.94);border-top:3px double var(--rule)}
+#tb-leg b{display:block;font-size:15px}#tb-leg span{font-size:13px;color:var(--ink2)}
+.tbp{height:10px;border:1px solid var(--rule);background:#d9cba8;position:relative}#tb-fill{height:100%;background:var(--red);width:0}
+#tb-eta{grid-column:2;font-size:13px;font-style:italic;margin-top:-6px}
+#travelbar{grid-template-areas:"leg prog ff ch" "leg eta ff ch"}#tb-leg{grid-area:leg}.tbp{grid-area:prog}#tb-eta{grid-area:eta}#tb-ff{grid-area:ff}#tb-chart{grid-area:ch}
+body[data-view=chart] #travelbar{left:0;right:auto;width:calc(100% - 430px)}
+#title{position:fixed;inset:0;overflow-y:auto;background:var(--paper);padding:clamp(18px,4vw,56px) max(5vw,16px);z-index:20}
+.tmast{text-align:center;max-width:1000px;margin:0 auto}.tmast .rule{border-top:3px double var(--rule);margin:6px 0}
+.tw{font-size:clamp(40px,7vw,86px);font-weight:700;letter-spacing:.08em;line-height:1}.tsub{font-size:13px;letter-spacing:.12em}
+.ttl{font-family:Rye,"Old Standard TT",serif;font-weight:400;text-align:center;font-size:clamp(34px,5.2vw,62px);line-height:1.05;margin:22px 0 6px;color:var(--red)}
+.tdeck{text-align:center;max-width:680px;margin:0 auto 22px;font-style:italic;font-size:17px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;max-width:1000px;margin:0 auto}
+.mode{text-align:left;padding:14px;min-height:120px;background:#fbf5e4;border:1px solid var(--rule);box-shadow:3px 3px 0 var(--rule)}
+.mode b{display:block;font-size:20px;margin-bottom:4px}.mode span{font-size:14px;color:var(--ink2)}
+.pledgebox,.cont{display:flex;gap:12px;align-items:center;justify-content:center;margin:18px auto;flex-wrap:wrap}
+.credit{text-align:center;font-size:13px;color:var(--ink2);margin-top:28px}
+.ph{text-align:center;font-size:clamp(28px,4vw,44px);margin:0 0 6px}
+.cells{display:flex;justify-content:center;gap:4px;align-items:center;margin:0 0 14px}.cells i{width:20px;height:20px;border:1px solid var(--rule);background:#fbf5e4}.cells i.on{background:var(--ink)}.cells span{margin-left:8px;font-size:14px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;max-width:1100px;margin:0 auto}
+.item{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:9px;border:1px solid #b5a27c;background:#fbf5e4;cursor:pointer}.item.in{border-color:var(--ink);background:#efe2bf}
+.item input{grid-row:span 3;width:18px;height:18px;margin-top:3px}.item em{font-size:12px;color:var(--red);font-style:normal}.item span{font-size:13px;color:var(--ink2)}
+.packgo{display:flex;justify-content:center;gap:10px;margin:20px 0}
+#modal{position:fixed;inset:0;background:rgba(20,14,8,.55);display:grid;place-items:center;z-index:30;padding:16px}
+#modal .card{background:var(--paper);border:1px solid var(--rule);box-shadow:6px 6px 0 rgba(0,0,0,.35);max-width:620px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:20px 22px}
+.card h2{margin:2px 0 8px;font-size:26px;line-height:1.1}.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--red)}
+.card .src{font-size:12px;color:#7a6a50;font-style:italic}.choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}.choice{text-align:left}
+.fx{font-size:14px;color:var(--ink2);padding-left:18px}.talk{font-family:"IM Fell English",serif;font-size:19px;font-style:italic}
+.stories{display:flex;flex-direction:column;gap:4px;margin:8px 0}.story{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.story em{font-size:13px;color:var(--ink2);font-style:normal}
+.wordsel{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:15px}.cost{margin:6px 0}
+.goods .good{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px dotted #b5a27c}
+.bag li{margin-bottom:6px}.bag span{display:block;font-size:13px;color:var(--ink2)}.help li{margin-bottom:6px}
+#modal .card.fp{max-width:760px;padding:0;background:#f1e7cc}
+.paper{padding:18px 24px}.mast{text-align:center;border-bottom:3px double var(--rule);padding-bottom:6px}.mast span{display:block;font-size:clamp(34px,6vw,56px);font-weight:700;letter-spacing:.06em;line-height:1}.mast small{font-size:11px;letter-spacing:.12em}
+.paper h1{text-align:center;font-size:clamp(26px,4vw,40px);line-height:1.05;margin:14px 0 6px;text-transform:uppercase}
+.paper h3{text-align:center;font-style:italic;font-weight:400;font-size:17px;margin:0 0 12px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.cols{columns:2 240px;column-rule:1px solid #b5a27c;column-gap:22px;font-size:15px;text-align:justify}.cols p{margin:0 0 8px}
+.pfoot{text-align:center;margin-top:12px}.score{text-align:center;font-size:20px;margin-top:8px}
+.ledger{max-width:820px;margin:0 auto;font-size:15px}.ledger li{margin-bottom:3px}
+#toasts{position:fixed;right:14px;top:70px;display:flex;flex-direction:column;gap:6px;z-index:40;pointer-events:none}
+.toast{background:var(--ink);color:var(--paper);padding:8px 12px;font-size:14px;max-width:340px;transition:opacity .6s}.toast.out{opacity:0}
+[hidden]{display:none!important}
+@media(max-width:860px){#mapview{grid-template-columns:1fr;grid-template-rows:42% 58%}#board{border-left:0;border-top:3px double var(--rule)}body[data-view=chart] #travelbar{width:100%}#hud .hm{margin-left:0}#travelbar{grid-template-columns:1fr auto;grid-template-areas:"leg ff" "prog ch" "eta eta"}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body data-view="title">
+<div id="app">
+<header id="hud" hidden>
+  <div class="hl"><span class="logo">THE WORLD.</span><span id="h-place"></span><span id="h-time"></span></div>
+  <div id="h-ticket" hidden></div>
+  <div class="hm">
+    <span id="h-elapsed"></span>
+    <span class="meter"><i>Purse</i><b id="m-purse"></b></span>
+    <span class="meter"><i>Credit</i><b id="m-credit"></b></span>
+    <span class="bar"><i>Readers</i><u><s id="m-read"></s></u><b id="m-read-v"></b></span>
+    <span class="bar"><i>Pledge</i><u><s id="m-pledge"></s></u><b id="m-pledge-v"></b></span>
+    <span class="bar"><i>Strength</i><u><s id="m-health"></s></u><b id="m-health-v"></b></span>
+  </div>
+  <div class="hb"><button id="b-map">Chart / Port (M)</button><button id="b-bag">Bag</button><button id="b-file">Telegraph</button><button id="b-help" aria-label="How to play">?</button></div>
+</header>
+<main id="stage">
+  <div id="view3d" hidden></div>
+  <div id="mapview" hidden><canvas id="mapcv"></canvas><aside id="board"></aside></div>
+  <div id="prompt" hidden></div>
+  <div id="portbar" hidden></div>
+  <div id="travelbar" hidden><div id="tb-leg"></div><div class="tbp"><div id="tb-fill"></div></div><div id="tb-eta"></div><button id="tb-ff" class="primary">Steam ahead</button><button id="tb-chart">Chart</button></div>
+</main>
+</div>
+<div id="title" hidden></div>
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+<script type="module">
+import * as THREE from 'three';
+/*__GAME__*/
+</script>
+</body>
+</html>

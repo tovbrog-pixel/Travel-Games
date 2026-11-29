@@ -1,0 +1,29 @@
+# Seventy-Two Days: Nellie Bly, 1889
+
+A game by Tov Binyamin Brog. Race around the world in 1889 on the sailing boards, fares and delays of the period.
+
+## Play
+
+Open `dist/seventy-two-days.html` in Chrome. It loads three.js and fonts from public CDNs, so it needs a network connection.
+
+- **Sailing board:** every departure from your port, with fare, travel-time range, risks and source.
+- **Ports:** walkable in 3D. WASD or arrows to walk, mouse to look (click to lock, Esc to free), Shift to hurry, E at a red marker.
+- **At sea and on the line:** walk the deck or sit in the compartment; Space or "Steam ahead" skips to the next event or arrival.
+- **M** switches between the chart and the 3D view. The game saves itself in the browser.
+
+## Modes
+
+| Mode | Direction | Goal |
+| --- | --- | --- |
+| Mail Route | East | Bly's route, alternatives priced, reliable information |
+| Globe Circler | East | Set your own pledge; rumors and agents can be wrong |
+| Bisland Westbound | West | Elizabeth Bisland's campaign; beat Bly's 72 days |
+| Grand Tour | East | No deadline; side trips including Jaffa and Jerusalem |
+
+## Build
+
+Source lives in `src/` (data, events, state, chart, 3D world, game flow). `python3 build.py` concatenates it into `template.html` and writes `dist/seventy-two-days.html`.
+
+## Sources
+
+See [RESEARCH.md](RESEARCH.md) for the source trace behind every timetable, fare and event, and for what is a design estimate.

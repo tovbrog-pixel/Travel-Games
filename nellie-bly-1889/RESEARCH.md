@@ -1,0 +1,71 @@
+# Seventy-Two Days: research notes and source trace
+
+Author: Tov Binyamin Brog. These notes trace every historical figure in `src/01-data.js` and `src/02-events.js`. Anything marked **est.** is a design estimate that no source states.
+
+## Bly's eastbound route (backbone timetable)
+
+| Leg | Times used | Source |
+| --- | --- | --- |
+| Hoboken to Southampton, Augusta Victoria | Dep Nov 14, 9:40 a.m.; arr Nov 22, 2:30 a.m. | [Wikipedia: Around the World in Seventy-Two Days](https://en.wikipedia.org/wiki/Around_the_World_in_Seventy-Two_Days) itinerary |
+| London to Boulogne, Amiens, Calais | Charing Cross 10:00 a.m.; Verne at Amiens; Calais mail train 1:30 a.m. Nov 23 | Wikipedia itinerary; [Bly's book, UPenn edition](https://digital.library.upenn.edu/women/bly/world/world.html) ch. III-V |
+| Calais to Brindisi, Indian Mail | Arr Brindisi 1:30 a.m. Nov 25, two hours late | Wikipedia itinerary; Bly ch. V |
+| Brindisi to Colombo, P&O Victoria | Dep 3:00 a.m. Nov 25; Port Said 3:30 p.m. Nov 27; Ismailia 11 a.m. and Suez 9 p.m. Nov 28; Aden 11 a.m. Dec 3; Colombo 11 a.m. Dec 8 | Wikipedia itinerary |
+| Colombo to Hong Kong, P&O Oriental | Five-day wait at Colombo; Penang 7 a.m. Dec 16; Singapore 5 a.m. Dec 18; Hong Kong Dec 23 | Bly (UPenn); Wikipedia; Bly quoted by [GenealogyBank](https://blog.genealogybank.com/?p=28619) |
+| Hong Kong to San Francisco, Oceanic | Dep Dec 28, 2:30 p.m.; Yokohama dep Jan 7, 10:55 a.m.; SF Jan 21, 8 a.m. | Wikipedia itinerary |
+| Oakland to Chicago, Miss Nellie Bly Special | 2,577 miles in 69 hours | Wikipedia |
+| Chicago to Jersey City | Arr Jan 25, 3:51 p.m.; 72 days 6 hours 11 minutes | Wikipedia; [Mental Floss](https://www.mentalfloss.com/history/nellie-blys-72-day-trip-around-world) |
+
+**Conflict noted:** Wikipedia's table puts Chicago on Jan 23. The [Topeka State Journal of Jan 23, 1890](https://www.newspapers.com/newspage/64794274/) has the special at Hutchinson at 2:10 p.m. that day, so the game uses Chicago on the morning of Jan 24 (inference).
+**Conflict noted:** Hong Kong arrival is Dec 23 (Bly via GenealogyBank) or Dec 25 (other sources). The game uses Dec 23.
+**Inference:** Colombo departure about Dec 13, from the Kandy entry (Dec 8-13) and the Dec 16 Penang arrival.
+
+## Bly's own details used in events (UPenn text of her 1890 book)
+
+- Packing list: one hand-bag; caps and veils; slippers; toilet articles; ink-stand, pens, pencils, copy-paper; pins, needles, thread; dressing gown; tennis blazer; flask and cup; underwear, handkerchiefs, ruchings; cold cream; silk bodice. She left out an extra dress and refused a revolver.
+- Money: £200 in English gold and Bank of England notes, gold in her pocket and notes in a chamois bag at her neck; some American money.
+- Passport number 247; the London legation recorded her eyes as green.
+- Captain Albers' card game, loser buys cigars; Homie the terrier with the butcher.
+- Calais: mail train at 1:30 a.m.; tickets bought 24 hours ahead; one Pullman of 22 berths; fog and a blanket shortage.
+- Brindisi: train two hours late; cable office operator asleep; she ran with a guard and caught the boat as it left.
+- Victoria: over 300 passengers, poor service, rude captain; cabin dispute.
+- Port Said: coaling by lantern, donkeys named for politicians, casino, sun hats and pugarees.
+- Suez Canal: about five knots, and the ship stopped overnight. (The design sheet's "Suez by night" set piece assumed a night transit; Bly's text says her ship tied up. The game follows Bly. Night transit with searchlights was permitted from March 1887 per [EB 1911](https://kwx.liehendr.com/content/wikisource_en_all_maxi_2022-09/A/Page%3AEB1911_-_Volume_26.djvu/40), search result only.)
+- Red Sea: men slept on deck, women below; a juggler's bangle trick exposed.
+- Aden: tooth-sticks a dozen for a penny; boys diving for coins.
+- Colombo: Grand Oriental Hotel; catamarans, jinrickshas, cobra charmer, Kandy; five-day delay. American money taken at a 60 percent discount; a five-rupee gown; one rupee for a basket of oysters.
+- Penang: Mexican silver was the currency, American gold refused; sampan fare 30 cents against a legal 10.
+- Singapore: bought a monkey.
+- Hong Kong: told another woman left three days earlier; "I promised to do the trip in seventy-five days, and I will do it."
+- Pacific: engineers' motto "For Nellie Bly, We'll win or die"; sailors blamed the monkey; bill of health left behind and then found; quarantine doctor examined her tongue.
+- Special train: hand-car struck; bridge on jack-screws; rabbit's foot; over ten thousand at Topeka.
+- Prices: first class New York to New York would cost $805 without the special; a $60 kimono.
+
+## Rivals and other travelers (alternative routes)
+
+- **Elizabeth Bisland**, [In Seven Stages (1891), UPenn](https://digital.library.upenn.edu/women/bisland/stages/stages.html): New York to San Francisco in 4 days 20 hours; departure held two days; Oceanic Nov 21; Yokohama Dec 8 for about 36 hours; Hong Kong Dec 15; chose the P&O Thames over the NDL Preussen, three days earlier; Singapore Dec 23; Penang Dec 25; Colombo Dec 31; Britannia Jan 1, 4 p.m.; Brindisi Jan 16; fast mail through Mont Cenis; a Cook's agent at Villeneuve said the Havre steamer would not wait (it did); missed the Dover boat at Calais.
+- **Bisland**, [Wikipedia](https://en.wikipedia.org/wiki/Elizabeth_Bisland): told she missed the Ems at Southampton; Bothnia from Queenstown Jan 18; Manhattan Jan 30; 76½ days.
+- **George Francis Train**, [Wikipedia](https://en.wikipedia.org/wiki/George_Francis_Train): 1890 trip from Tacoma, 67 days 12 hours 1 minute; 1892 trip 60 days. Route not given. A chartered vessel at Calais rests on one search result ([New England Historical Society](https://newenglandhistoricalsociety.com/george-francis-train-one-of-few-sane-men-mad-mad-world/)), not used as fact.
+- **Charles J. Gillis**, [Around the World in Seven Months (1890), Gutenberg](https://gutenberg.org/files/43495/43495-h/43495-h.htm): Rock Island route; bridge fire near Ogden held him two days; India by rail (Calcutta, Benares, Agra, Delhi, Bombay); Jaffa, Ramleh, Jerusalem.
+
+## Timings and fares for the alternatives (search results unless noted)
+
+- Augusta Victoria record 6d 22h ([GG Archives](https://www.ggarchives.com/OT/ShipsVoyages/OceanPassengerTravel/1891/04-SpeedOf1890Steamships.html)).
+- La Bourgogne Havre to New York 7d 15h ([Wikipedia](https://en.wikipedia.org/wiki/SS_La_Bourgogne)).
+- Oceanic Yokohama to SF record 13d 14h 5m, Nov 1889 ([seamusdubhghaill.com](https://seamusdubhghaill.com/tag/occidental-oriental-steamship-company/)).
+- CPR steamers Vancouver-Yokohama-Hong Kong from 1887 ([CP Ships, Wikipedia](https://en.wikipedia.com/wiki/CP_Ships)); Abyssinia Yokohama to Vancouver 13d 14h ([TrainWeb](https://www.trainweb.us/oldtimetrains/CPR/ships/first.htm)).
+- CPR Pacific Express 136 hours over 2,907 miles ([okthepk.ca](https://okthepk.ca/dataCprSiding/news/2021/2021070207.htm)).
+- Bombay-Calcutta through rail from 7 March 1870 ([Grace's Guide](https://www.gracesguide.co.uk/Great_Indian_Peninsula_Railway)); Verne's itinerary gives 3 days ([Verne text](https://www.ibiblio.org/ebooks/Verne/Eighty_Days.pdf)); 46 hours first class in 1903 ([IRFCA](https://irfca.org/docs/history/impressions-india-travel.html)). Game range 50-72 h (est.).
+- P&O London-Gibraltar-Malta-Brindisi-Port Said sailings, 1889 ([SA Maritime Museum](https://passengers.history.sa.gov.au/node/972852)).
+- British India Singapore-Penang $15 cabin; Singapore-Calcutta $67 ([HK Directory and Chronicle 1889](https://hkintexts.histsyn.com/series/histsyn-directories-chronicles-engine/items/Directory_and_Chronicle_1889?p=1225)).
+- Austrian Lloyd from Hong Kong for Singapore, Penang, Colombo, Bombay, Aden, Suez ([HK newspaper advertisement](https://hkintexts.histsyn.com/page/2828018)).
+- Sierra closed seven days, January 1890; special detoured via Barstow and Arizona ([Tahoetopia](https://tahoetopia.com/node/41111)).
+
+## Money and cables (approximate)
+
+- Fares: calibrated so Bly's route sums to about £163, against her $805 first-class total (est. per leg). P&O first class London to India £55, to China/Japan £73 10s ([TheShipsList](https://www.theshipslist.com/ships/lines/pando.shtml), period unstated).
+- Exchange: $4.87 to the pound (gold parity); rupee 15 to the pound; Mexican dollar and yen 6.5 to the pound (est., approximate 1889 values).
+- Cable rates per word to New York (proxies): England 1s ([Scientific American Supplement](https://chestofbooks.com/crafts/scientific-american/sup6/The-Telegraphic-Communication-Between-Great-Britain-Europe-America-The-East.html)); from England in 1899: Egypt 1s 7d, India 3s 8d, Hong Kong 5s 5d ([Hansard 1899](https://api.parliament.uk/historic-hansard/commons/1899/apr/10/telegraphic-cable-communication)). The game adds the Atlantic shilling to each Eastern rate. 1889 rates were likely higher (inference).
+
+## Design estimates (no source)
+
+Sailing dates for the Cunard, French Line, Austrian Lloyd, CPR and Preussen alternatives; all legs marked "est." in `src/01-data.js`; the readers' median guess of 75d 10h; event probabilities; market prices except the kimono and oysters; the monkey's price.

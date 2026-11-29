@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Tov Binyamin Brog">
+<meta name="description" content="Seventy-Two Days: race around the world with Nellie Bly in 1889, on real timetables.">
+<title>Seventy-Two Days: Nellie Bly, 1889</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Rye&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an 1889 newspaper office and a steamship booking hall: brisk, factual, a little theatrical.
+   IDEA: the game behaves like the New York World of 1889 and a P&O sailing board.
+   PICTURE: a chromolithograph globe-circler's chart, and walkable 3D ports and decks.
+   COLOUR and TYPE: newsprint and printer's ink with one telegraph red; Old Standard TT, IM Fell English, Rye for the title.
+   LAYOUT: masthead strip on top, chart and sailing board side by side, 3D views full bleed. */
+:root{color-scheme:light;--paper:#f3ead3;--paper2:#e9dcbc;--ink:#1d150d;--ink2:#4a3a28;--red:#9e1f18;--rule:#3b2a1a;--sea:#a6c1b8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#1d150d;color:var(--ink);font:16px/1.5 "Old Standard TT",Georgia,serif;overflow:hidden}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);padding:9px 14px;min-height:40px;cursor:pointer;border-radius:2px}
+button:hover{background:#fff8e6}button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}button.primary:hover{background:#3b2a1a}
+button[disabled]{opacity:.5;cursor:not-allowed}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr}
+#hud{background:var(--paper);border-bottom:3px double var(--rule);padding:6px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;z-index:5}
+#hud .hl{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+#hud .logo{font-weight:700;letter-spacing:.06em;font-size:18px}
+#h-place{font-weight:700;font-size:17px}#h-time{font-style:italic;color:var(--ink2)}
+#h-ticket{font-size:14px;background:var(--paper2);padding:3px 8px;border-left:3px solid var(--ink)}#h-ticket.urgent{border-color:var(--red);color:var(--red)}
+#hud .hm{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;margin-left:auto}
+.meter i,.bar i{font-style:normal;color:var(--ink2);margin-right:5px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.bar{display:inline-flex;align-items:center;gap:4px}.bar u{display:inline-block;width:64px;height:7px;background:#d9cba8;border:1px solid var(--rule);text-decoration:none}.bar s{display:block;height:100%;background:var(--ink);text-decoration:none}
+#hud .hb{display:flex;gap:6px}#hud .hb button{min-height:34px;padding:5px 10px;font-size:14px}
+#stage{position:relative;overflow:hidden}
+#view3d{position:absolute;inset:0;background:#000}#view3d canvas{display:block;outline:none}
+#mapview{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,430px);background:var(--sea)}
+#mapcv{width:100%;height:100%;display:block}
+#board{background:var(--paper);border-left:3px double var(--rule);overflow-y:auto;padding:14px 16px 24px}
+.bhead h2{margin:0;font-size:30px;line-height:1.05}.bsub{font-style:italic;color:var(--ink2);margin-bottom:8px}
+#board h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--rule);margin:16px 0 6px;padding-bottom:2px}
+.tkt{background:var(--paper2);border:1px solid var(--rule);padding:10px;margin:8px 0}.tkt>div:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dep{display:grid;grid-template-columns:76px minmax(0,1fr) 92px;gap:8px;padding:9px 0;border-bottom:1px dotted #b5a27c;align-items:start}
+.dep.booked{background:#efe2bf;outline:2px solid var(--ink);outline-offset:-2px;padding:9px 6px}
+.when b{display:block;font-size:17px;white-space:nowrap}.when span{display:block;font-size:13px;white-space:nowrap}.when em{font-size:12px;color:var(--red);white-space:nowrap}
+.what b{font-size:17px}.what span{display:block;font-size:14px}.what .eta{color:var(--ink2);font-style:italic}
+.what .hist{display:inline;font-size:11px;background:var(--red);color:#fff;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.risks i{display:inline-block;font-style:normal;font-size:12px;border:1px solid #9a8458;padding:0 5px;margin:3px 4px 0 0}
+.what .src{font-size:11px;color:#7a6a50;margin-top:3px;line-height:1.3}
+.price{text-align:right}.price b{display:block;white-space:nowrap}.price span{display:block;font-size:12px;color:var(--ink2);white-space:nowrap}.price em{display:block;color:var(--red);font-weight:700}.price button{margin-top:6px;min-height:34px;padding:4px 14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{font-size:14px}
+.none{font-style:italic;color:var(--ink2)}.rivalnote{margin-top:14px;font-size:14px;color:#1e3c8c}
+#prompt{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(29,21,13,.85);color:var(--paper);padding:10px 16px;font-size:16px;cursor:pointer;border:1px solid var(--paper2)}
+#prompt b{display:inline-block;background:var(--paper);color:var(--ink);padding:0 7px;margin-right:6px}
+#portbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(243,234,211,.92);border-top:3px double var(--rule);font-size:14px}
+#travelbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto auto;gap:12px;align-items:center;padding:8px 12px;background:rgba(243,234,211,.94);border-top:3px double var(--rule)}
+#tb-leg b{display:block;font-size:15px}#tb-leg span{font-size:13px;color:var(--ink2)}
+.tbp{height:10px;border:1px solid var(--rule);background:#d9cba8;position:relative}#tb-fill{height:100%;background:var(--red);width:0}
+#tb-eta{grid-column:2;font-size:13px;font-style:italic;margin-top:-6px}
+#travelbar{grid-template-areas:"leg prog ff ch" "leg eta ff ch"}#tb-leg{grid-area:leg}.tbp{grid-area:prog}#tb-eta{grid-area:eta}#tb-ff{grid-area:ff}#tb-chart{grid-area:ch}
+body[data-view=chart] #travelbar{left:0;right:auto;width:calc(100% - 430px)}
+#title{position:fixed;inset:0;overflow-y:auto;background:var(--paper);padding:clamp(18px,4vw,56px) max(5vw,16px);z-index:20}
+.tmast{text-align:center;max-width:1000px;margin:0 auto}.tmast .rule{border-top:3px double var(--rule);margin:6px 0}
+.tw{font-size:clamp(40px,7vw,86px);font-weight:700;letter-spacing:.08em;line-height:1}.tsub{font-size:13px;letter-spacing:.12em}
+.ttl{font-family:Rye,"Old Standard TT",serif;font-weight:400;text-align:center;font-size:clamp(34px,5.2vw,62px);line-height:1.05;margin:22px 0 6px;color:var(--red)}
+.tdeck{text-align:center;max-width:680px;margin:0 auto 22px;font-style:italic;font-size:17px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;max-width:1000px;margin:0 auto}
+.mode{text-align:left;padding:14px;min-height:120px;background:#fbf5e4;border:1px solid var(--rule);box-shadow:3px 3px 0 var(--rule)}
+.mode b{display:block;font-size:20px;margin-bottom:4px}.mode span{font-size:14px;color:var(--ink2)}
+.pledgebox,.cont{display:flex;gap:12px;align-items:center;justify-content:center;margin:18px auto;flex-wrap:wrap}
+.credit{text-align:center;font-size:13px;color:var(--ink2);margin-top:28px}
+.ph{text-align:center;font-size:clamp(28px,4vw,44px);margin:0 0 6px}
+.cells{display:flex;justify-content:center;gap:4px;align-items:center;margin:0 0 14px}.cells i{width:20px;height:20px;border:1px solid var(--rule);background:#fbf5e4}.cells i.on{background:var(--ink)}.cells span{margin-left:8px;font-size:14px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;max-width:1100px;margin:0 auto}
+.item{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:9px;border:1px solid #b5a27c;background:#fbf5e4;cursor:pointer}.item.in{border-color:var(--ink);background:#efe2bf}
+.item input{grid-row:span 3;width:18px;height:18px;margin-top:3px}.item em{font-size:12px;color:var(--red);font-style:normal}.item span{font-size:13px;color:var(--ink2)}
+.packgo{display:flex;justify-content:center;gap:10px;margin:20px 0}
+#modal{position:fixed;inset:0;background:rgba(20,14,8,.55);display:grid;place-items:center;z-index:30;padding:16px}
+#modal .card{background:var(--paper);border:1px solid var(--rule);box-shadow:6px 6px 0 rgba(0,0,0,.35);max-width:620px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:20px 22px}
+.card h2{margin:2px 0 8px;font-size:26px;line-height:1.1}.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--red)}
+.card .src{font-size:12px;color:#7a6a50;font-style:italic}.choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}.choice{text-align:left}
+.fx{font-size:14px;color:var(--ink2);padding-left:18px}.talk{font-family:"IM Fell English",serif;font-size:19px;font-style:italic}
+.stories{display:flex;flex-direction:column;gap:4px;margin:8px 0}.story{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.story em{font-size:13px;color:var(--ink2);font-style:normal}
+.wordsel{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:15px}.cost{margin:6px 0}
+.goods .good{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px dotted #b5a27c}
+.bag li{margin-bottom:6px}.bag span{display:block;font-size:13px;color:var(--ink2)}.help li{margin-bottom:6px}
+#modal .card.fp{max-width:760px;padding:0;background:#f1e7cc}
+.paper{padding:18px 24px}.mast{text-align:center;border-bottom:3px double var(--rule);padding-bottom:6px}.mast span{display:block;font-size:clamp(34px,6vw,56px);font-weight:700;letter-spacing:.06em;line-height:1}.mast small{font-size:11px;letter-spacing:.12em}
+.paper h1{text-align:center;font-size:clamp(26px,4vw,40px);line-height:1.05;margin:14px 0 6px;text-transform:uppercase}
+.paper h3{text-align:center;font-style:italic;font-weight:400;font-size:17px;margin:0 0 12px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.cols{columns:2 240px;column-rule:1px solid #b5a27c;column-gap:22px;font-size:15px;text-align:justify}.cols p{margin:0 0 8px}
+.pfoot{text-align:center;margin-top:12px}.score{text-align:center;font-size:20px;margin-top:8px}
+.ledger{max-width:820px;margin:0 auto;font-size:15px}.ledger li{margin-bottom:3px}
+#toasts{position:fixed;right:14px;top:70px;display:flex;flex-direction:column;gap:6px;z-index:40;pointer-events:none}
+.toast{background:var(--ink);color:var(--paper);padding:8px 12px;font-size:14px;max-width:340px;transition:opacity .6s}.toast.out{opacity:0}
+[hidden]{display:none!important}
+@media(max-width:860px){#mapview{grid-template-columns:1fr;grid-template-rows:42% 58%}#board{border-left:0;border-top:3px double var(--rule)}body[data-view=chart] #travelbar{width:100%}#hud .hm{margin-left:0}#travelbar{grid-template-columns:1fr auto;grid-template-areas:"leg ff" "prog ch" "eta eta"}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body data-view="title">
+<div id="app">
+<header id="hud" hidden>
+  <div class="hl"><span class="logo">THE WORLD.</span><span id="h-place"></span><span id="h-time"></span></div>
+  <div id="h-ticket" hidden></div>
+  <div class="hm">
+    <span id="h-elapsed"></span>
+    <span class="meter"><i>Purse</i><b id="m-purse"></b></span>
+    <span class="meter"><i>Credit</i><b id="m-credit"></b></span>
+    <span class="bar"><i>Readers</i><u><s id="m-read"></s></u><b id="m-read-v"></b></span>
+    <span class="bar"><i>Pledge</i><u><s id="m-pledge"></s></u><b id="m-pledge-v"></b></span>
+    <span class="bar"><i>Strength</i><u><s id="m-health"></s></u><b id="m-health-v"></b></span>
+  </div>
+  <div class="hb"><button id="b-map">Chart / Port (M)</button><button id="b-bag">Bag</button><button id="b-file">Telegraph</button><button id="b-help" aria-label="How to play">?</button></div>
+</header>
+<main id="stage">
+  <div id="view3d" hidden></div>
+  <div id="mapview" hidden><canvas id="mapcv"></canvas><aside id="board"></aside></div>
+  <div id="prompt" hidden></div>
+  <div id="portbar" hidden></div>
+  <div id="travelbar" hidden><div id="tb-leg"></div><div class="tbp"><div id="tb-fill"></div></div><div id="tb-eta"></div><button id="tb-ff" class="primary">Steam ahead</button><button id="tb-chart">Chart</button></div>
+</main>
+</div>
+<div id="title" hidden></div>
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+<script type="module">
+import * as THREE from 'three';
+{
+// ===== DATA: places, legs, items, events =====
+// Every historical figure here traces to RESEARCH.md. Figures marked "est" are design estimates.
+
+const GBP_USD = 4.87; // gold-standard parity, approximate
+
+const NODES = {
+  newyork:     { name: 'New York', sub: 'Hoboken piers / Jersey City', lat: 40.73, lon: -74.04, tz: -5, style: 'american', cur: 'usd', cable: 0.03, region: 'us' },
+  southampton: { name: 'Southampton', lat: 50.90, lon: -1.40, tz: 0, style: 'english', cur: 'gbp', cable: 0.05, region: 'europe' },
+  liverpool:   { name: 'Liverpool', lat: 53.40, lon: -3.00, tz: 0, style: 'english', cur: 'gbp', cable: 0.05, region: 'europe' },
+  queenstown:  { name: 'Queenstown', lat: 51.85, lon: -8.30, tz: -0.5, style: 'english', cur: 'gbp', cable: 0.05, region: 'europe' },
+  london:      { name: 'London', sub: 'Charing Cross', lat: 51.51, lon: -0.12, tz: 0, style: 'english', cur: 'gbp', cable: 0.05, region: 'europe' },
+  boulogne:    { name: 'Boulogne', lat: 50.73, lon: 1.60, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
+  amiens:      { name: 'Amiens', lat: 49.90, lon: 2.30, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
+  calais:      { name: 'Calais', lat: 50.95, lon: 1.85, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
+  paris:       { name: 'Paris', lat: 48.86, lon: 2.35, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
+  havre:       { name: 'Havre', lat: 49.49, lon: 0.10, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
+  brindisi:    { name: 'Brindisi', lat: 40.64, lon: 17.94, tz: 1, style: 'italian', cur: 'lira', cable: 0.065, region: 'europe' },
+  portsaid:    { name: 'Port Said', lat: 31.26, lon: 32.30, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
+  suez:        { name: 'Suez', lat: 29.97, lon: 32.55, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
+  jaffa:       { name: 'Jaffa', lat: 32.05, lon: 34.75, tz: 2.3, style: 'levant', cur: 'gbp', cable: 0.14, region: 'levant' },
+  jerusalem:   { name: 'Jerusalem', sub: 'Jaffa Gate', lat: 31.78, lon: 35.23, tz: 2.3, style: 'levant', cur: 'gbp', cable: 0.14, region: 'levant' },
+  aden:        { name: 'Aden', lat: 12.80, lon: 45.03, tz: 3, style: 'aden', cur: 'rupee', cable: 0.18, region: 'red' },
+  bombay:      { name: 'Bombay', lat: 18.94, lon: 72.84, tz: 4.85, style: 'colonial', cur: 'rupee', cable: 0.23, region: 'india' },
+  calcutta:    { name: 'Calcutta', lat: 22.57, lon: 88.36, tz: 5.9, style: 'colonial', cur: 'rupee', cable: 0.23, region: 'india' },
+  colombo:     { name: 'Colombo', lat: 6.93, lon: 79.85, tz: 5.25, style: 'colonial', cur: 'rupee', cable: 0.23, region: 'india' },
+  penang:      { name: 'Penang', lat: 5.41, lon: 100.33, tz: 6.7, style: 'straits', cur: 'mex', cable: 0.26, region: 'straits' },
+  singapore:   { name: 'Singapore', lat: 1.29, lon: 103.85, tz: 6.9, style: 'straits', cur: 'mex', cable: 0.26, region: 'straits' },
+  hongkong:    { name: 'Hong Kong', lat: 22.28, lon: 114.16, tz: 7.6, style: 'hongkong', cur: 'mex', cable: 0.32, region: 'china' },
+  yokohama:    { name: 'Yokohama', lat: 35.44, lon: 139.64, tz: 9.3, style: 'japan', cur: 'yen', cable: 0.35, region: 'japan' },
+  sanfrancisco:{ name: 'San Francisco', sub: 'Oakland Mole', lat: 37.79, lon: -122.40, tz: -8.1, style: 'sf', cur: 'usd', cable: 0.012, region: 'us' },
+  vancouver:   { name: 'Vancouver', lat: 49.28, lon: -123.12, tz: -8.2, style: 'wood', cur: 'usd', cable: 0.015, region: 'us' },
+  montreal:    { name: 'Montreal', lat: 45.50, lon: -73.57, tz: -4.9, style: 'stone', cur: 'usd', cable: 0.01, region: 'us' },
+  chicago:     { name: 'Chicago', lat: 41.88, lon: -87.63, tz: -5.8, style: 'american', cur: 'usd', cable: 0.008, region: 'us' },
+};
+
+// Currency: units per pound sterling (approximate 1889 values; see RESEARCH.md)
+const CURRENCY = {
+  gbp:   { name: 'pounds', sym: '£', perGBP: 1 },
+  usd:   { name: 'dollars', sym: '$', perGBP: 4.87 },
+  frf:   { name: 'francs', sym: 'fr ', perGBP: 25.2 },
+  lira:  { name: 'lire', sym: 'L ', perGBP: 25.2 },
+  rupee: { name: 'rupees', sym: 'Rs ', perGBP: 15 },
+  mex:   { name: 'Mexican dollars', sym: '$', perGBP: 6.5 },
+  yen:   { name: 'yen', sym: '¥', perGBP: 6.5 },
+};
+
+// Schedules: fixed [local ISO], daily [hours], weekly {dow, h}, every {start local ISO, days}, connect {ship, stop:[min,max]}, demand {lead}
+// dur: [min, mode, max] hours. fare: pounds, first class. ship: through-ticket id.
+const LEGS = [
+  // ---------- Atlantic, eastbound ----------
+  { id: 'av', dir: 'east', from: 'newyork', to: 'southampton', mode: 'ship', carrier: 'Augusta Victoria, Hamburg America Line',
+    sched: { fixed: ['1889-11-14T09:40'], every: { start: '1889-11-21T09:40', days: 7 } }, dur: [166, 178, 194], fare: 20, hist: true,
+    risks: ['Winter gales', 'Seasickness'], src: 'Bly itinerary (Wikipedia); Augusta Victoria record 6d 22h (GG Archives)' },
+  { id: 'etruria', dir: 'east', from: 'newyork', to: 'liverpool', mode: 'ship', carrier: 'Cunard express steamer',
+    sched: { every: { start: '1889-11-16T08:00', days: 7 } }, dur: [150, 162, 178], fare: 22,
+    risks: ['Winter gales'], src: 'Sailing dates est.; Cunard Liverpool-Queenstown-New York service (Wikipedia, SS Abyssinia)' },
+  { id: 'bourgogne', dir: 'east', from: 'newyork', to: 'havre', mode: 'ship', carrier: 'La Bourgogne, French Line',
+    sched: { every: { start: '1889-11-16T10:00', days: 7 } }, dur: [178, 186, 200], fare: 21,
+    risks: ['Winter gales'], src: 'Record Havre-New York 7d 15h (Wikipedia, La Bourgogne); dates est.' },
+  // ---------- England & France ----------
+  { id: 'sotonldn', dir: 'east', from: 'southampton', to: 'london', mode: 'rail', carrier: 'London & South Western boat train',
+    sched: { daily: [3.5, 7, 10, 14, 18] }, dur: [2.4, 2.8, 3.4], fare: 0.5, hist: true, risks: [], src: 'Bly itinerary (Wikipedia)' },
+  { id: 'livldn', dir: 'east', from: 'liverpool', to: 'london', mode: 'rail', carrier: 'London & North Western Railway',
+    sched: { daily: [6, 9, 12, 16, 21] }, dur: [5, 5.5, 6.5], fare: 1, risks: [], src: 'est.' },
+  { id: 'havparis', dir: 'east', from: 'havre', to: 'paris', mode: 'rail', carrier: 'Chemin de fer de l\'Ouest',
+    sched: { daily: [7, 13, 18] }, dur: [4.5, 5, 5.6], fare: 1, risks: [], src: 'est.' },
+  { id: 'ldnboul', dir: 'east', from: 'london', to: 'boulogne', mode: 'rail', carrier: 'Charing Cross via Folkestone',
+    sched: { daily: [10] }, dur: [4.4, 5, 6], fare: 2, hist: true, risks: ['Rough Channel'], src: 'Bly left Charing Cross 10:00 (Wikipedia)' },
+  { id: 'ldncal', dir: 'east', from: 'london', to: 'calais', mode: 'rail', carrier: 'Club train via Dover',
+    sched: { daily: [8.33, 20.25] }, dur: [6, 6.5, 7.5], fare: 2, risks: ['Rough Channel'], src: 'Club train (Bly, ch. V); times est.' },
+  { id: 'boulamiens', dir: 'east', from: 'boulogne', to: 'amiens', mode: 'rail', carrier: 'Chemin de fer du Nord',
+    sched: { daily: [13.5, 16] }, dur: [1.6, 2, 2.5], fare: 0.5, hist: true, risks: [], src: 'Bly met Verne at Amiens (Wikipedia)' },
+  { id: 'boulcal', dir: 'east', from: 'boulogne', to: 'calais', mode: 'rail', carrier: 'Chemin de fer du Nord',
+    sched: { daily: [15, 19, 22] }, dur: [0.9, 1, 1.3], fare: 0.3, risks: [], src: 'est.' },
+  { id: 'amcal', dir: 'east', from: 'amiens', to: 'calais', mode: 'rail', carrier: 'Club train',
+    sched: { daily: [21, 22.75] }, dur: [2, 2.4, 3], fare: 0.5, hist: true, risks: [], src: 'Bly waited about two hours at Calais (Bly, ch. V)' },
+  { id: 'indianmail', dir: 'east', from: 'calais', to: 'brindisi', mode: 'rail', carrier: 'Indian Mail (Brindisi mail train)',
+    sched: { weekly: { dow: 6, h: 1.5 } }, dur: [43, 44.5, 47], fare: 9, hist: true, advance: 24,
+    risks: ['Runs once a week', 'Tickets 24 hours ahead'], src: 'Departed Calais 1:30 a.m.; tickets 24h ahead; one Pullman of 22 berths (Bly, ch. V)' },
+  { id: 'parismail', dir: 'east', from: 'paris', to: 'brindisi', mode: 'rail', carrier: 'Indian Mail, joined at Paris',
+    sched: { weekly: { dow: 6, h: 7 } }, dur: [37.5, 39, 41.5], fare: 8.5, advance: 24,
+    risks: ['Runs once a week'], src: 'Mail train route via Paris and Modane (Wikipedia itinerary); times est.' },
+  { id: 'ldnsea', dir: 'east', from: 'london', to: 'brindisi', mode: 'ship', carrier: 'P&O mail steamer via Gibraltar & Malta', ship: 'pomail',
+    sched: { weekly: { dow: 6, h: 12 } }, dur: [235, 242, 256], fare: 48,
+    risks: ['Slow', 'Bay of Biscay'], src: 'P&O London-Gibraltar-Malta-Brindisi-Port Said sailings, 1889 (SA Maritime Museum passenger records)' },
+  // ---------- Mediterranean, Suez, Red Sea ----------
+  { id: 'victoria1', dir: 'east', from: 'brindisi', to: 'portsaid', mode: 'ship', carrier: 'P&O Victoria', ship: 'victoria',
+    sched: { fixed: ['1889-11-25T03:00'], every: { start: '1889-12-02T03:00', days: 7 } }, dur: [56, 59.5, 64], fare: 50, hist: true,
+    risks: ['Crowded ship'], src: 'Brindisi 3:00 a.m., Port Said 3:30 p.m. Nov 27 (Wikipedia); over 300 passengers (Bly, ch. VI)' },
+  { id: 'pomail2', dir: 'east', from: 'brindisi', to: 'portsaid', mode: 'ship', carrier: 'P&O mail steamer (stay aboard)', ship: 'pomail',
+    sched: { connect: { ship: 'pomail', stop: [2, 4] } }, dur: [56, 60, 66], fare: 0, risks: [], src: 'same' },
+  { id: 'canal', dir: 'east', from: 'portsaid', to: 'suez', mode: 'ship', carrier: 'Suez Canal transit', ship: 'victoria',
+    sched: { connect: { ship: 'victoria', stop: [3, 5] } }, dur: [26, 29.5, 34], fare: 0, hist: true,
+    risks: ['Ship ties up at night'], src: 'Canal speed about 5 knots; the ship stopped overnight (Bly); night transit with searchlights allowed from 1887 (EB 1911)' },
+  { id: 'canal2', dir: 'east', from: 'portsaid', to: 'suez', mode: 'ship', carrier: 'Suez Canal transit', ship: 'pomail',
+    sched: { connect: { ship: 'pomail', stop: [3, 5] } }, dur: [18, 22, 30], fare: 0, risks: [], src: 'same' },
+  { id: 'redsea', dir: 'east', from: 'suez', to: 'aden', mode: 'ship', carrier: 'Red Sea passage', ship: 'victoria',
+    sched: { connect: { ship: 'victoria', stop: [1, 2] } }, dur: [104, 109, 115], fare: 0, hist: true,
+    risks: ['Heat'], src: 'Suez 9 p.m. Nov 28, Aden 11 a.m. Dec 3 (Wikipedia)' },
+  { id: 'redsea2', dir: 'east', from: 'suez', to: 'aden', mode: 'ship', carrier: 'Red Sea passage', ship: 'pomail',
+    sched: { connect: { ship: 'pomail', stop: [1, 2] } }, dur: [104, 110, 117], fare: 0, risks: ['Heat'], src: 'same' },
+  { id: 'arabian', dir: 'east', from: 'aden', to: 'colombo', mode: 'ship', carrier: 'P&O Victoria', ship: 'victoria',
+    sched: { connect: { ship: 'victoria', stop: [4, 6] } }, dur: [108, 114, 120], fare: 0, hist: true,
+    risks: ['Monsoon swell'], src: 'Colombo 11 a.m. Dec 8 (Wikipedia)' },
+  { id: 'arabian2', dir: 'east', from: 'aden', to: 'colombo', mode: 'ship', carrier: 'P&O mail steamer', ship: 'pomail',
+    sched: { connect: { ship: 'pomail', stop: [4, 6] } }, dur: [108, 115, 122], fare: 0, risks: [], src: 'same' },
+  { id: 'adenbombay', dir: 'east', from: 'aden', to: 'bombay', mode: 'ship', carrier: 'P&O Bombay steamer',
+    sched: { every: { start: '1889-11-26T18:00', days: 7 } }, dur: [128, 138, 150], fare: 12,
+    risks: ['Fogg\'s route'], src: 'Passengers for Bombay changed ships at Aden (Stocqueler, 1857); Verne gives Suez-Bombay 13 days; dates est.' },
+  { id: 'indiarail', dir: 'east', from: 'bombay', to: 'calcutta', mode: 'rail', carrier: 'Great Indian Peninsula & East Indian mail',
+    sched: { daily: [18] }, dur: [50, 60, 72], fare: 8,
+    risks: ['Long rail journey', 'Heat'], src: 'Through line opened 7 Mar 1870 (Grace\'s Guide); Verne 3 days; 46 h first class in 1903 (IRFCA)' },
+  { id: 'calpenang', dir: 'east', from: 'calcutta', to: 'penang', mode: 'ship', carrier: 'British India steamer',
+    sched: { weekly: { dow: 3, h: 10 } }, dur: [100, 112, 128], fare: 8,
+    risks: ['Bay of Bengal'], src: 'BI weekly Singapore-Penang-Rangoon-Calcutta; Singapore-Calcutta $67 cabin (HK Directory 1889)' },
+  // ---------- Ceylon to China ----------
+  { id: 'oriental1', dir: 'east', from: 'colombo', to: 'penang', mode: 'ship', carrier: 'P&O Oriental (new, record-hunting)', ship: 'oriental',
+    sched: { fixed: ['1889-12-13T06:00'], every: { start: '1889-12-20T06:00', days: 7 } }, dur: [64, 72, 84], fare: 18, hist: true,
+    risks: ['Five-day wait at Colombo'], src: 'Five-day delay at Colombo; Penang 7 a.m. Dec 16 (Bly; Wikipedia)' },
+  { id: 'lloyd1', dir: 'east', from: 'colombo', to: 'penang', mode: 'ship', carrier: 'Austrian Lloyd steamer', ship: 'lloyd',
+    sched: { fixed: ['1889-12-10T16:00'], every: { start: '1889-12-24T16:00', days: 14 } }, dur: [88, 100, 116], fare: 14,
+    risks: ['Slower', 'Long port stays'], src: 'Austrian Lloyd ran Hong Kong-Singapore-Penang-Colombo-Aden-Suez (HK Directory 1889 advertisement); dates est.' },
+  { id: 'oriental2', dir: 'east', from: 'penang', to: 'singapore', mode: 'ship', carrier: 'P&O Oriental', ship: 'oriental',
+    sched: { connect: { ship: 'oriental', stop: [9, 12] } }, dur: [32, 36, 40], fare: 0, hist: true, risks: [], src: 'Singapore 5 a.m. Dec 18 (Wikipedia)' },
+  { id: 'lloyd2', dir: 'east', from: 'penang', to: 'singapore', mode: 'ship', carrier: 'Austrian Lloyd steamer', ship: 'lloyd',
+    sched: { connect: { ship: 'lloyd', stop: [20, 30] } }, dur: [36, 40, 46], fare: 0, risks: [], src: 'est.' },
+  { id: 'coaster', dir: 'east', from: 'penang', to: 'singapore', mode: 'ship', carrier: 'Straits coasting steamer',
+    sched: { every: { start: '1889-11-28T18:00', days: 2 } }, dur: [34, 38, 44], fare: 2.3,
+    risks: [], src: 'Singapore-Penang $15 cabin (HK Directory 1889)' },
+  { id: 'oriental3', dir: 'east', from: 'singapore', to: 'hongkong', mode: 'ship', carrier: 'P&O Oriental', ship: 'oriental',
+    sched: { connect: { ship: 'oriental', stop: [11, 14] } }, dur: [98, 106, 118], fare: 0, hist: true,
+    risks: ['Monsoon head seas'], src: 'Fought the monsoon; Hong Kong Dec 23, two days ahead of her schedule (Bly via GenealogyBank)' },
+  { id: 'lloyd3', dir: 'east', from: 'singapore', to: 'hongkong', mode: 'ship', carrier: 'Austrian Lloyd steamer', ship: 'lloyd',
+    sched: { connect: { ship: 'lloyd', stop: [24, 36] } }, dur: [118, 130, 146], fare: 0, risks: ['Monsoon head seas'], src: 'est.' },
+  { id: 'sghk', dir: 'east', from: 'singapore', to: 'hongkong', mode: 'ship', carrier: 'P&O China steamer',
+    sched: { weekly: { dow: 4, h: 16 } }, dur: [104, 112, 124], fare: 12, risks: ['Monsoon head seas'], src: 'est.' },
+  // ---------- Pacific ----------
+  { id: 'oceanic1', dir: 'east', from: 'hongkong', to: 'yokohama', mode: 'ship', carrier: 'Oceanic, Occidental & Oriental SS Co.', ship: 'oceanic',
+    sched: { fixed: ['1889-12-28T14:30'], every: { start: '1890-01-11T14:30', days: 14 } }, dur: [118, 126, 138], fare: 45, hist: true,
+    risks: ['Winter Pacific'], src: 'Oceanic sailed Dec 28, 2:30 p.m. (Wikipedia)' },
+  { id: 'oceanic2', dir: 'east', from: 'yokohama', to: 'sanfrancisco', mode: 'ship', carrier: 'Oceanic', ship: 'oceanic',
+    sched: { connect: { ship: 'oceanic', stop: [90, 100] } }, dur: [322, 342, 372], fare: 0, hist: true,
+    risks: ['Pacific storms', 'Quarantine'], src: 'Left Yokohama Jan 7, 10:55 a.m.; San Francisco Jan 21; record 13d 14h in Nov 1889' },
+  { id: 'cpr1', dir: 'east', from: 'hongkong', to: 'yokohama', mode: 'ship', carrier: 'Canadian Pacific steamer (Abyssinia)', ship: 'cpr',
+    sched: { fixed: ['1889-12-31T12:00'], every: { start: '1890-01-21T12:00', days: 21 } }, dur: [124, 132, 144], fare: 42,
+    risks: ['Older ship'], src: 'CPR Vancouver-Yokohama-Hong Kong from 1887 (CP Ships); sailing dates est.' },
+  { id: 'cpr2', dir: 'east', from: 'yokohama', to: 'vancouver', mode: 'ship', carrier: 'Canadian Pacific steamer', ship: 'cpr',
+    sched: { connect: { ship: 'cpr', stop: [20, 30] } }, dur: [318, 330, 356], fare: 0,
+    risks: ['North Pacific cold'], src: 'Abyssinia Yokohama-Vancouver 13d 14h, June 1887 (TrainWeb; Spectator)' },
+  // ---------- North America ----------
+  { id: 'overland', dir: 'east', from: 'sanfrancisco', to: 'chicago', mode: 'rail', carrier: 'Central & Union Pacific via Ogden',
+    sched: { daily: [18] }, dur: [84, 90, 100], fare: 14, winterRisk: 'sierra',
+    risks: ['Sierra snow', 'Washouts'], src: 'Bisland crossed New York-San Francisco in 4d 20h (In Seven Stages); Sierra closed 7 days, Jan 1890 (Tahoetopia)' },
+  { id: 'santafe', dir: 'east', from: 'sanfrancisco', to: 'chicago', mode: 'rail', carrier: 'Southern Pacific to Mojave, then Santa Fe',
+    sched: { daily: [16] }, dur: [96, 104, 118], fare: 15, risks: ['Longer route'], src: 'Southern route via Mojave (Daily Alta via Racing Nellie Bly); time est.' },
+  { id: 'special', dir: 'east', from: 'sanfrancisco', to: 'chicago', mode: 'rail', carrier: 'Miss Nellie Bly Special (chartered)',
+    sched: { demand: { lead: 2 } }, dur: [66, 69, 74], fare: 0, charter: 35, cashGlobe: 60, hist: true,
+    risks: ['Breaks the pledge'], src: '2,577 miles in 69 hours; chartered by Pulitzer (Wikipedia)' },
+  { id: 'pennsy', dir: 'east', from: 'chicago', to: 'newyork', mode: 'rail', carrier: 'Pennsylvania Railroad',
+    sched: { daily: [9, 21] }, dur: [28, 30, 33], fare: 4, hist: true, risks: ['Crowds at every stop'], src: 'Chicago 7:05 a.m.; Jersey City 3:51 p.m. Jan 25 (Wikipedia; Topeka State Journal for the date)' },
+  { id: 'cprail', dir: 'east', from: 'vancouver', to: 'montreal', mode: 'rail', carrier: 'Canadian Pacific Pacific Express',
+    sched: { daily: [14] }, dur: [130, 136, 150], fare: 16, winterRisk: 'rogers', risks: ['Rogers Pass snow'], src: 'First Pacific Express 136 hours, 2,907 miles (okthepk.ca)' },
+  { id: 'mtlny', dir: 'east', from: 'montreal', to: 'newyork', mode: 'rail', carrier: 'Delaware & Hudson',
+    sched: { daily: [8, 19] }, dur: [11, 12.5, 14], fare: 2, risks: [], src: 'est.' },
+  // ---------- Holy Land side trip (Grand Tour, any mode) ----------
+  { id: 'psjaffa', dir: 'any', from: 'portsaid', to: 'jaffa', mode: 'ship', carrier: 'Austrian Lloyd coaster',
+    sched: { every: { start: '1889-11-20T17:00', days: 4 } }, dur: [20, 24, 30], fare: 3, risks: ['Surf landing at Jaffa'], src: 'Gillis visited Jaffa, Ramleh, Jerusalem (1890); schedule est.' },
+  { id: 'jafjer', dir: 'any', from: 'jaffa', to: 'jerusalem', mode: 'road', carrier: 'Carriage road via Ramleh',
+    sched: { daily: [6, 14] }, dur: [9, 10, 12], fare: 0.5, risks: [], src: 'Gillis route; time est.' },
+  { id: 'jerjaf', dir: 'any', from: 'jerusalem', to: 'jaffa', mode: 'road', carrier: 'Carriage road via Ramleh',
+    sched: { daily: [6, 14] }, dur: [8, 9, 11], fare: 0.5, risks: [], src: 'est.' },
+  { id: 'jafps', dir: 'any', from: 'jaffa', to: 'portsaid', mode: 'ship', carrier: 'Austrian Lloyd coaster',
+    sched: { every: { start: '1889-11-22T17:00', days: 4 } }, dur: [20, 24, 30], fare: 3, risks: [], src: 'est.' },
+
+  // ---------- WESTBOUND (Bisland campaign) ----------
+  { id: 'w_fastmail', dir: 'west', from: 'newyork', to: 'sanfrancisco', mode: 'rail', carrier: 'Fast mail via Chicago, Omaha, Ogden',
+    sched: { daily: [18] }, dur: [112, 116, 128], fare: 18, hist: true, risks: ['Washouts'], src: 'Bisland: 4 days 20 hours (In Seven Stages)' },
+  { id: 'w_nymtl', dir: 'west', from: 'newyork', to: 'montreal', mode: 'rail', carrier: 'Delaware & Hudson', sched: { daily: [8, 19] }, dur: [11, 12.5, 14], fare: 2, risks: [], src: 'est.' },
+  { id: 'w_cprail', dir: 'west', from: 'montreal', to: 'vancouver', mode: 'rail', carrier: 'Canadian Pacific Pacific Express', sched: { daily: [20] }, dur: [130, 136, 150], fare: 16, risks: ['Rogers Pass'], src: '136 hours (okthepk.ca)' },
+  { id: 'w_oceanic', dir: 'west', from: 'sanfrancisco', to: 'yokohama', mode: 'ship', carrier: 'Oceanic, O&O SS Co.', ship: 'oceanicw',
+    sched: { fixed: ['1889-11-21T15:00'], every: { start: '1889-12-05T15:00', days: 14 } }, dur: [372, 386, 404], fare: 45, hist: true,
+    risks: ['Departure held two days'], src: 'Sailed Nov 21; Yokohama Dec 8 (In Seven Stages)' },
+  { id: 'w_cpr', dir: 'west', from: 'vancouver', to: 'yokohama', mode: 'ship', carrier: 'Canadian Pacific steamer', ship: 'cprw',
+    sched: { fixed: ['1889-11-25T12:00'], every: { start: '1889-12-16T12:00', days: 21 } }, dur: [318, 330, 356], fare: 42, risks: [], src: 'CPR (CP Ships); dates est.' },
+  { id: 'w_oceanic2', dir: 'west', from: 'yokohama', to: 'hongkong', mode: 'ship', carrier: 'Oceanic', ship: 'oceanicw',
+    sched: { connect: { ship: 'oceanicw', stop: [34, 38] } }, dur: [116, 124, 134], fare: 0, hist: true, risks: [], src: 'About 36 hours at Yokohama; Hong Kong Dec 15 (In Seven Stages)' },
+  { id: 'w_cpr2', dir: 'west', from: 'yokohama', to: 'hongkong', mode: 'ship', carrier: 'Canadian Pacific steamer', ship: 'cprw',
+    sched: { connect: { ship: 'cprw', stop: [24, 30] } }, dur: [120, 128, 140], fare: 0, risks: [], src: 'est.' },
+  { id: 'w_thames', dir: 'west', from: 'hongkong', to: 'singapore', mode: 'ship', carrier: 'P&O Thames', ship: 'thames',
+    sched: { fixed: ['1889-12-18T12:00'], every: { start: '1889-12-25T12:00', days: 7 } }, dur: [112, 118, 126], fare: 40, hist: true, risks: [],
+    src: 'Took the Thames three days ahead of the planned Preussen (In Seven Stages)' },
+  { id: 'w_preussen', dir: 'west', from: 'hongkong', to: 'singapore', mode: 'ship', carrier: 'Norddeutscher Lloyd Preussen', ship: 'preussen',
+    sched: { fixed: ['1889-12-21T12:00'] }, dur: [100, 106, 114], fare: 38, risks: ['Sails three days later'], src: 'Her original plan (In Seven Stages); speed est.' },
+  { id: 'w_thames2', dir: 'west', from: 'singapore', to: 'penang', mode: 'ship', carrier: 'P&O Thames', ship: 'thames',
+    sched: { connect: { ship: 'thames', stop: [8, 14] } }, dur: [30, 34, 40], fare: 0, hist: true, risks: [], src: 'Singapore Dec 23, Penang Dec 25 (In Seven Stages)' },
+  { id: 'w_thames3', dir: 'west', from: 'penang', to: 'colombo', mode: 'ship', carrier: 'P&O Thames', ship: 'thames',
+    sched: { connect: { ship: 'thames', stop: [4, 8] } }, dur: [128, 138, 150], fare: 0, hist: true, risks: [], src: 'Colombo late Dec 31 (In Seven Stages)' },
+  { id: 'w_preussen2', dir: 'west', from: 'singapore', to: 'colombo', mode: 'ship', carrier: 'Norddeutscher Lloyd Preussen', ship: 'preussen',
+    sched: { connect: { ship: 'preussen', stop: [10, 16] } }, dur: [116, 124, 134], fare: 0, risks: [], src: 'est.' },
+  { id: 'w_britannia', dir: 'west', from: 'colombo', to: 'aden', mode: 'ship', carrier: 'P&O Britannia (Australian mail)', ship: 'britannia',
+    sched: { fixed: ['1890-01-01T16:00'], every: { start: '1890-01-08T16:00', days: 7 } }, dur: [110, 118, 126], fare: 45, hist: true, risks: [], src: 'Left Ceylon Jan 1, 4 p.m. on the Britannia (In Seven Stages)' },
+  { id: 'w_brit2', dir: 'west', from: 'aden', to: 'suez', mode: 'ship', carrier: 'P&O Britannia', ship: 'britannia',
+    sched: { connect: { ship: 'britannia', stop: [4, 6] } }, dur: [104, 109, 116], fare: 0, hist: true, risks: ['Heat'], src: 'same' },
+  { id: 'w_brit3', dir: 'west', from: 'suez', to: 'portsaid', mode: 'ship', carrier: 'Suez Canal (searchlight night transit)', ship: 'britannia',
+    sched: { connect: { ship: 'britannia', stop: [1, 2] } }, dur: [16, 20, 30], fare: 0, hist: true, risks: [], src: 'Reached Port Said at night (In Seven Stages)' },
+  { id: 'w_brit4', dir: 'west', from: 'portsaid', to: 'brindisi', mode: 'ship', carrier: 'P&O Britannia', ship: 'britannia',
+    sched: { connect: { ship: 'britannia', stop: [6, 10] } }, dur: [60, 66, 74], fare: 0, hist: true, risks: [], src: 'Brindisi Jan 16 (In Seven Stages)' },
+  { id: 'w_brit5', dir: 'west', from: 'brindisi', to: 'london', mode: 'ship', carrier: 'P&O Britannia (stay aboard to England)', ship: 'britannia',
+    sched: { connect: { ship: 'britannia', stop: [3, 5] } }, dur: [230, 240, 256], fare: 0, risks: ['Slow'], src: 'The Britannia continued to Portsmouth (In Seven Stages)' },
+  { id: 'w_mail', dir: 'west', from: 'brindisi', to: 'calais', mode: 'rail', carrier: 'Indian Mail homeward, via Mont Cenis',
+    sched: { connect: { ship: 'britannia', stop: [1.5, 3] }, every: { start: '1889-11-18T02:00', days: 7 } }, dur: [44, 46, 50], fare: 9, hist: true, risks: ['Rumors at Villeneuve'],
+    src: 'Subsidized fast mail through Italy and Mont Cenis tunnel (In Seven Stages)' },
+  { id: 'w_mailparis', dir: 'west', from: 'brindisi', to: 'paris', mode: 'rail', carrier: 'Indian Mail homeward, alight at Paris',
+    sched: { connect: { ship: 'britannia', stop: [1.5, 3] }, every: { start: '1889-11-18T02:00', days: 7 } }, dur: [38, 40, 44], fare: 8.5, risks: [], src: 'est.' },
+  { id: 'w_parishavre', dir: 'west', from: 'paris', to: 'havre', mode: 'rail', carrier: 'Chemin de fer de l\'Ouest', sched: { daily: [7, 13, 18, 23] }, dur: [4.5, 5, 5.6], fare: 1, risks: [], src: 'est.' },
+  { id: 'w_champagne', dir: 'west', from: 'havre', to: 'newyork', mode: 'ship', carrier: 'French Line steamer',
+    sched: { fixed: ['1890-01-18T11:00'], every: { start: '1890-01-25T11:00', days: 7 } }, dur: [180, 190, 206], fare: 21,
+    risks: ['Will it wait?'], src: 'The Havre steamer waited for her, but a Cook\'s agent said it would not (In Seven Stages)' },
+  { id: 'w_dover', dir: 'west', from: 'calais', to: 'london', mode: 'rail', carrier: 'Dover boat and train', sched: { daily: [9, 13, 17, 21] }, dur: [4.5, 5, 6], fare: 2, risks: ['Missed boat'], src: 'Dover boat had already left when she reached Calais (In Seven Stages)' },
+  { id: 'w_ldnsoton', dir: 'west', from: 'london', to: 'southampton', mode: 'rail', carrier: 'London & South Western', sched: { daily: [6, 9, 12, 15, 18, 21] }, dur: [2.4, 2.8, 3.4], fare: 0.5, risks: [], src: 'est.' },
+  { id: 'w_ems', dir: 'west', from: 'southampton', to: 'newyork', mode: 'ship', carrier: 'Norddeutscher Lloyd Ems (fast)',
+    sched: { fixed: ['1890-01-17T12:00'], every: { start: '1890-01-24T12:00', days: 7 } }, dur: [166, 176, 190], fare: 20, risks: ['Publisher paid it to wait'],
+    src: 'Told she had missed the fast Ems (Wikipedia, Elizabeth Bisland)' },
+  { id: 'w_ldnqtown', dir: 'west', from: 'london', to: 'queenstown', mode: 'rail', carrier: 'Irish Mail via Holyhead', sched: { daily: [8.75, 20.5] }, dur: [16, 18, 22], fare: 3, risks: ['Irish Sea'], src: 'est.' },
+  { id: 'w_bothnia', dir: 'west', from: 'queenstown', to: 'newyork', mode: 'ship', carrier: 'Cunard Bothnia (old, slow)',
+    sched: { fixed: ['1890-01-18T13:00'] }, dur: [270, 286, 300], fare: 18, hist: true, risks: ['Slow'], src: 'Left Queenstown Jan 18; New York Jan 30 (Wikipedia, Elizabeth Bisland)' },
+  { id: 'w_etruria', dir: 'west', from: 'queenstown', to: 'newyork', mode: 'ship', carrier: 'Cunard express steamer',
+    sched: { every: { start: '1890-01-19T13:00', days: 7 } }, dur: [148, 158, 172], fare: 22, risks: [], src: 'est.' },
+];
+
+// Bisland's historical waypoints (for the rival ghost in eastbound play), UTC-ish local times
+const BISLAND_PATH = [
+  ['newyork', '1889-11-14T18:00'], ['sanfrancisco', '1889-11-19T14:00'], ['sanfrancisco', '1889-11-21T15:00'],
+  ['yokohama', '1889-12-08T12:00'], ['yokohama', '1889-12-10T00:00'], ['hongkong', '1889-12-15T10:00'],
+  ['hongkong', '1889-12-18T12:00'], ['singapore', '1889-12-23T09:00'], ['penang', '1889-12-25T10:00'],
+  ['colombo', '1889-12-31T22:00'], ['colombo', '1890-01-01T16:00'], ['aden', '1890-01-06T12:00'],
+  ['suez', '1890-01-11T08:00'], ['portsaid', '1890-01-12T02:00'], ['brindisi', '1890-01-16T06:00'],
+  ['calais', '1890-01-17T10:00'], ['london', '1890-01-17T16:00'], ['queenstown', '1890-01-18T13:00'], ['newyork', '1890-01-30T12:00'],
+];
+// Bly's historical waypoints (rival ghost in the Bisland campaign)
+const BLY_PATH = [
+  ['newyork', '1889-11-14T09:40'], ['southampton', '1889-11-22T02:30'], ['london', '1889-11-22T10:00'], ['amiens', '1889-11-22T18:00'],
+  ['calais', '1889-11-23T01:30'], ['brindisi', '1889-11-25T01:30'], ['portsaid', '1889-11-27T15:30'], ['suez', '1889-11-28T21:00'],
+  ['aden', '1889-12-03T11:00'], ['colombo', '1889-12-08T11:00'], ['colombo', '1889-12-13T06:00'], ['penang', '1889-12-16T07:00'],
+  ['singapore', '1889-12-18T05:00'], ['hongkong', '1889-12-23T08:00'], ['hongkong', '1889-12-28T14:30'], ['yokohama', '1890-01-03T10:00'],
+  ['yokohama', '1890-01-07T10:55'], ['sanfrancisco', '1890-01-21T08:00'], ['chicago', '1890-01-24T07:05'], ['newyork', '1890-01-25T15:51'],
+];
+
+// Bag items. size = grid cells (bag holds 12). Bly's own list from her book, ch. I.
+const ITEMS = {
+  inkstand:  { name: 'Ink-stand, pens, pencils, copy-paper', size: 1, bly: true, desc: 'Lets you write letters home and file longer stories.' },
+  caps:      { name: 'Two traveling caps and three veils', size: 1, bly: true, desc: 'Keeps the sun and soot off. Helps in the Red Sea.' },
+  slippers:  { name: 'Slippers', size: 1, bly: true, desc: 'Comfort aboard. A little rest goes further.' },
+  sewing:    { name: 'Pins, needles and thread', size: 1, bly: true, desc: 'Mend a torn hem before a consul\'s dinner.' },
+  gown:      { name: 'Dressing gown', size: 2, bly: true, desc: 'Better sleep at sea; recovers strength faster.' },
+  blazer:    { name: 'Tennis blazer', size: 1, bly: true, desc: 'Fit for deck sports and shipboard society.' },
+  flask:     { name: 'Small flask and drinking cup', size: 1, bly: true, desc: 'Water in the heat. Fewer heat troubles.' },
+  linen:     { name: 'Changes of underwear, handkerchiefs, ruchings', size: 2, bly: true, desc: 'You will be glad of them by Aden.' },
+  coldcream: { name: 'Jar of cold cream', size: 1, bly: true, desc: 'Bly called it the bane of her existence. It never fits.' },
+  bodice:    { name: 'Last summer\'s silk bodice', size: 1, bly: true, desc: 'Dinner dress, squeezed in at the last moment.' },
+  dress2:    { name: 'Extra dress', size: 3, desc: 'Bly left it out. Opens formal invitations and consul favors.' },
+  remedy:    { name: 'Seasickness remedy', size: 1, desc: 'Halves the toll of rough weather.' },
+  letters:   { name: 'Letters of introduction', size: 1, desc: 'Agents and consuls take you seriously. Rumors grow more reliable.' },
+  notebooks: { name: 'Extra notebooks', size: 1, desc: 'Every story you gather is worth more.' },
+  guide:     { name: 'Baedeker and Murray handbooks', size: 2, desc: 'Side trips take less time; fewer wrong turns.' },
+  revolver:  { name: 'Revolver', size: 1, desc: 'Bly refused to carry one. Customs officers may take an interest.' },
+  camera:    { name: 'Detective camera and plates', size: 2, desc: 'Photographs for the World. Worth extra readership in the Grand Tour.' },
+};
+const BLY_BAG = ['inkstand', 'caps', 'slippers', 'sewing', 'gown', 'blazer', 'flask', 'linen', 'coldcream', 'bodice'];
+
+// Cable rates: pounds per word, port to New York. Proxy rates; see RESEARCH.md.
+// Stories gathered in ports; quality 1-3
+const PORT_FEATURES = {
+  newyork: { landmark: 'Hoboken pier', venues: ['agency', 'telegraph', 'quay', 'hotel'], stories: [] },
+  southampton: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Tug landing', stories: [['Landing by tug at night', 1]] },
+  london: { venues: ['agency', 'telegraph', 'station', 'hotel', 'legation'], landmark: 'American Legation', stories: [['A passport in a hurry: eyes recorded as green', 2], ['Ham, eggs and coffee at Charing Cross', 1]] },
+  boulogne: { venues: ['agency', 'telegraph', 'station', 'market'], landmark: 'Pier restaurant', stories: [['The waiter who switched to English', 1]] },
+  amiens: { venues: ['station', 'telegraph', 'verne'], landmark: 'Maison Verne', stories: [['An evening with Jules Verne', 3]] },
+  calais: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Tiled station promenade', stories: [['Waiting for the Indian Mail', 1]] },
+  paris: { venues: ['agency', 'telegraph', 'station', 'hotel', 'market'], landmark: 'Gare du Nord', stories: [['Paris after the Exposition', 2]] },
+  havre: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Transatlantique quay', stories: [['The French Line quay at dawn', 1]] },
+  liverpool: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Landing stage', stories: [['Liverpool landing stage in the rain', 1]] },
+  queenstown: { venues: ['agency', 'telegraph', 'quay', 'hotel'], landmark: 'Tender wharf', stories: [['The tender out to the liner', 1]] },
+  brindisi: { venues: ['agency', 'telegraph', 'quay'], landmark: 'Cable office', stories: [['Waking the cable operator at 2 a.m.', 2]] },
+  portsaid: { venues: ['agency', 'telegraph', 'quay', 'market', 'casino', 'donkeys'], landmark: 'Coaling by lantern', stories: [['Coal heavers by lantern light', 2], ['Donkeys named for politicians', 2], ['A night at the casino', 1]] },
+  suez: { venues: ['telegraph', 'quay'], landmark: 'Canal office', stories: [['The canal crawl at five knots', 1]] },
+  jaffa: { venues: ['agency', 'telegraph', 'quay', 'market'], landmark: 'Surf landing', stories: [['Carried ashore through the Jaffa surf', 2]] },
+  jerusalem: { venues: ['telegraph', 'hotel', 'market', 'landmark'], landmark: 'Old City walls', stories: [['Inside the Jaffa Gate', 3], ['Sunrise over the Mount of Olives', 3]] },
+  aden: { venues: ['agency', 'telegraph', 'quay', 'market'], landmark: 'Diving boys', stories: [['Boys diving for coins', 2], ['A dozen tooth-sticks for a penny', 1]] },
+  bombay: { venues: ['agency', 'telegraph', 'station', 'hotel', 'market'], landmark: 'Apollo Bunder', stories: [['Fogg\'s route, in the flesh', 2]] },
+  calcutta: { venues: ['agency', 'telegraph', 'quay', 'hotel', 'market'], landmark: 'Hooghly ghats', stories: [['The capital of British India', 2]] },
+  colombo: { venues: ['agency', 'telegraph', 'quay', 'hotel', 'market', 'excursion'], landmark: 'Grand Oriental Hotel', stories: [['Catamarans in the surf', 2], ['A cobra charmer on the verandah', 2], ['A five-rupee gown made in two days', 1]], excursion: { name: 'Day trip to Kandy', hours: 14, story: ['Kandy and the Buddhist high priest', 3] } },
+  penang: { venues: ['agency', 'telegraph', 'quay', 'market', 'excursion'], landmark: 'Waterfall and temples', stories: [['Thirty cents for a ten-cent sampan', 1]], excursion: { name: 'Waterfall and joss-house', hours: 5, story: ['Tea with Buddhist priests', 2] } },
+  singapore: { venues: ['agency', 'telegraph', 'quay', 'market', 'monkey'], landmark: 'Gharry stand', stories: [['A Chinese funeral procession', 2], ['Barred from a Hindu temple', 2]] },
+  hongkong: { venues: ['agency', 'telegraph', 'quay', 'hotel', 'market', 'excursion', 'oo'], landmark: 'O&O office', stories: [['The harbor of a hundred ships', 1]], excursion: { name: 'Christmas in Canton', hours: 30, story: ['Christmas Day in Canton', 3] } },
+  yokohama: { venues: ['agency', 'telegraph', 'quay', 'hotel', 'market', 'excursion'], landmark: 'The Bluff', stories: [['A geisha performance', 2], ['A kimono for the holidays', 1]], excursion: { name: 'Great Buddha at Kamakura', hours: 10, story: ['The Great Buddha at Kamakura', 3] } },
+  sanfrancisco: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Oakland Mole', stories: [['The quarantine doctor and my tongue', 1]] },
+  vancouver: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'CPR wharf', stories: [['A city rebuilt after the fire', 1]] },
+  montreal: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Windsor Station', stories: [['Winter on the St. Lawrence', 1]] },
+  chicago: { venues: ['agency', 'telegraph', 'station', 'hotel'], landmark: 'Board of Trade', stories: [['The Board of Trade falls silent', 2]] },
+};
+
+// Markets: goods for sale (price in pounds), item key or story
+const MARKET = {
+  portsaid: [['Sun hat with pugaree', 0.3, 'pugaree']],
+  colombo: [['Pearls in a basket of oysters', 0.07, 'oysters']],
+  singapore: [['A monkey', 0.5, 'monkey']],
+  yokohama: [['Kimono', 12.3, 'kimono']],
+  aden: [['Ostrich feathers', 1.2, 'feathers']],
+  jerusalem: [['Olive-wood box', 0.4, 'olivewood']],
+  boulogne: [['Packet of chocolate', 0.05, 'chocolate']],
+  bombay: [['Bombay shawl', 1.5, 'shawl']],
+  calcutta: [['Tea chest sample', 0.3, 'tea']],
+  paris: [['Exposition guidebook', 0.1, 'guidebook']],
+  penang: [['Photograph proof', 0.15, 'photo']],
+  hongkong: [['Silk fan', 0.4, 'fan']],
+};
+
+// ===== EVENTS =====
+// when: sea | rail | port. where: list of regions, node ids or leg ids (empty = anywhere).
+// fx: hours, gbp, read, pledge, health, story:[title,q], item:'+id'/'-id', flag
+// roll: { p, ok:{text,fx}, bad:{text,fx} }. Historical basis noted in src.
+const EVENTS = [
+  { id: 'seasick', when: 'sea', where: [], chance: 0.35, once: false,
+    title: 'Mal de mer', text: 'The ship rolls and your stomach rolls with it. Bly herself was seasick on the Augusta Victoria before she found her sea legs.',
+    src: 'Bly, ch. II',
+    choices: [
+      { label: 'Keep to your berth', fx: { health: -12 } },
+      { label: 'Walk the deck in the wind', roll: { p: 0.55, ok: { text: 'The cold air settles you. The other passengers cheer the lady reporter.', fx: { health: -4, read: 1 } }, bad: { text: 'You last ten minutes before retreating below.', fx: { health: -18 } } } },
+      { label: 'Take your remedy', req: s => hasItem('remedy'), fx: { health: -3 } },
+    ] },
+  { id: 'gale', when: 'sea', where: ['av', 'etruria', 'bourgogne', 'oceanic2', 'cpr2', 'w_bothnia', 'w_etruria', 'w_champagne', 'w_ems', 'w_oceanic', 'w_cpr'], chance: 0.5,
+    title: 'A winter gale', text: 'Head seas break green over the bow. The captain reduces speed to save the ship from pounding.',
+    choices: [
+      { label: 'Nothing to do but wait it out', fx: { hours: 10, health: -6 } },
+      { label: 'Interview the captain on the bridge', fx: { hours: 10, story: ['A night on the bridge in a gale', 2] } },
+    ] },
+  { id: 'cigars', when: 'sea', where: ['av'], chance: 0.8, once: true,
+    title: 'Captain Albers\' card game', text: 'In the smoking room the captain runs a game in which the loser buys cigars for the table. They invite you to sit in.',
+    src: 'Bly, ch. II',
+    choices: [
+      { label: 'Sit in and play', roll: { p: 0.5, ok: { text: 'You win, and the captain pays for the cigars with good grace.', fx: { story: ['Beating the captain at cards', 2] } }, bad: { text: 'You lose and stand the table its cigars.', fx: { gbp: -0.5, story: ['Buying cigars for the smoking room', 1] } } } },
+      { label: 'Watch and take notes', fx: { story: ['The smoking room of the Augusta Victoria', 1] } },
+    ] },
+  { id: 'homie', when: 'sea', where: ['av'], chance: 0.6, once: true,
+    title: 'Homie, the silver sky terrier', text: 'A passenger\'s little terrier has been banished to the care of the ship\'s butcher. The owner pleads for company on her visits.',
+    src: 'Bly, ch. II',
+    choices: [{ label: 'Visit Homie with her', fx: { health: 4, story: ['Homie and the ship\'s butcher', 1] } }, { label: 'Decline politely', fx: {} }] },
+  { id: 'heat', when: 'sea', where: ['redsea', 'redsea2', 'w_brit2', 'arabian'], chance: 0.85, once: false,
+    title: 'Red Sea heat', text: 'The air below decks is like an oven. The men sleep on deck; the women are expected to stay below.',
+    src: 'Bly, Red Sea chapter',
+    choices: [
+      { label: 'Stay below as expected', fx: { health: -16 } },
+      { label: 'Petition the captain to let ladies sleep on deck', roll: { p: 0.45, ok: { text: 'The captain relents, and a row of grateful ladies sleeps under the stars.', fx: { health: -4, read: 3, story: ['Ladies sleep on deck in the Red Sea', 2] } }, bad: { text: 'The captain refuses with poor grace. Bly found the P&O captain rude too.', fx: { health: -14, story: ['A rude captain in the Red Sea', 1] } } } },
+      { label: 'Drink from your flask, shade under your veils', req: s => hasItem('flask') && hasItem('caps'), fx: { health: -5 } },
+    ] },
+  { id: 'juggler', when: 'sea', where: ['canal', 'redsea', 'redsea2', 'w_brit2', 'w_brit3'], chance: 0.5, once: true,
+    title: 'The juggler\'s bangle trick', text: 'A juggler who came aboard at Port Said dazzles the deck. One sharp-eyed passenger says he has seen how the bangle trick is done.',
+    src: 'Bly, Red Sea chapter',
+    choices: [{ label: 'Expose the trick in print', fx: { read: 2, story: ['Exposing the juggler\'s bangle trick', 2] } }, { label: 'Let him keep his secret and his coins', fx: { gbp: -0.1, story: ['A juggler at Port Said', 1] } }] },
+  { id: 'minstrel', when: 'sea', where: ['arabian', 'arabian2', 'redsea'], chance: 0.5, once: true,
+    title: 'Theatricals in the saloon', text: 'Bored passengers stage a show in the saloon. They want a reporter in the front row.',
+    choices: [{ label: 'Review it kindly', fx: { health: 4, story: ['Shipboard theatricals', 1] } }, { label: 'Write in your cabin instead', req: s => hasItem('inkstand'), fx: { story: ['Notes from the Arabian Sea', 1] } }] },
+  { id: 'cabin', when: 'sea', where: ['victoria1'], chance: 0.9, once: true,
+    title: 'A crowded ship', text: 'The purser has put you in a cabin with two other women. Over 300 passengers crowd the Victoria and service runs late.',
+    src: 'Bly, ch. VI',
+    choices: [
+      { label: 'Refuse and demand another cabin', roll: { p: 0.65, ok: { text: 'After some argument the purser finds you a cabin of your own.', fx: { health: 6 } }, bad: { text: 'Nothing else is free. You make the best of it.', fx: { health: -6 } } } },
+      { label: 'Accept it with good grace', fx: { health: -4, read: 1 } },
+      { label: 'Present your letters of introduction', req: s => hasItem('letters'), fx: { health: 8 } },
+    ] },
+  { id: 'widower', when: 'sea', where: [], chance: 0.15, once: true,
+    title: 'A young widower at your table', text: 'Verne joked that you might save a young widower on this trip. One has been placed at your table, and he is attentive.',
+    src: 'Verne\'s remark, Bly ch. IV',
+    choices: [{ label: 'Keep the conversation on the voyage', fx: { story: ['Table talk with a widower', 1] } }, { label: 'Ask him about his travels for a story', fx: { story: ['A widower\'s tour of the East', 2] } }] },
+  { id: 'reporter', when: 'sea', where: [], chance: 0.15, once: true,
+    title: 'A rival paper\'s correspondent', text: 'A man from a rival New York paper is aboard and wants an interview with the famous globe circler.',
+    choices: [{ label: 'Grant it; fame is fame', fx: { read: 3, pledge: -2 } }, { label: 'Decline; the World gets your words first', fx: { read: -1 } }] },
+  { id: 'monsoon', when: 'sea', where: ['oriental3', 'lloyd3', 'sghk'], chance: 0.85, once: true,
+    title: 'The monsoon against you', text: 'A head monsoon meets the ship off the China coast. The Oriental is on her first run to China and her officers are hunting a record.',
+    src: 'Bly via GenealogyBank',
+    choices: [
+      { label: 'Cheer on the engine room', req: s => s.ticket && s.ticket.ship === 'oriental', fx: { hours: -14, read: 2, story: ['The Oriental fights for a record', 2] } },
+      { label: 'Endure it in your cabin', fx: { hours: 8, health: -8 } },
+    ] },
+  { id: 'jonah', when: 'sea', where: ['oceanic2', 'cpr2'], chance: 0.9, once: true, req: s => hasItem('monkey'),
+    title: 'The monkey is a Jonah', text: 'Storms batter the ship and the sailors have decided the monkey brought them. They want it thrown overboard.',
+    src: 'Bly, Pacific chapter',
+    choices: [
+      { label: 'Suggest they try the two ministers aboard first', fx: { read: 4, story: ['Saving the monkey from the sailors', 3] } },
+      { label: 'Hand over the monkey', fx: { item: '-monkey', hours: -4, read: -2 } },
+    ] },
+  { id: 'storm', when: 'sea', where: ['oceanic2', 'cpr2', 'w_oceanic'], chance: 0.8, once: true,
+    title: 'Storms on the Pacific', text: 'From the third day head winds and rough seas hold the ship back. You watch the days slip away on the chart.',
+    src: 'Bly, Pacific chapter',
+    choices: [{ label: 'Despair quietly', fx: { hours: 30, health: -10 } }, { label: 'Spend the time writing', req: s => hasItem('inkstand'), fx: { hours: 30, story: ['Pacific storm diary', 2] } }] },
+  { id: 'motto', when: 'sea', where: ['oceanic2'], chance: 1, once: true, req: s => s.mode !== 'bisland',
+    title: '"For Nellie Bly, we\'ll win or die"', text: 'The engineers have painted a motto over the engines. They mean to make up the lost time for you.',
+    src: 'Bly, Pacific chapter',
+    choices: [{ label: 'Thank the engine room', fx: { hours: -12, health: 10, read: 3, story: ['The engineers\' motto', 2] } }] },
+  { id: 'billofhealth', when: 'sea', where: ['oceanic2'], chance: 0.9, once: true,
+    title: 'The missing bill of health', text: 'The purser cannot find the ship\'s bill of health. Without it, quarantine at San Francisco could hold you for days.',
+    src: 'Bly, Pacific chapter',
+    choices: [{ label: 'Help search the ship', roll: { p: 0.85, ok: { text: 'It turns up in the doctor\'s desk.', fx: { story: ['The bill of health scare', 1] } }, bad: { text: 'It is gone. Quarantine will be strict.', fx: { hours: 20 } } } }] },
+  { id: 'coaling', when: 'sea', where: [], chance: 0.12,
+    title: 'Slow coaling', text: 'The coal lighters are late and the stokers idle. The ship will sail hours behind time.',
+    choices: [{ label: 'Fume at the rail', fx: { hours: 5 } }, { label: 'Bribe the coaling foreman', fx: { hours: 2, gbp: -1, pledge: -3 } }] },
+  { id: 'deckgames', when: 'sea', where: [], chance: 0.15, once: true, req: s => hasItem('blazer'),
+    title: 'Deck quoits', text: 'The young people organize deck quoits and need a fourth.',
+    choices: [{ label: 'Play in your tennis blazer', fx: { health: 8, read: 1 } }, { label: 'Decline', fx: {} }] },
+  { id: 'shortcut', when: 'sea', where: ['oriental2', 'oriental3', 'lloyd2'], chance: 0.25, once: true,
+    title: 'A tip from a merchant', text: 'A tea merchant swears a faster steamer leaves Hong Kong for Yokohama before the Oceanic. He may be right, or he may be selling something.',
+    choices: [{ label: 'Note it for Hong Kong', fx: { flag: 'tip' } }, { label: 'Ignore him', fx: {} }] },
+  { id: 'fog', when: 'sea', where: ['ldnboul', 'ldncal', 'w_dover'], chance: 0.3,
+    title: 'Channel fog', text: 'Fog lies on the Channel and the boat creeps across, sounding her whistle.',
+    choices: [{ label: 'Wait it out', fx: { hours: 2 } }] },
+  // Rail
+  { id: 'alps', when: 'rail', where: ['indianmail', 'parismail', 'w_mail'], chance: 0.8, once: true,
+    title: 'Fog and cold in the Alps', text: 'One Pullman car carries the mail passengers. The fog is thick, the car is cold, and there are not enough blankets.',
+    src: 'Bly, ch. V',
+    choices: [{ label: 'Wrap up in your dressing gown', req: s => hasItem('gown'), fx: { health: -2 } }, { label: 'Shiver through the night', fx: { health: -12 } }, { label: 'Buy wine from the station restaurant', fx: { gbp: -0.1, health: -5 } }] },
+  { id: 'coin', when: 'rail', where: ['indianmail', 'parismail'], chance: 0.6, once: true,
+    title: 'A little girl at an Italian station', text: 'A small girl stands by the train with her hand out.',
+    src: 'Bly, ch. V',
+    choices: [{ label: 'Give her a copper coin', fx: { gbp: -0.01, story: ['A copper coin at an Italian station', 1] } }, { label: 'Look away', fx: {} }] },
+  { id: 'customs', when: 'rail', where: ['indianmail', 'parismail', 'w_mail'], chance: 1, once: true, req: s => hasItem('revolver'),
+    title: 'Customs at Modane', text: 'At the frontier an officer finds the revolver in your bag. There are forms, and a fee, and a long wait.',
+    choices: [{ label: 'Pay and wait', fx: { hours: 3, gbp: -2 } }, { label: 'Surrender the revolver', fx: { item: '-revolver', hours: 1 } }] },
+  { id: 'brindisilate', when: 'rail', where: ['indianmail', 'parismail'], chance: 0.6, once: true,
+    title: 'The mail runs late', text: 'Fog in Italy costs the train two hours. Your steamer sails from Brindisi on the tide.',
+    src: 'Bly: the train arrived two hours late',
+    choices: [{ label: 'Nothing to be done', fx: { hours: 2 } }] },
+  { id: 'crowds', when: 'rail', where: ['special', 'santafe', 'overland', 'pennsy', 'cprail', 'mtlny', 'w_fastmail'], chance: 0.9,
+    title: 'Crowds at the station', text: 'The platform is packed with people who have read about you. They bring fruit, flowers and telegrams.',
+    src: 'Bly, last chapter',
+    choices: [{ label: 'Shake hands from the platform', fx: { hours: 1, read: 3 } }, { label: 'Keep the blinds down', fx: { read: -2 } }] },
+  { id: 'handcar', when: 'rail', where: ['special'], chance: 0.7, once: true,
+    title: 'A hand-car on the line', text: 'The special strikes a hand-car left on the track. The engineer stops to look over the engine.',
+    src: 'Bly, last chapter',
+    choices: [{ label: 'Wait for the inspection', fx: { hours: 1 } }] },
+  { id: 'jackscrews', when: 'rail', where: ['special', 'santafe'], chance: 0.6, once: true,
+    title: 'A bridge on jack-screws', text: 'Ahead is a bridge held up on jack-screws after a washout. The engineer asks how hard you want to run.',
+    src: 'Bly, last chapter',
+    choices: [{ label: 'Cross at a crawl', fx: { hours: 1.5 } }, { label: 'Take it at speed', roll: { p: 0.85, ok: { text: 'The bridge groans and holds.', fx: { read: 2 } }, bad: { text: 'A rail spreads. Repairs take most of a day.', fx: { hours: 14 } } } }] },
+  { id: 'rabbit', when: 'rail', where: ['special', 'santafe', 'overland', 'pennsy'], chance: 0.35, once: true,
+    title: 'The left hind foot of a rabbit', text: 'A stranger presses a rabbit\'s foot on you for luck.',
+    src: 'Bly, last chapter',
+    choices: [{ label: 'Accept it', fx: { item: '+rabbitfoot', story: ['A rabbit\'s foot for luck', 1] } }, { label: 'Decline', fx: {} }] },
+  { id: 'topeka', when: 'rail', where: ['special', 'santafe'], chance: 1, once: true,
+    title: 'Ten thousand at Topeka', text: 'More than ten thousand people meet the train at Topeka.',
+    src: 'Bly, last chapter',
+    choices: [{ label: 'Speak from the platform', fx: { hours: 0.5, read: 5, story: ['Ten thousand at Topeka', 2] } }, { label: 'Wave and keep going', fx: { read: 2 } }] },
+  { id: 'indiaheat', when: 'rail', where: ['indiarail'], chance: 0.8, once: true,
+    title: 'Dust and heat across the Deccan', text: 'The mail runs on through dust and heat. At each station sellers crowd the windows.',
+    choices: [{ label: 'Write up Fogg\'s railway', fx: { health: -8, story: ['Across India on Fogg\'s railway', 3] } }, { label: 'Sleep as much as you can', req: s => hasItem('gown'), fx: { health: -2 } }] },
+  { id: 'rogers', when: 'rail', where: ['cprail', 'w_cprail'], chance: 0.6, once: true,
+    title: 'Snow in Rogers Pass', text: 'Snow sheds groan under the load. A slide ahead blocks the line while crews dig.',
+    choices: [{ label: 'Wait', fx: { hours: 18 } }, { label: 'Walk ahead with the crews for a story', fx: { hours: 18, health: -8, story: ['Digging out in Rogers Pass', 2] } }] },
+  { id: 'villeneuve', when: 'rail', where: ['w_mail', 'w_mailparis'], chance: 1, once: true,
+    title: 'A Cook\'s agent at Villeneuve', text: 'A Cook\'s agent boards and tells you the French Line steamer at Havre will not wait for you. He advises you to go on to Calais and England.',
+    src: 'In Seven Stages: the Havre ship did wait for her',
+    choices: [
+      { label: 'Believe him and go on to Calais', fx: { flag: 'believedcook' } },
+      { label: 'Telegraph Havre to confirm', fx: { gbp: -0.3, hours: 1, flag: 'havrewaits' } },
+    ] },
+];
+
+// ===== STATE, CLOCK, MONEY =====
+const H = 3600e3;
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function seeded(key) { return mulberry32(hashStr(key + '|' + S.seed))(); }
+let rng = mulberry32(12345);
+const rand = () => rng();
+
+// local ISO (port time) -> UTC ms
+function localToUTC(iso, tz) {
+  const [d, t] = iso.split('T'); const [y, m, dd] = d.split('-').map(Number); const [hh, mm] = (t || '00:00').split(':').map(Number);
+  return Date.UTC(y, m - 1, dd, hh, mm) - tz * H;
+}
+function localParts(utc, tz) { const d = new Date(utc + tz * H); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), dow: d.getUTCDay() }; }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function fmtTime(utc, tz) { const p = localParts(utc, tz); const ap = p.h < 12 ? 'a.m.' : 'p.m.'; const h12 = ((p.h + 11) % 12) + 1; return `${h12}:${String(p.mi).padStart(2, '0')} ${ap}`; }
+function fmtDate(utc, tz) { const p = localParts(utc, tz); return `${DAYS[p.dow]} ${MONTHS[p.m]} ${p.d}`; }
+function fmtDateTime(utc, tz) { return fmtDate(utc, tz) + ', ' + fmtTime(utc, tz); }
+function fmtDur(ms) { const tot = Math.max(0, Math.round(ms / 60000)); const d = Math.floor(tot / 1440), h = Math.floor((tot % 1440) / 60), m = tot % 60; return d ? `${d}d ${h}h` : (h ? `${h}h ${m}m` : `${m}m`); }
+function fmtElapsed(ms) { const tot = Math.max(0, Math.round(ms / 60000)); const d = Math.floor(tot / 1440), h = Math.floor((tot % 1440) / 60), m = tot % 60; return `${d} days, ${h} hours, ${m} minutes`; }
+function fmtGBP(x) { const neg = x < 0; x = Math.abs(x); const l = Math.floor(x + 1e-9); let s = Math.round((x - l) * 20 * 12); let sh = Math.floor(s / 12), d = s % 12; if (sh >= 20) { sh -= 20; } return (neg ? '-' : '') + `£${l} ${sh}s ${d}d`; }
+function fmtLocal(gbp, cur) { const c = CURRENCY[cur]; if (cur === 'gbp') return fmtGBP(gbp); const v = gbp * c.perGBP; return c.sym + (v < 10 ? v.toFixed(2) : Math.round(v)); }
+
+const START_UTC = localToUTC('1889-11-14T09:40', -5);
+const START_WEST = localToUTC('1889-11-14T18:00', -5);
+const READERS_GUESS_MS = (75 * 24 + 10) * H; // design: median reader guess, 75d 10h
+
+const MODES = {
+  mail: { name: 'Mail Route', dir: 'east', pledgeDays: 75, desc: 'Bly\'s route with the alternatives priced and shown. Reliable information and hints.', hints: true, rumors: 0.9 },
+  globe: { name: 'Globe Circler', dir: 'east', pledgeDays: 75, desc: 'All branch points open. Agents and rumors can be wrong. You set your own pledge.', hints: false, rumors: 0.6, setPledge: true },
+  bisland: { name: 'Bisland Westbound', dir: 'west', pledgeDays: 72, desc: 'Race west for Cosmopolitan. Bly is already on her way east. Beat 72 days.', hints: false, rumors: 0.6 },
+  tour: { name: 'Grand Tour', dir: 'east', pledgeDays: 0, desc: 'No deadline. Take the side trips and gather stories; you are scored on what you file.', hints: true, rumors: 0.9 },
+};
+
+let S = null;
+function newState(mode, pledgeDays, seed) {
+  const m = MODES[mode];
+  const west = m.dir === 'west';
+  return {
+    v: 3, mode, dir: m.dir, seed: seed || Math.floor(Math.random() * 1e9), pledgeDays: pledgeDays || m.pledgeDays,
+    start: west ? START_WEST : START_UTC, clock: (west ? START_WEST : START_UTC) - 1.5 * H,
+    node: 'newyork', prevNode: null, bag: BLY_BAG.slice(), extra: [],
+    cashGBP: 200, cashUSD: 150, credit: 170, read: 50, pledge: 100, health: 100,
+    stories: [], filed: 0, mailQueue: [], ticket: null, lastArrival: null, visited: { newyork: true },
+    eventsSeen: {}, flags: {}, log: [], revealed: west, legsTaken: [], circled: false, photos: 0, done: false, frontPages: [],
+  };
+}
+function hasItem(id) { return S && (S.bag.includes(id) || S.extra.includes(id)); }
+function node() { return NODES[S.node]; }
+function localNow() { return fmtDateTime(S.clock, node().tz); }
+function elapsed() { return S.clock - S.start; }
+function save() { try { localStorage.setItem('bly1889', JSON.stringify(S)); } catch (e) { } }
+function loadSave() { try { const j = localStorage.getItem('bly1889'); if (!j) return null; const o = JSON.parse(j); return o && o.v === 3 ? o : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem('bly1889'); } catch (e) { } }
+function logEv(t) { S.log.push({ t: S.clock, node: S.node, text: t }); if (S.log.length > 200) S.log.shift(); }
+
+// ----- Departures -----
+function legsFrom(nid) {
+  return LEGS.filter(l => l.from === nid && (l.dir === S.dir || l.dir === 'any'));
+}
+function jitterH(key) { return S.mode === 'mail' ? 0 : (seeded(key) - 0.5) * 3; } // small shifts, +/-1.5h
+function departures(leg, fromUTC, horizonH) {
+  const tz = NODES[leg.from].tz, out = [], to = fromUTC + horizonH * H, sc = leg.sched;
+  const push = (u, tag) => { if (u >= fromUTC - 60000 && u <= to) out.push({ utc: u, leg: leg.id, tag }); };
+  if (sc.fixed) sc.fixed.forEach((iso, i) => push(localToUTC(iso, tz) + (i ? jitterH(leg.id + i) : jitterH(leg.id + 'f')) * H, 'scheduled'));
+  if (sc.every) { let u = localToUTC(sc.every.start, tz); while (u < fromUTC - 60000) u += sc.every.days * 24 * H; let k = 0; while (u <= to && k < 20) { push(u + jitterH(leg.id + 'e' + k) * H, 'scheduled'); u += sc.every.days * 24 * H; k++; } }
+  if (sc.daily) { const p = localParts(fromUTC, tz); const day0 = Date.UTC(p.y, p.m, p.d) - tz * H; for (let d = 0; d <= Math.ceil(horizonH / 24) + 1; d++) sc.daily.forEach(h => push(day0 + d * 24 * H + h * H, 'daily')); }
+  if (sc.weekly) { const p = localParts(fromUTC, tz); const day0 = Date.UTC(p.y, p.m, p.d) - tz * H; for (let d = 0; d <= Math.ceil(horizonH / 24) + 7; d++) { const pp = localParts(day0 + d * 24 * H + 12 * H, tz); if (pp.dow === sc.weekly.dow) push(day0 + d * 24 * H + sc.weekly.h * H, 'weekly'); } }
+  if (sc.connect && S.lastArrival && S.lastArrival.node === leg.from && S.lastArrival.ship === sc.connect.ship) {
+    const st = sc.connect.stop; const r = seeded('stop' + leg.id + S.lastArrival.utc);
+    push(S.lastArrival.utc + (st[0] + (st[1] - st[0]) * r) * H, 'your ship');
+  }
+  if (sc.demand) push(fromUTC + sc.demand.lead * H, 'on demand');
+  // Holding for the player: Havre ship waits if confirmed by telegraph
+  if (leg.id === 'w_champagne' && S.flags.havrewaits) out.forEach(o => { if (o.utc < fromUTC + 3 * H) o.utc = fromUTC + 3 * H; o.tag = 'holding for you'; });
+  out.sort((a, b) => a.utc - b.utc);
+  // de-duplicate within 20 minutes
+  return out.filter((o, i) => i === 0 || o.utc - out[i - 1].utc > 20 * 60000);
+}
+function allDepartures() {
+  const list = [];
+  legsFrom(S.node).forEach(leg => departures(leg, S.clock, leg.sched.weekly ? 24 * 9 : 24 * 15).slice(0, 2).forEach(d => list.push(d)));
+  list.sort((a, b) => a.utc - b.utc);
+  return list;
+}
+function legById(id) { return LEGS.find(l => l.id === id); }
+function tri(min, mode, max, r) { const c = (mode - min) / (max - min); return r < c ? min + Math.sqrt(r * (max - min) * (mode - min)) : max - Math.sqrt((1 - r) * (max - min) * (max - mode)); }
+function sampleDur(leg, dep) { const r = seeded('dur' + leg.id + dep); return tri(leg.dur[0], leg.dur[1], leg.dur[2], r); }
+function legFare(leg) {
+  if (leg.charter) return S.mode === 'globe' || S.mode === 'bisland' ? leg.cashGlobe || 0 : 0;
+  if (S.ticket && leg.ship && S.ticket.ship === leg.ship) return 0;
+  return leg.fare;
+}
+
+// ----- Money -----
+function cashTotalGBP() { return S.cashGBP + S.cashUSD / GBP_USD * usdFactor(); }
+function usdFactor() { const r = node().region; return (r === 'india') ? 0.4 : (r === 'straits' || r === 'china' || r === 'japan') ? 0.75 : 1; }
+function canPay(gbp, isFare) { return (isFare ? S.credit : 0) + S.cashGBP + S.cashUSD / GBP_USD * usdFactor() >= gbp - 1e-6; }
+function pay(gbp, isFare) {
+  let left = gbp; const notes = [];
+  if (isFare && S.credit > 0) { const c = Math.min(S.credit, left); S.credit -= c; left -= c; if (c > 0) notes.push(`${fmtGBP(c)} from ${S.mode === 'bisland' ? 'the Cosmopolitan' : 'the World'}'s letter of credit`); }
+  if (left > 0 && S.cashGBP > 0) { const c = Math.min(S.cashGBP, left); S.cashGBP -= c; left -= c; notes.push(`${fmtGBP(c)} in English gold and notes`); }
+  if (left > 0 && S.cashUSD > 0) { const f = usdFactor(); const needUSD = left * GBP_USD / f; const c = Math.min(S.cashUSD, needUSD); S.cashUSD -= c; left -= c * f / GBP_USD; notes.push(`$${c.toFixed(2)} in American money` + (f < 1 ? ` (taken at ${Math.round((1 - f) * 100)}% discount)` : '')); }
+  return { ok: left <= 1e-6, notes };
+}
+
+// ----- Effects -----
+function applyFx(fx) {
+  const out = [];
+  if (!fx) return out;
+  if (fx.hours) { if (S.trip) { S.trip.arrive += fx.hours * H; out.push((fx.hours > 0 ? 'Delay ' : 'Time gained ') + fmtDur(Math.abs(fx.hours) * H)); } else { S.clock += Math.max(0, fx.hours) * H; out.push('Lost ' + fmtDur(fx.hours * H)); } }
+  if (fx.gbp) { if (fx.gbp < 0) pay(-fx.gbp, false); else S.cashGBP += fx.gbp; out.push((fx.gbp < 0 ? 'Spent ' : 'Gained ') + fmtGBP(Math.abs(fx.gbp))); }
+  if (fx.read) { S.read = Math.max(0, Math.min(100, S.read + fx.read)); out.push(`Readership ${fx.read > 0 ? '+' : ''}${fx.read}`); }
+  if (fx.pledge) { S.pledge = Math.max(0, Math.min(100, S.pledge + fx.pledge)); out.push(`Pledge ${fx.pledge > 0 ? '+' : ''}${fx.pledge}`); }
+  if (fx.health) { let h = fx.health; if (h < 0 && hasItem('remedy') && S.trip && S.trip.mode === 'ship') h = Math.round(h * 0.6); if (h < 0 && hasItem('slippers')) h = Math.round(h * 0.9); S.health = Math.max(5, Math.min(100, S.health + h)); out.push(`Strength ${h > 0 ? '+' : ''}${h}`); }
+  if (fx.story) { addStory(fx.story[0], fx.story[1]); out.push(`Story gathered: "${fx.story[0]}"`); }
+  if (fx.item) { const id = fx.item.slice(1); if (fx.item[0] === '+') { if (!S.extra.includes(id)) S.extra.push(id); } else { S.bag = S.bag.filter(x => x !== id); S.extra = S.extra.filter(x => x !== id); } }
+  if (fx.flag) S.flags[fx.flag] = true;
+  if (fx.divert && S.trip) { S.trip.to = fx.divert; out.push('Changed course for ' + NODES[fx.divert].name); }
+  return out;
+}
+function addStory(t, q) { if (S.stories.find(x => x.t === t)) return; const bonus = hasItem('notebooks') ? 1 : 0; S.stories.push({ t, q: Math.min(4, q + bonus), filed: false, where: S.node, when: S.clock }); }
+
+// ----- Rival ghost -----
+function rivalPath() { return S.mode === 'bisland' ? BLY_PATH : BISLAND_PATH; }
+function rivalName() { return S.mode === 'bisland' ? 'Nellie Bly' : 'Elizabeth Bisland'; }
+function rivalAt(utc) {
+  const P = rivalPath().map(([n, iso]) => ({ n, u: localToUTC(iso, NODES[n].tz) }));
+  if (utc <= P[0].u) return { lat: NODES[P[0].n].lat, lon: NODES[P[0].n].lon, at: P[0].n, frac: 0, done: false };
+  for (let i = 0; i < P.length - 1; i++) {
+    if (utc >= P[i].u && utc < P[i + 1].u) {
+      const a = NODES[P[i].n], b = NODES[P[i + 1].n], f = (utc - P[i].u) / (P[i + 1].u - P[i].u);
+      let dl = b.lon - a.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
+      return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + dl * f, at: f < 0.05 ? P[i].n : (f > 0.95 ? P[i + 1].n : null), from: P[i].n, to: P[i + 1].n, frac: i / (P.length - 1), done: false };
+    }
+  }
+  const L = P[P.length - 1]; return { lat: NODES[L.n].lat, lon: NODES[L.n].lon, at: L.n, done: true, finishUTC: L.u };
+}
+function rivalFinishUTC() { const P = rivalPath(); const L = P[P.length - 1]; return localToUTC(L[1], NODES[L[0]].tz); }
+
+// ===== MAP: a chromolithograph globe-circler's chart =====
+const LANDS = [
+  { c: '#e9c9b8', p: [[-168, 66], [-162, 70], [-140, 70], [-125, 71], [-110, 73], [-95, 72], [-85, 70], [-80, 64], [-90, 60], [-94, 58], [-85, 55], [-80, 52], [-78, 58], [-70, 60], [-64, 60], [-60, 55], [-56, 52], [-60, 47], [-66, 45], [-70, 42], [-74, 40.5], [-76, 37], [-76, 35], [-81, 31], [-80, 26], [-82, 27], [-84, 30], [-90, 29], [-95, 29], [-97, 26], [-97, 21], [-94, 18], [-90, 21], [-87, 21], [-88, 16], [-84, 15], [-83, 10], [-79, 9], [-80, 7.5], [-83, 8], [-86, 12], [-92, 14], [-96, 16], [-105, 20], [-106, 23], [-110, 24], [-112, 29], [-114, 31], [-117, 32.5], [-120, 34.5], [-123, 38], [-124, 42], [-124, 47], [-123, 49], [-128, 51], [-131, 55], [-135, 58], [-140, 60], [-147, 61], [-152, 59], [-158, 56], [-162, 55], [-158, 58], [-162, 60], [-165, 62], [-165, 65]] },
+  { c: '#e9c9b8', p: [[-73, 78], [-60, 82], [-30, 83], [-20, 80], [-20, 72], [-25, 68], [-35, 65], [-43, 60], [-50, 64], [-55, 70], [-60, 76]] },
+  { c: '#d8dfae', p: [[-80, 9], [-75, 11], [-72, 12], [-63, 11], [-60, 8], [-52, 5], [-50, 0], [-44, -2], [-35, -6], [-35, -9], [-39, -15], [-40, -22], [-48, -26], [-53, -34], [-58, -38], [-62, -40], [-65, -45], [-68, -50], [-70, -53], [-74, -52], [-74, -46], [-73, -38], [-71, -30], [-71, -18], [-76, -14], [-81, -6], [-80, -1], [-78, 2], [-77, 7]] },
+  { c: '#f0dca0', p: [[-9, 43], [-9, 37], [-6, 36], [-2, 37], [0, 39], [3, 42], [4, 43], [7, 43.5], [9, 44], [12, 42], [16, 38], [16, 40], [18.5, 40], [16, 42], [13, 44], [13, 45.5], [16, 43], [19, 42], [20, 40], [23, 37], [24, 40], [26, 41], [29, 41], [28, 44], [30, 46], [35, 45], [38, 47], [40, 43], [42, 41], [30, 50], [40, 55], [45, 60], [40, 66], [33, 69], [25, 71], [15, 68], [12, 65], [5, 62], [5, 58], [8, 58], [11, 59], [12, 56], [10, 55], [8, 54], [8, 57], [4, 52], [2, 51], [-2, 48], [-4, 48], [-1, 46], [-2, 43.5]] },
+  { c: '#f0dca0', p: [[-5.5, 50], [1.4, 51.2], [1.8, 52.8], [0, 53.5], [-2, 55.5], [-2, 57.5], [-4, 58.6], [-6, 58], [-5, 55.3], [-3, 54.5], [-4.5, 53.3], [-5, 52], [-3, 51.4]] },
+  { c: '#f0dca0', p: [[-6, 52], [-6, 54], [-7.5, 55.3], [-10, 54], [-10, 51.5], [-8, 51.5]] },
+  { c: '#f0dca0', p: [[-24, 64], [-22, 66.5], [-14, 66], [-14, 64.5]] },
+  { c: '#ecd3a0', p: [[-17, 21], [-13, 27], [-10, 30], [-6, 35.8], [0, 35.8], [10, 37], [11, 33], [20, 31], [25, 32], [32, 31.5], [34, 28], [37, 22], [39, 16], [43, 12], [51, 12], [48, 8], [42, -1], [40, -10], [40, -15], [35, -20], [35, -25], [32, -29], [28, -33], [20, -35], [18, -32], [15, -27], [12, -17], [13, -12], [9, -1], [9, 4], [6, 4.5], [0, 5.5], [-8, 4.5], [-13, 8], [-17, 14]] },
+  { c: '#ecd3a0', p: [[44, -25], [47, -25], [50, -15], [49, -12], [44, -16]] },
+  { c: '#d6c9de', p: [[34, 28], [35, 31.5], [36, 34], [44, 30], [48, 29.5], [51, 26], [56, 26], [58, 23], [59, 22], [55, 17], [52, 16], [45, 13], [43, 12.7], [40, 18], [37, 22]] },
+  { c: '#d6c9de', p: [[26, 41], [36, 36], [36, 34], [44, 30], [48, 30], [50, 30], [57, 26], [62, 25], [67, 24], [70, 21], [73, 16], [76, 9], [78, 8], [80, 13], [80, 16], [87, 21], [90, 22], [92, 22], [94, 17], [97, 16], [98, 9], [100, 6], [103, 1.3], [104, 2], [103, 5], [101, 7], [100, 13], [102, 12], [105, 9], [109, 12], [108, 16], [107, 20], [110, 21], [114, 22], [117, 23], [120, 26], [122, 30], [121, 32], [120, 35], [122, 37], [119, 38], [121, 40.5], [124, 40], [126, 37], [127, 35], [129, 35], [129, 38], [128, 40], [130, 42], [135, 44], [140, 48], [141, 53], [137, 54], [135, 57], [143, 59], [155, 60], [156, 57], [160, 61], [163, 64], [171, 64], [178, 65], [180, 67], [180, 70], [160, 70], [145, 72], [130, 72], [113, 74], [100, 77], [90, 76], [80, 73], [70, 73], [67, 69], [60, 69], [55, 68], [45, 68], [40, 66], [45, 60], [40, 55], [30, 50], [42, 41], [40, 43], [38, 47], [35, 45], [30, 46], [28, 44], [29, 41]] },
+  { c: '#c8dcc4', p: [[130, 31], [131.5, 33.5], [133, 34], [135, 33.5], [136, 34.5], [139, 35], [140, 35.6], [141, 38], [142, 40], [141.5, 41.5], [140, 40.5], [140, 38], [139, 37.5], [137, 37], [136, 36], [133, 35.5], [131, 34.5], [130, 33.5]] },
+  { c: '#c8dcc4', p: [[140, 42], [141, 45.5], [145, 44], [143, 42]] },
+  { c: '#d6c9de', p: [[79.8, 6], [80.2, 9.8], [81.8, 7.5], [81.2, 6.1]] },
+  { c: '#c8dcc4', p: [[95, 5.5], [98, 4], [104, -2], [106, -6], [102, -4], [96, 2]] },
+  { c: '#c8dcc4', p: [[109, 1], [111, 2], [115, 5], [119, 6], [118, 1], [116, -4], [111, -3], [109, -1]] },
+  { c: '#c8dcc4', p: [[105.5, -6], [114, -7], [114, -8.5], [106, -7]] },
+  { c: '#c8dcc4', p: [[120, 18], [122, 18], [124, 13], [126, 8], [125, 6], [122, 7], [120, 14]] },
+  { c: '#c8dcc4', p: [[131, -1], [141, -2.5], [150, -10], [143, -9], [138, -8], [132, -4]] },
+  { c: '#f2d2b4', p: [[114, -22], [122, -18], [130, -12], [137, -12], [136, -15], [141, -17], [142, -11], [146, -19], [153, -25], [153, -29], [150, -37], [141, -38], [138, -35], [135, -35], [131, -31.5], [124, -34], [116, -35], [115, -32]] },
+  { c: '#f2d2b4', p: [[172, -34], [178, -38], [174, -41.5], [167, -46], [171, -44], [174, -39]] },
+  { c: '#e9c9b8', p: [[-85, 22], [-80, 23], [-74, 20], [-78, 20]] },
+];
+const OCEAN_LABELS = [['NORTH  ATLANTIC  OCEAN', -42, 33], ['NORTH  PACIFIC  OCEAN', -155, 28], ['INDIAN  OCEAN', 75, -15], ['SOUTH  ATLANTIC', -20, -25], ['MEDITERRANEAN', 18, 35.5], ['ARABIAN  SEA', 63, 13], ['CHINA  SEA', 113, 13]];
+const LON0 = -170, LAT_T = 72, LAT_B = -46;
+function proj(lon, lat, W, Hh) { const x = (((lon - LON0) % 360 + 360) % 360) / 360 * W; const y = (LAT_T - lat) / (LAT_T - LAT_B) * Hh; return [x, y]; }
+
+function drawMap(cv, opt = {}) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = cv.clientWidth, Hh = cv.clientHeight; if (!W || !Hh) return;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // ocean
+  const og = g.createLinearGradient(0, 0, 0, Hh); og.addColorStop(0, '#b9cfc6'); og.addColorStop(1, '#a6c1b8');
+  g.fillStyle = og; g.fillRect(0, 0, W, Hh);
+  // engraved horizontal hatching
+  g.strokeStyle = 'rgba(40,70,70,0.07)'; g.lineWidth = 1; for (let y = 0; y < Hh; y += 3) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); }
+  // graticule
+  g.strokeStyle = 'rgba(60,50,40,0.22)'; g.lineWidth = 0.6; g.setLineDash([2, 3]);
+  for (let lon = -180; lon < 180; lon += 30) { const [x] = proj(lon, 0, W, Hh); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); }
+  for (let lat = -30; lat <= 60; lat += 30) { const [, y] = proj(0, lat, W, Hh); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.setLineDash([]);
+  const [, eqy] = proj(0, 0, W, Hh); g.strokeStyle = 'rgba(140,40,30,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, eqy); g.lineTo(W, eqy); g.stroke();
+  // lands: water-lining then fill
+  const path = (poly) => { g.beginPath(); poly.forEach(([lo, la], i) => { const [x, y] = proj(lo, la, W, Hh); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+  for (let k = 4; k >= 1; k--) { g.strokeStyle = `rgba(50,90,95,${0.05 + 0.03 * (5 - k)})`; g.lineWidth = k * 3.2; LANDS.forEach(L => { path(L.p); g.stroke(); }); }
+  LANDS.forEach(L => { path(L.p); g.fillStyle = L.c; g.fill(); });
+  g.strokeStyle = '#5a4630'; g.lineWidth = 0.9; LANDS.forEach(L => { path(L.p); g.stroke(); });
+  // ocean labels
+  g.fillStyle = 'rgba(40,60,70,0.55)'; g.font = `italic ${Math.max(9, W / 110)}px "IM Fell English", Georgia, serif`; g.textAlign = 'center';
+  OCEAN_LABELS.forEach(([t, lo, la]) => { const [x, y] = proj(lo, la, W, Hh); g.fillText(t, x, y); });
+  // all routes, faint
+  const seg = (a, b, style) => {
+    let [x1, y1] = proj(a.lon, a.lat, W, Hh), [x2, y2] = proj(b.lon, b.lat, W, Hh);
+    g.strokeStyle = style.c; g.lineWidth = style.w; g.setLineDash(style.d || []);
+    const line = (ax, ay, bx, by) => { g.beginPath(); g.moveTo(ax, ay); const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.min(30, Math.abs(bx - ax) * 0.08); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); };
+    if (Math.abs(x2 - x1) > W / 2) { if (x1 > x2) { line(x1, y1, x2 + W, y2); line(x1 - W, y1, x2, y2); } else { line(x1, y1, x2 - W, y2); line(x1 + W, y1, x2, y2); } }
+    else line(x1, y1, x2, y2);
+    g.setLineDash([]);
+  };
+  const seen = new Set();
+  LEGS.forEach(l => { if (!(l.dir === S.dir || l.dir === 'any')) return; const k = [l.from, l.to].sort().join('-'); if (seen.has(k)) return; seen.add(k); seg(NODES[l.from], NODES[l.to], { c: l.hist ? 'rgba(90,40,30,0.45)' : 'rgba(60,50,40,0.28)', w: l.hist ? 1.2 : 0.9, d: l.mode === 'rail' ? [1, 3] : [5, 4] }); });
+  // taken route
+  S.legsTaken.forEach(t => seg(NODES[t.from], NODES[t.to], { c: '#b0201a', w: 2.6 }));
+  // ports
+  const nodesShown = new Set(); LEGS.forEach(l => { if (l.dir === S.dir || l.dir === 'any') { nodesShown.add(l.from); nodesShown.add(l.to); } });
+  g.textAlign = 'left';
+  nodesShown.forEach(id => {
+    const n = NODES[id], [x, y] = proj(n.lon, n.lat, W, Hh); const here = id === S.node && !S.trip;
+    g.beginPath(); g.arc(x, y, here ? 4.5 : 2.8, 0, 7); g.fillStyle = S.visited[id] ? '#b0201a' : '#fdf6e3'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#3b2a1a'; g.stroke();
+    if (W > 520) { g.font = `${here ? 'bold ' : ''}${Math.max(9, W / 125)}px "Old Standard TT", Georgia, serif`; g.fillStyle = '#2b1d10'; const lx = id === 'calais' || id === 'boulogne' || id === 'havre' || id === 'paris' || id === 'amiens' ? (W > 900 ? x + 5 : null) : x + 5; if (lx !== null && !(['boulogne', 'amiens', 'havre', 'liverpool', 'queenstown', 'suez'].includes(id) && W < 1100)) g.fillText(n.name, lx, y - 4); }
+  });
+  // rival
+  if (S.revealed) {
+    const r = rivalAt(S.clock), [x, y] = proj(r.lon, r.lat, W, Hh);
+    g.save(); g.translate(x, y); g.fillStyle = 'rgba(30,60,140,0.9)'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 4); g.lineTo(-5, 4); g.closePath(); g.fill(); g.restore();
+    g.font = `italic ${Math.max(9, W / 120)}px "Old Standard TT", Georgia, serif`; g.fillStyle = '#1e3c8c'; g.fillText(rivalName().split(' ').pop(), x + 7, y + 10);
+  }
+  // player
+  let pl = NODES[S.node];
+  if (S.trip) { const f = Math.max(0, Math.min(1, (S.clock - S.trip.dep) / (S.trip.arrive - S.trip.dep))); const a = NODES[S.trip.from], b = NODES[S.trip.to]; let dl = b.lon - a.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; pl = { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + dl * f }; }
+  { const [x, y] = proj(pl.lon, pl.lat, W, Hh); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = 'rgba(176,32,26,0.25)'; g.fill(); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fillStyle = '#b0201a'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
+  // cartouche
+  if (W > 420) {
+    const cw = Math.min(250, W * 0.3), ch = 46, cx = 10, cy = Hh - ch - 10;
+    g.fillStyle = 'rgba(253,246,227,0.92)'; g.strokeStyle = '#5a4630'; g.lineWidth = 1; g.fillRect(cx, cy, cw, ch); g.strokeRect(cx + 3, cy + 3, cw - 6, ch - 6);
+    g.fillStyle = '#2b1d10'; g.textAlign = 'center'; g.font = `bold ${Math.min(14, cw / 17)}px "Old Standard TT", Georgia, serif`; g.fillText('THE GLOBE CIRCLER\'S CHART', cx + cw / 2, cy + 20);
+    g.font = `italic ${Math.min(11, cw / 22)}px "IM Fell English", Georgia, serif`; g.fillText(S.mode === 'bisland' ? 'Westward for the Cosmopolitan, 1889-90' : 'Eastward for the New York World, 1889-90', cx + cw / 2, cy + 36);
+  }
+  // compass rose
+  { const rx = W - 34, ry = 34, r = 18; g.save(); g.translate(rx, ry); g.strokeStyle = '#5a4630'; g.fillStyle = '#5a4630'; g.lineWidth = 0.8; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -r - 4); g.lineTo(3, 0); g.lineTo(-3, 0); g.closePath(); g.fill(); } g.restore(); g.font = 'bold 9px Georgia'; g.textAlign = 'center'; g.fillText('N', rx, ry - r - 6); }
+}
+
+// ===== 3D WORLD: ports, decks, rail compartments =====
+const W3 = (() => {
+  let renderer, scene, camera, clock3, container, running = false, mode = null;
+  let sun, hemi, sky, water, rainPts, starPts, lampLights = [];
+  let colliders = [], bounds = null, venues = [], npcs = [], movers = [], tickers = [];
+  const keys = {}; let yaw = 0, pitch = 0, dragging = false, lastX = 0, lastY = 0, locked = false;
+  const P = { x: 0, z: 10, y: 1.65, vy: 0 };
+  let nearCb = () => { }, interactCb = () => { }, nearVenue = null, frameCb = () => { };
+  let seaState = 0.3, seaSpeed = 0, timeHour = 12, weatherRain = 0, bobT = 0;
+  const texCache = {};
+  let R = mulberry32(1);
+  const rr = (a, b) => a + (b - a) * R();
+  const pick = (arr) => arr[Math.floor(R() * arr.length)];
+
+  // ---------- textures ----------
+  function canvasTex(key, w, h, draw, rep = [1, 1]) {
+    const k = key + rep.join('x'); if (texCache[k]) return texCache[k];
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache[k] = t; return t;
+  }
+  const noise = (g, w, h, a) => { for (let i = 0; i < w * h / 18; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${R() * a})`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); } };
+  function brickTex(col) { return canvasTex('brick' + col, 128, 128, (g, w, h) => { g.fillStyle = '#6a5a4a'; g.fillRect(0, 0, w, h); const bc = new THREE.Color(col); for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) { const c = bc.clone().offsetHSL(0, 0, (R() - 0.5) * 0.08); g.fillStyle = '#' + c.getHexString(); g.fillRect(x * 16 + (y % 2) * 8 - 8 + 1, y * 8 + 1, 14, 6); g.fillRect(x * 16 + (y % 2) * 8 + 8 + 1, y * 8 + 1, 14, 6); } noise(g, w, h, 0.15); }); }
+  function plasterTex(col) { return canvasTex('pl' + col, 128, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); noise(g, w, h, 0.08); g.fillStyle = 'rgba(80,60,40,0.06)'; for (let i = 0; i < 6; i++) g.fillRect(0, R() * h, w, 1 + R() * 6); }); }
+  function stoneTex(col) { return canvasTex('st' + col, 128, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(60,50,40,0.25)'; for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) g.strokeRect(x * 43 + (y % 2) * 21, y * 32, 43, 32); noise(g, w, h, 0.12); }); }
+  function woodTex(col, key = 'wd') { return canvasTex(key + col, 128, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) { g.fillStyle = `rgba(0,0,0,${0.08 + R() * 0.08})`; g.fillRect(x * 16, 0, 1.5, h); for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(60,30,10,${R() * 0.1})`; g.fillRect(x * 16 + 2, R() * h, 12, 1); } } noise(g, w, h, 0.08); }); }
+  function cobbleTex() { return canvasTex('cob', 256, 256, (g, w, h) => { g.fillStyle = '#5c5550'; g.fillRect(0, 0, w, h); for (let y = 0; y < 24; y++) for (let x = 0; x < 20; x++) { const v = 90 + R() * 50; g.fillStyle = `rgb(${v},${v - 6},${v - 12})`; g.beginPath(); g.ellipse(x * 13 + (y % 2) * 6 + 6, y * 11 + 5, 5.5, 4.5, 0, 0, 7); g.fill(); } }); }
+  function dirtTex(col) { return canvasTex('dirt' + col, 128, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); noise(g, w, h, 0.18); }); }
+  function signTex(text, bg = '#2b1d10', fg = '#f3e3b5', w = 512, h = 96) {
+    return canvasTex('sign' + text + bg, w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; let fs = 54; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; while (g.measureText(text).width > w - 40 && fs > 16) { fs -= 2; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
+  }
+  let tgt = null; const add = (o) => (tgt || scene).add(o);
+  const M = (opts) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, opts));
+  const matCache = {}; const mat = (key, f) => matCache[key] || (matCache[key] = f());
+
+  // ---------- styles ----------
+  const STY = {
+    american: { walls: ['#8a4b38', '#9b5a43', '#6e3f33', '#a86b4f'], tex: 'brick', roof: 'flat', floors: [3, 5], ground: 'cobble', fog: '#9d9a92', sky: ['#9fb0bd', '#d9d6cc'], tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b', '#1f2430'], hat: 'bowler', cornice: true },
+    english: { walls: ['#7d4a3a', '#8c5444', '#c9c0a8', '#b9ae95', '#6e4334'], tex: 'brick', roof: 'gable', roofCol: '#4b4f55', floors: [2, 4], ground: 'cobble', fog: '#8f969b', sky: ['#8e9aa3', '#c4c6c2'], fogDensity: 0.022, tree: null, cloth: ['#2b2b30', '#3a3226', '#262a33', '#3d2f2a'], hat: 'bowler', chimneys: true },
+    french: { walls: ['#d8ccb0', '#cbbd9c', '#e0d6bf', '#c4b393'], tex: 'stone', roof: 'mansard', roofCol: '#5b6670', floors: [3, 5], ground: 'cobble', fog: '#a3a7a6', sky: ['#9eadb6', '#d4d4cc'], tree: null, cloth: ['#2b2b30', '#384050', '#4a3b2b', '#203040'], hat: 'cap', shutters: '#58705a' },
+    italian: { walls: ['#e3c49a', '#d9a978', '#e8d6b5', '#c98f6a'], tex: 'plaster', roof: 'hip', roofCol: '#a5532e', floors: [2, 3], ground: 'cobble', fog: '#5b6a7a', sky: ['#1e2a44', '#4a5a78'], tree: null, cloth: ['#2b2b30', '#5a4030', '#303848'], hat: 'cap', shutters: '#3f6650' },
+    portsaid: { walls: ['#efe9dc', '#e6dcc6', '#f2efe6', '#e0d4b8'], tex: 'plaster', roof: 'flat', floors: [2, 4], ground: 'dirt', groundCol: '#cdb98f', fog: '#e4d6b4', sky: ['#7fa8cf', '#f0e2c0'], tree: 'palm', cloth: ['#f2efe6', '#d8d0c0', '#3a5a8a', '#2b2b30', '#9a4a30'], hat: 'fez', verandah: true },
+    aden: { walls: ['#e9e1cf', '#d9cdb5', '#cfc2a3'], tex: 'plaster', roof: 'flat', floors: [1, 2], ground: 'dirt', groundCol: '#a08a6a', fog: '#e7cfa2', sky: ['#78a6d0', '#f2dcb0'], tree: null, cloth: ['#f2efe6', '#d8c8a8', '#7a4a2a'], hat: 'turban', cliffs: '#4a3428' },
+    colonial: { walls: ['#f2eadb', '#e8d9bd', '#f0e0c8', '#efe2d0'], tex: 'plaster', roof: 'hip', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#b0784e', fog: '#d8d4b8', sky: ['#6aa0cf', '#e8e2c8'], tree: 'palm', cloth: ['#f4f1e8', '#e8e0c8', '#c25a2a', '#2a5a8a'], hat: 'topi', arcade: true },
+    straits: { walls: ['#e6c9a8', '#d8e0c0', '#e8b9a8', '#c9d8e0', '#f0e2b0'], tex: 'plaster', roof: 'gable', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#a87a52', fog: '#cfd8c4', sky: ['#6c9fca', '#e4e4cc'], tree: 'palm', cloth: ['#3a4a6a', '#f2efe6', '#2a2a2a', '#8a3a2a'], hat: 'conical', arcade: true, lanterns: true },
+    hongkong: { walls: ['#c9c3b5', '#d8d2c4', '#bfb6a6', '#d2c8b4'], tex: 'stone', roof: 'flat', floors: [3, 4], ground: 'cobble', fog: '#b8c0b8', sky: ['#7d9fbf', '#dcdcd0'], tree: 'palm', cloth: ['#2a3550', '#3a3a3a', '#f2efe6', '#5a4a3a'], hat: 'conical', verandah: true, peak: '#4f6b3e', junks: true },
+    japan: { walls: ['#5a3d2b', '#6b4a33', '#4a3326'], tex: 'wood', roof: 'curved', roofCol: '#383c42', floors: [1, 2], ground: 'dirt', groundCol: '#8a7a62', fog: '#b9c2c6', sky: ['#89a9c6', '#e4e2d8'], tree: 'pine', cloth: ['#2a3550', '#5a3a4a', '#3a4a3a', '#1a1a2a'], hat: 'none', lanterns: true, fuji: true },
+    sf: { walls: ['#d8c9a0', '#b8c4c8', '#e0d0b8', '#c8a888'], tex: 'wood', roof: 'flat', floors: [2, 3], ground: 'cobble', fog: '#b4bcc2', sky: ['#a9bccc', '#e0e0d8'], fogDensity: 0.016, tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b'], hat: 'bowler', cornice: true, hills: '#7a8a6a' },
+    wood: { walls: ['#a88b6a', '#b89b7a', '#8a6e52'], tex: 'wood', roof: 'gable', roofCol: '#4a4038', floors: [1, 2], ground: 'dirt', groundCol: '#6a5a48', fog: '#a9b4b6', sky: ['#8ea8b8', '#d8dcd8'], tree: 'pine', cloth: ['#2b2b30', '#4a3b2b'], hat: 'bowler', hills: '#3e5a44' },
+    stone: { walls: ['#9a968e', '#8a8680', '#a8a296'], tex: 'stone', roof: 'mansard', roofCol: '#4b5058', floors: [3, 4], ground: 'snow', fog: '#c4cad0', sky: ['#a4b2bf', '#e4e6e8'], tree: null, cloth: ['#2b2b30', '#3a3226', '#202020'], hat: 'fur', snow: true },
+    levant: { walls: ['#e8dcc0', '#ddd0b0', '#efe5cc'], tex: 'stone', roof: 'flat', floors: [1, 3], ground: 'dirt', groundCol: '#c8b48c', fog: '#e4dcc4', sky: ['#7aa6d2', '#efe4c8'], tree: 'olive', cloth: ['#f2efe6', '#5a4a3a', '#2a3a5a', '#7a2a2a'], hat: 'keffiyeh', domes: true },
+  };
+
+  // ---------- init ----------
+  function init(el) {
+    container = el;
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    el.appendChild(renderer.domElement);
+    camera = new THREE.PerspectiveCamera(70, 1, 0.08, 2500);
+    clock3 = new THREE.Clock();
+    const cv = renderer.domElement; cv.tabIndex = 0;
+    cv.addEventListener('click', () => { if (!locked && running) { try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } } cv.focus(); });
+    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; });
+    cv.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!running) return;
+      if (locked) { yaw -= e.movementX * 0.0022; pitch -= e.movementY * 0.0022; }
+      else if (dragging) { yaw -= (e.clientX - lastX) * 0.005; pitch -= (e.clientY - lastY) * 0.005; lastX = e.clientX; lastY = e.clientY; }
+      pitch = Math.max(-1.3, Math.min(1.3, pitch));
+    });
+    window.addEventListener('keydown', e => { keys[e.code] = true; if (running && e.code === 'KeyE' && nearVenue) { interactCb(nearVenue); } });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+    new ResizeObserver(resize).observe(el);
+    resize();
+    renderer.setAnimationLoop(loop);
+  }
+  function resize() { if (!container) return; const w = container.clientWidth || 1, h = container.clientHeight || 1; renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function releaseLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
+
+  function reset() {
+    scene = new THREE.Scene(); colliders = []; venues = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null;
+    for (const k in keys) keys[k] = false;
+  }
+
+  // ---------- sky, light, water ----------
+  function addSky(st) {
+    const geo = new THREE.SphereGeometry(1800, 32, 16);
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: new THREE.Color(st.sky[0]) }, bot: { value: new THREE.Color(st.sky[1]) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
+      fragmentShader: 'uniform vec3 top; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP; void main(){ float h = clamp(vP.y*1.4+0.15,0.0,1.0); vec3 c = mix(bot, top, pow(h,0.8)); float s = max(dot(normalize(vP), normalize(sunDir)),0.0); c += vec3(1.0,0.85,0.6)*pow(s,180.0)*1.6*(1.0-night) + vec3(1.0,0.7,0.4)*pow(s,8.0)*0.25*(1.0-night); c = mix(c, vec3(0.02,0.03,0.07)+c*0.08, night); gl_FragColor = vec4(c,1.0);} ' });
+    sky = new THREE.Mesh(geo, m); scene.add(sky);
+    const sp = []; for (let i = 0; i < 1400; i++) { const t = R() * Math.PI * 2, u = R() * 0.9 + 0.08; const r = 1500; sp.push(Math.cos(t) * Math.sqrt(1 - u * u) * r, u * r, Math.sin(t) * Math.sqrt(1 - u * u) * r); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    starPts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0 })); scene.add(starPts);
+    hemi = new THREE.HemisphereLight(0xdde8ff, 0x6a5a48, 0.9); scene.add(hemi);
+    sun = new THREE.DirectionalLight(0xfff1d8, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 1; sc.far = 400; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+    scene.add(sun); scene.add(sun.target);
+    scene.fog = new THREE.FogExp2(new THREE.Color(st.fog), st.fogDensity || 0.0065);
+  }
+  function setTime(hour, st) {
+    timeHour = hour;
+    const ang = (hour - 6) / 12 * Math.PI; const el = Math.sin(ang); const az = Math.cos(ang);
+    const dir = new THREE.Vector3(az * 0.8, Math.max(el, -0.3), 0.45).normalize();
+    sun.position.set(dir.x * 200, Math.max(dir.y, 0.05) * 200, dir.z * 200 + 10); sun.target.position.set(0, 0, 10);
+    const night = Math.max(0, Math.min(1, (-el + 0.08) / 0.25));
+    const dusk = Math.max(0, 1 - Math.abs(el) / 0.3) * (1 - night);
+    sun.intensity = 2.3 * (1 - night) * (0.35 + 0.65 * Math.max(0, el)) * (1 - weatherRain * 0.6);
+    sun.color.setHSL(0.09, 0.6, 0.6 + 0.3 * Math.max(0, el));
+    hemi.intensity = 0.25 + 0.75 * (1 - night) * (1 - weatherRain * 0.3);
+    hemi.color.set(night > 0.5 ? 0x6070a0 : 0xdde8ff);
+    sky.material.uniforms.sunDir.value.copy(dir); sky.material.uniforms.night.value = night * 0.92;
+    starPts.material.opacity = night * (1 - weatherRain);
+    if (scene.fog) { const fc = new THREE.Color(st.fog); const dc = new THREE.Color('#e0a070'); fc.lerp(dc, dusk * 0.35); fc.lerp(new THREE.Color('#0c1020'), night * 0.85); if (weatherRain) fc.lerp(new THREE.Color('#6a7076'), weatherRain * 0.5); scene.fog.color.copy(fc); }
+    renderer.toneMappingExposure = 1.0 + night * 0.4;
+    lampLights.forEach(l => l.intensity = night > 0.3 ? l.userData.base : 0);
+    scene.traverse(o => { if (o.userData.glow) o.material.emissiveIntensity = night > 0.3 ? 1.6 : 0.05; });
+  }
+  function addWater(y, col, size = 3000) {
+    const geo = new THREE.PlaneGeometry(size, size, 160, 160); geo.rotateX(-Math.PI / 2);
+    const m = new THREE.ShaderMaterial({ transparent: false, fog: true,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, amp: { value: 0.3 }, off: { value: 0 }, col: { value: new THREE.Color(col) }, deep: { value: new THREE.Color(col).multiplyScalar(0.45) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 } }]),
+      vertexShader: `uniform float t; uniform float amp; uniform float off; varying vec3 vW; varying vec3 vN; varying float vH;
+        #include <fog_pars_vertex>
+        float wv(vec2 p){ return sin(p.x*0.09+t*0.9)*0.6 + sin(p.y*0.13+t*1.3+p.x*0.04)*0.5 + sin((p.x+p.y)*0.21 - t*1.7)*0.25 + sin(p.x*0.4-p.y*0.33+t*2.3)*0.1; }
+        void main(){ vec3 p = position; vec2 q = p.xz + vec2(off,0.0); float h = wv(q)*amp; float e=0.8; float hx = wv(q+vec2(e,0.0))*amp; float hz = wv(q+vec2(0.0,e))*amp; p.y += h; vH = h; vN = normalize(vec3(h-hx, e, h-hz)); vec4 wp = modelMatrix*vec4(p,1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix*wp; gl_Position = projectionMatrix*mvPosition;
+        #include <fog_vertex>
+        }`,
+      fragmentShader: `uniform vec3 col; uniform vec3 deep; uniform vec3 sunDir; uniform float night; varying vec3 vW; varying vec3 vN; varying float vH;
+        #include <fog_pars_fragment>
+        void main(){ vec3 V = normalize(cameraPosition - vW); vec3 N = normalize(vN); float fr = pow(1.0-max(dot(N,V),0.0),3.0); vec3 sky = mix(vec3(0.62,0.72,0.8), vec3(0.05,0.07,0.12), night); vec3 c = mix(deep, col, 0.5+vH*0.6); c = mix(c, sky, fr*0.6); vec3 Hh = normalize(normalize(sunDir)+V); float sp = pow(max(dot(N,Hh),0.0),90.0)*(1.0-night); c += vec3(1.0,0.9,0.7)*sp*1.2; c += vec3(0.9)*smoothstep(0.55,0.9,vH)*0.25; c *= mix(1.0,0.3,night); gl_FragColor = vec4(c,1.0);
+        #include <fog_fragment>
+        }` });
+    water = new THREE.Mesh(geo, m); water.position.y = y; scene.add(water); return water;
+  }
+
+  // ---------- building blocks ----------
+  function box(w, h, d, material, x, y, z, cast = true, collide = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; add(m);
+    if (collide && !tgt) colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+    return m;
+  }
+  function wallMat(st, col) {
+    const t = st.tex === 'brick' ? brickTex(col) : st.tex === 'stone' ? stoneTex(col) : st.tex === 'wood' ? woodTex(col) : plasterTex(col);
+    return mat('wall' + st.tex + col, () => M({ map: t, color: 0xffffff }));
+  }
+  const winMat = () => mat('win', () => M({ color: 0x1d2328, roughness: 0.25, metalness: 0.2, emissive: 0xffb860, emissiveIntensity: 0.05 }));
+  const winGlow = () => { const m = M({ color: 0x23282c, roughness: 0.3, emissive: 0xffb050, emissiveIntensity: 0.05 }); return m; };
+  const trimMat = (c) => mat('trim' + c, () => M({ color: c }));
+
+  function building(st, x, zFront, w, d, floors, opts = {}) {
+    if (opts.rot != null && !tgt) { const g = new THREE.Group(); tgt = g; const r = building(st, 0, -d / 2, w, d, floors, Object.assign({}, opts, { rot: null })); tgt = null; g.rotation.y = opts.rot; g.position.set(x, 0, zFront); scene.add(g); colliders.push({ x0: x - d / 2, x1: x + d / 2, z0: zFront - w / 2, z1: zFront + w / 2 }); return r; }
+    const fh = st.roof === 'curved' ? 3.2 : 3.6, h = floors * fh, col = opts.col || pick(st.walls);
+    const z = zFront + d / 2, faceZ = zFront; // facade faces -z (toward quay / street)
+    const wm = wallMat(st, col);
+    box(w, h, d, wm, x, h / 2, z, true, true);
+    // windows on facade
+    const nW = Math.max(1, Math.floor(w / 2.6)); const gw = winGlow(); gw.userData = {};
+    for (let f = 0; f < floors; f++) for (let i = 0; i < nW; i++) {
+      const wx = x - w / 2 + (i + 0.5) * w / nW, wy = f * fh + (f === 0 && opts.door ? 2.1 : fh * 0.55);
+      if (f === 0 && opts.door && Math.abs(wx - x) < 1.3) continue;
+      const wmesh = new THREE.Mesh(new THREE.BoxGeometry(1.0, f === 0 ? 1.6 : 1.7, 0.08), R() < 0.35 ? (() => { const g = winGlow(); g.userData.glow = true; return g; })() : winMat());
+      if (wmesh.material.userData) wmesh.userData.glow = wmesh.material === winMat() ? false : true;
+      wmesh.position.set(wx, wy, faceZ - 0.04); add(wmesh);
+      if (st.shutters && f > 0) { box(0.42, 1.7, 0.06, trimMat(st.shutters), wx - 0.72, wy, faceZ - 0.06, false); box(0.42, 1.7, 0.06, trimMat(st.shutters), wx + 0.72, wy, faceZ - 0.06, false); }
+      box(1.25, 0.12, 0.25, trimMat('#e8e0d0'), wx, wy - 0.92, faceZ - 0.1, false);
+    }
+    // ground-floor arcade or verandahs
+    if (st.arcade || opts.arcade) {
+      const n = Math.max(2, Math.floor(w / 3)); const cm = trimMat('#efe8da');
+      for (let i = 0; i <= n; i++) { const cx = x - w / 2 + i * w / n; box(0.45, fh - 0.2, 0.45, cm, cx, (fh - 0.2) / 2, faceZ - 2.3, true, false); }
+      box(w, 0.4, 2.6, wm, x, fh - 0.2, faceZ - 1.3, true); // the covered way
+    }
+    if (st.verandah) {
+      for (let f = 1; f < floors; f++) {
+        box(w, 0.18, 1.6, trimMat('#7a6a58'), x, f * fh, faceZ - 0.8, true);
+        const n = Math.max(2, Math.floor(w / 2.2)); for (let i = 0; i <= n; i++) box(0.12, fh * 0.95, 0.12, trimMat('#f0ece2'), x - w / 2 + i * w / n, f * fh + fh * 0.47, faceZ - 1.55, false);
+        box(w, 0.9, 0.06, trimMat('#e8e2d4'), x, f * fh + 0.5, faceZ - 1.58, false);
+      }
+      if (floors > 0) { const n = Math.max(2, Math.floor(w / 2.2)); for (let i = 0; i <= n; i++) box(0.16, fh, 0.16, trimMat('#f0ece2'), x - w / 2 + i * w / n, fh / 2, faceZ - 1.55, true); }
+    }
+    // cornice
+    if (st.cornice || st.roof === 'flat') box(w + 0.4, 0.45, d + 0.4, trimMat('#d9cfbd'), x, h + 0.2, z, true);
+    // roofs
+    const rc = st.roofCol || '#555';
+    if (st.roof === 'gable' || st.roof === 'hip' || st.roof === 'curved') {
+      const rh = st.roof === 'gable' ? Math.min(3.2, d * 0.35) : Math.min(2.4, d * 0.28);
+      const shape = new THREE.Shape(); shape.moveTo(-d / 2 - 0.4, 0); shape.lineTo(d / 2 + 0.4, 0); shape.lineTo(0, rh); shape.closePath();
+      const g = new THREE.ExtrudeGeometry(shape, { depth: w + 0.6, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-(w + 0.6) / 2, 0, 0);
+      const rm = new THREE.Mesh(g, mat('roof' + rc, () => M({ color: rc, roughness: 0.8 }))); rm.position.set(x, h, z); rm.castShadow = true; add(rm);
+      if (st.roof === 'curved') { box(w + 1.6, 0.22, d + 1.6, mat('roof' + rc, () => M({ color: rc })), x, h + 0.1, z, true); }
+    } else if (st.roof === 'mansard') {
+      const g = new THREE.CylinderGeometry(0.1, 1, 1, 4, 1); g.rotateY(Math.PI / 4); const rm = new THREE.Mesh(g, mat('roof' + rc, () => M({ color: rc, roughness: 0.7 }))); rm.scale.set(w * 0.72, 2.6, d * 0.72); rm.position.set(x, h + 1.3, z); rm.castShadow = true; add(rm);
+      for (let i = 0; i < Math.floor(w / 3); i++) box(0.9, 1.1, 0.6, trimMat('#e8e0d0'), x - w / 2 + 1.5 + i * 3, h + 0.9, faceZ + 0.6, false);
+    }
+    if (st.chimneys) for (let i = 0; i < 2; i++) box(0.7, 1.6, 0.7, wm, x + (i ? 1 : -1) * w * 0.3, h + 2.2, z, true);
+    if (st.domes && R() < 0.4) { const dm = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, d) * 0.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), wm); dm.position.set(x, h, z); dm.castShadow = true; add(dm); }
+    if (st.lanterns && floors >= 1) for (let i = 0; i < 2; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), M({ color: 0xc0281a, emissive: 0xff4a20, emissiveIntensity: 0.05 })); l.userData.glow = true; l.scale.y = 1.3; l.position.set(x + (i ? 1 : -1) * w * 0.3, fh - 0.4, faceZ - (st.arcade ? 2.4 : 0.4)); add(l); }
+    // door
+    if (opts.door) {
+      box(1.5, 2.5, 0.12, trimMat('#3b2a1c'), x, 1.25, faceZ - 0.06, false);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - 0.6, 6.5), 1.0), new THREE.MeshStandardMaterial({ map: signTex(opts.sign || ''), roughness: 0.8 }));
+      sign.position.set(x, Math.min(h - 0.6, 3.15), faceZ - (st.arcade ? 2.65 : st.verandah ? 1.62 : 0.1)); sign.rotation.y = Math.PI; add(sign);
+    }
+    return { h };
+  }
+  function lamp(x, z) {
+    const pm = mat('lamppost', () => M({ color: 0x22201c, metalness: 0.4, roughness: 0.5 }));
+    box(0.14, 3.6, 0.14, pm, x, 1.8, z, true); box(0.4, 0.5, 0.4, mat('lampglass', () => M({ color: 0xfff0c0, emissive: 0xffc070, emissiveIntensity: 0.05 })), x, 3.75, z, false).userData.glow = true;
+    if (lampLights.length < 8) { const l = new THREE.PointLight(0xffb870, 0, 18, 1.6); l.position.set(x, 3.6, z); l.userData.base = 9; scene.add(l); lampLights.push(l); }
+  }
+  function palm(x, z, s = 1) {
+    const tm = mat('palmtrunk', () => M({ color: 0x7a6248 })), lm = mat('palmleaf', () => M({ color: 0x4f7f36, emissive: 0x18300c, side: THREE.DoubleSide }));
+    const hgt = 6 + R() * 3; const lean = (R() - 0.5) * 0.3;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.28 * s, hgt * s, 7), tm); tr.position.set(x, hgt * s / 2, z); tr.rotation.z = lean; tr.castShadow = true; scene.add(tr);
+    const top = new THREE.Vector3(x - Math.sin(lean) * hgt * s / 2 * 2 * 0.5, hgt * s, z);
+    for (let i = 0; i < 8; i++) { const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.7 * s, 3.4 * s, 1, 4), lm); const pa = lf.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { const yy = pa.getY(k); pa.setZ(k, -Math.pow((yy + 1.7 * s) / (3.4 * s), 2) * 1.2 * s); } lf.geometry.computeVertexNormals(); lf.geometry.translate(0, 1.7 * s, 0); lf.position.copy(top); lf.rotation.set(-1.0, i / 8 * Math.PI * 2, 0, 'YXZ'); lf.castShadow = true; scene.add(lf); }
+  }
+  function pine(x, z, s = 1) { const tm = mat('pinet', () => M({ color: 0x5a4632 })), lm = mat('pinel', () => M({ color: 0x2f4a32 })); box(0.3 * s, 2.5 * s, 0.3 * s, tm, x, 1.25 * s, z, true); for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry((2.2 - i * 0.55) * s, 2.4 * s, 8), lm); c.position.set(x, (2.4 + i * 1.3) * s, z); c.castShadow = true; scene.add(c); } }
+  function olive(x, z) { const tm = mat('olt', () => M({ color: 0x6a5a48 })), lm = mat('oll', () => M({ color: 0x7a8a5a })); box(0.35, 2, 0.35, tm, x, 1, z, true); const c = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8), lm); c.scale.y = 0.7; c.position.set(x, 2.8, z); c.castShadow = true; scene.add(c); }
+  function crate(x, z, s = 1) { box(1.1 * s, 1.0 * s, 1.1 * s, mat('crate', () => M({ map: woodTex('#9a7a52', 'cr') })), x, 0.5 * s, z, true, true); }
+  function barrel(x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.0, 12), mat('barrel', () => M({ color: 0x6a4a2a }))); m.position.set(x, 0.5, z); m.castShadow = true; scene.add(m); colliders.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4 }); }
+
+  // ---------- ships ----------
+  // line colors: hull, funnel, funnelTop
+  const LINE = { hapag: ['#1a1a1a', '#e0b060', '#1a1a1a'], po: ['#1a1a1a', '#1a1a1a', '#1a1a1a'], whitestar: ['#1a1a1a', '#d8a050', '#1a1a1a'], cunard: ['#1a1a1a', '#c8502a', '#1a1a1a'], cgt: ['#1a1a1a', '#c8402a', '#1a1a1a'], cpr: ['#1a1a1a', '#d8b070', '#1a1a1a'], ndl: ['#1a1a1a', '#d8b070', '#d8b070'], lloyd: ['#1a1a1a', '#1a1a1a', '#1a1a1a'], generic: ['#2a2a2a', '#3a3a3a', '#1a1a1a'] };
+  function lineFor(carrier) { const c = (carrier || '').toLowerCase(); if (c.includes('oceanic') || c.includes('o&o') || c.includes('occidental')) return 'whitestar'; if (c.includes('hamburg') || c.includes('augusta')) return 'hapag'; if (c.includes('p&o') || c.includes('oriental') && !c.includes('o&o') || c.includes('thames') || c.includes('britannia') || c.includes('victoria')) return 'po'; if (c.includes('o&o') || c.includes('oceanic')) return 'whitestar'; if (c.includes('cunard') || c.includes('bothnia')) return 'cunard'; if (c.includes('french')) return 'cgt'; if (c.includes('canadian')) return 'cpr'; if (c.includes('norddeutscher') || c.includes('ems')) return 'ndl'; if (c.includes('lloyd')) return 'lloyd'; return 'generic'; }
+  function ship(x0, z0, len, beam, line, opts = {}) {
+    const L = LINE[line] || LINE.generic; const g = new THREE.Group();
+    const hullH = opts.hullH || 7; const deckY = hullH;
+    const sh = new THREE.Shape(); sh.moveTo(-len / 2, -beam / 2); sh.lineTo(len / 2 - len * 0.16, -beam / 2); sh.quadraticCurveTo(len / 2, -beam * 0.15, len / 2, 0); sh.quadraticCurveTo(len / 2, beam * 0.15, len / 2 - len * 0.16, beam / 2); sh.lineTo(-len / 2, beam / 2); sh.quadraticCurveTo(-len / 2 - 3, 0, -len / 2, -beam / 2);
+    const hg = new THREE.ExtrudeGeometry(sh, { depth: hullH + 3, bevelEnabled: false }); hg.rotateX(-Math.PI / 2); hg.translate(0, -3, 0);
+    const hull = new THREE.Mesh(hg, M({ color: L[0], roughness: 0.6 })); hull.castShadow = true; hull.receiveShadow = true; g.add(hull);
+    const bt = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, deckY - 0.9, 0), M({ color: '#e8e0d0' })); g.add(bt);
+    const deckG = new THREE.ShapeGeometry(sh); deckG.rotateX(-Math.PI / 2); const deck = new THREE.Mesh(deckG, M({ map: woodTex('#b89a6c', 'deck'), color: 0xffffff })); deck.material.map.repeat.set(len / 8, beam / 8); deck.position.y = deckY + 0.01; deck.receiveShadow = true; g.add(deck);
+    const wh = M({ color: 0xf0ece0 }); const teak = M({ map: woodTex('#8a6238', 'teak') });
+    const addB = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
+    // deckhouses
+    const houses = opts.houses || [[-len * 0.05, len * 0.36, beam * 0.55], [-len * 0.38, len * 0.12, beam * 0.45], [len * 0.3, len * 0.08, beam * 0.4]];
+    houses.forEach(([hx, hl, hw]) => { addB(hl, 2.6, hw, teak, hx, deckY + 1.3, 0); for (let i = 0; i < Math.floor(hl / 2.2); i++) { addB(0.9, 0.7, hw + 0.04, M({ color: 0x1a2028, roughness: 0.3, emissive: 0xffc070, emissiveIntensity: 0.0 }), hx - hl / 2 + 1.2 + i * 2.2, deckY + 1.6, 0).userData.glow = true; } addB(hl + 0.6, 0.15, hw + 0.6, wh, hx, deckY + 2.65, 0); });
+    // funnels
+    const nf = opts.funnels || 2; for (let i = 0; i < nf; i++) { const fx = -len * 0.05 + (i - (nf - 1) / 2) * len * 0.16; const f = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 9, 20), M({ color: L[1] })); f.position.set(fx, deckY + 2.8 + 4.5, 0); f.rotation.z = 0.06; f.castShadow = true; g.add(f); const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 2, 20), M({ color: L[2] })); ft.position.set(fx + 0.27, deckY + 2.8 + 8.2, 0); ft.rotation.z = 0.06; g.add(ft); }
+    // masts
+    const nm = opts.masts || 3; for (let i = 0; i < nm; i++) { const mx = len * 0.42 - i * len * 0.84 / Math.max(1, nm - 1); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 24, 8), M({ color: 0x6a5238 })); m.position.set(mx, deckY + 12, 0); m.rotation.z = 0.06; m.castShadow = true; g.add(m); addB(0.16, 0.16, beam * 0.7, M({ color: 0x5a4632 }), mx + 0.9, deckY + 17, 0); }
+    // rails
+    const rm = M({ color: 0x7a5a38 }); for (const sgn of [-1, 1]) addB(len * 0.78, 0.08, 0.08, rm, -len * 0.05, deckY + 1.05, sgn * (beam / 2 - 0.15));
+    for (let i = 0; i < 26; i++) for (const sgn of [-1, 1]) addB(0.06, 1.05, 0.06, rm, -len / 2 + 3 + i * len * 0.8 / 26, deckY + 0.52, sgn * (beam / 2 - 0.15));
+    // lifeboats
+    for (let i = 0; i < 4; i++) for (const sgn of [-1, 1]) { const lb = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, 4, 4, 8), wh); lb.rotation.z = Math.PI / 2; lb.scale.set(0.8, 0.8, 0.8); lb.position.set(-len * 0.2 + i * 6, deckY + 3.35, sgn * (beam * 0.2)); lb.castShadow = true; g.add(lb); }
+    // ventilators
+    for (let i = 0; i < 4; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 2.2, 10), M({ color: 0xe8e0d0 })); v.position.set(len * 0.15 + (i % 2) * 2, deckY + 1.1, (i < 2 ? -1 : 1) * beam * 0.3); g.add(v); }
+    g.position.set(x0, 0, z0); if (opts.rotY) g.rotation.y = opts.rotY; scene.add(g);
+    return { g, deckY, len, beam, houses };
+  }
+  function junk(x, z, s = 1, rot = 0) {
+    const g = new THREE.Group(); const hm = M({ color: 0x5a3e28 });
+    const h = new THREE.Mesh(new THREE.BoxGeometry(9 * s, 1.6 * s, 3 * s), hm); h.position.y = 0.4 * s; g.add(h);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(2 * s, 1.4 * s, 3 * s), hm); st.position.set(-3.6 * s, 1.6 * s, 0); g.add(st);
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(5 * s, 6 * s), M({ color: 0x9a5a3a, side: THREE.DoubleSide })); sail.position.set(0, 5 * s, 0); sail.rotation.y = Math.PI / 2 + 0.3; g.add(sail);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.12 * s, 8 * s, 6), hm); mast.position.set(0, 4.5 * s, 0); g.add(mast);
+    g.position.set(x, -0.6, z); g.rotation.y = rot; scene.add(g); movers.push({ o: g, bob: R() * 6 });
+  }
+  function rowboat(x, z, rot = 0) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 3, 3, 8), M({ color: 0x8a6a48 })); b.rotation.set(0, rot, Math.PI / 2); b.scale.set(1, 1, 0.45); b.position.set(x, -0.9, z); scene.add(b); movers.push({ o: b, bob: R() * 6 }); }
+
+  // ---------- people ----------
+  function person(x, z, st, opts = {}) {
+    const g = new THREE.Group(); const cl = opts.color || pick(st.cloth); const skinTones = ['#e8c4a0', '#c99a6e', '#a0704a', '#7a4e30', '#f0d0b0'];
+    const skin = opts.skin || (st === STY.english || st === STY.french || st === STY.american || st === STY.stone ? pick(['#e8c4a0', '#f0d0b0', '#e0b890']) : pick(skinTones));
+    const dress = opts.dress != null ? opts.dress : R() < 0.35;
+    const cm = M({ color: cl }), sm = M({ color: skin }), dm = M({ color: 0x1e1a16 });
+    let legL, legR;
+    if (dress) { const sk = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 10), cm); sk.position.y = 0.5; g.add(sk); }
+    else { legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.18), dm); legL.geometry.translate(0, -0.42, 0); legL.position.set(-0.11, 0.86, 0); g.add(legL); legR = legL.clone(); legR.position.x = 0.11; g.add(legR); }
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.62, 10), cm); torso.position.y = 1.2; g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), sm); head.position.y = 1.65; g.add(head);
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.58, 0.1), cm); armL.geometry.translate(0, -0.28, 0); armL.position.set(-0.27, 1.48, 0); g.add(armL); const armR = armL.clone(); armR.position.x = 0.27; g.add(armR);
+    const hat = opts.hat || st.hat;
+    if (hat === 'bowler') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, 6.3, 0, 1.6), dm); b.position.y = 1.72; g.add(b); const br = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 14), dm); br.position.y = 1.72; g.add(br); }
+    else if (hat === 'fez') { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.16, 10), M({ color: 0xa02018 })); f.position.y = 1.8; g.add(f); }
+    else if (hat === 'turban' || hat === 'keffiyeh') { const t = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 6, 0, 6.3, 0, 1.4), M({ color: hat === 'turban' ? 0xf2efe6 : 0xe8e0d0 })); t.position.y = 1.7; g.add(t); }
+    else if (hat === 'topi') { const t = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 6, 0, 6.3, 0, 1.3), M({ color: 0xece4cc })); t.position.y = 1.68; g.add(t); }
+    else if (hat === 'conical') { const t = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.18, 12), M({ color: 0xc8b078 })); t.position.y = 1.83; g.add(t); }
+    else if (hat === 'cap') { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 10), dm); t.position.y = 1.77; g.add(t); }
+    else if (hat === 'fur') { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.18, 10), M({ color: 0x3a2a1a })); t.position.y = 1.8; g.add(t); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    g.position.set(x, 0, z); scene.add(g);
+    return { g, legL, legR, armL, armR };
+  }
+  function walker(st, path) { const p = person(path[0][0], path[0][1], st); npcs.push(Object.assign(p, { path, seg: 0, t: R(), speed: 0.9 + R() * 0.6, phase: R() * 6 })); }
+  function venueMarker(x, y, z) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), M({ color: 0xc0281a, emissive: 0xc0281a, emissiveIntensity: 0.6 })); m.position.set(x, y, z); scene.add(m); tickers.push(t => { m.rotation.y = t * 2; m.position.y = y + Math.sin(t * 3) * 0.08; }); return m; }
+
+  // ---------- backdrops ----------
+  function backdrop(st) {
+    if (st.peak || st.hills || st.cliffs) {
+      const col = st.peak || st.hills || st.cliffs; const g = new THREE.PlaneGeometry(900, 260, 90, 20);
+      const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); const n = Math.sin(x * 0.02) * 30 + Math.sin(x * 0.051 + 1) * 18 + Math.sin(x * 0.11) * 6; pa.setZ(i, (y + 130) / 260 * (st.cliffs ? 70 : 50) + n * ((y + 130) / 260)); }
+      g.computeVertexNormals(); const m = new THREE.Mesh(g, M({ color: col, roughness: 1, flatShading: true })); m.rotation.x = -Math.PI / 2 + 1.2; m.position.set(0, -20, 190); scene.add(m);
+    }
+    if (st.fuji) { const f = new THREE.Mesh(new THREE.ConeGeometry(140, 110, 48, 1, true), M({ color: 0x6a7a92, roughness: 1 })); f.position.set(-260, 40, 700); scene.add(f); const cap = new THREE.Mesh(new THREE.ConeGeometry(48, 38, 48), M({ color: 0xf2f4f8 })); cap.position.set(-260, 76, 700); scene.add(cap); }
+  }
+
+  // ---------- PORT ----------
+  function buildPort(nid, spec) {
+    reset(); mode = 'port'; R = mulberry32(hashStr(nid));
+    const n = NODES[nid], st = STY[n.style] || STY.english; weatherRain = spec.rain || 0;
+    addSky(st); backdrop(st);
+    const station = spec.station; // rail-only places
+    // ground
+    const gt = st.ground === 'cobble' ? cobbleTex() : st.ground === 'snow' ? dirtTex('#e8ecf0') : dirtTex(st.groundCol || '#9a8a70');
+    gt.repeat.set(30, 30);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 70); ground.receiveShadow = true; scene.add(ground);
+    if (!station) {
+      addWater(-1.4, st === STY.english || st === STY.french || st === STY.stone ? '#3d5250' : st === STY.italian ? '#1e3448' : '#2f6a78');
+      const qm = mat('quay', () => M({ map: stoneTex('#8a8478') })); box(240, 1.6, 4, qm, 0, -0.8 + 0.01, -2, false);
+      for (let x = -50; x <= 50; x += 8) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.6, 10), M({ color: 0x1e1e1e })); b.position.set(x, 0.3, -0.5); scene.add(b); }
+    } else if (nid === 'jerusalem') {
+      // the Old City wall (no railway reached Jerusalem until 1892)
+      const wm2 = mat('citywall', () => M({ map: stoneTex('#d8c8a0') }));
+      box(220, 12, 3, wm2, 0, 6, -4, true, true);
+      for (let x = -108; x <= 108; x += 3) box(1.4, 1.4, 3, wm2, x, 12.7, -4, true);
+      for (let x = -80; x <= 80; x += 40) box(7, 16, 6, wm2, x, 8, -4.5, true, true);
+      colliders.push({ x0: -120, x1: 120, z0: -8, z1: -2.6 });
+    } else {
+      // platform and tracks
+      box(140, 0.6, 5, mat('plat', () => M({ map: stoneTex('#9a948a') })), 0, 0.3, 1, false);
+      const rail = mat('rail', () => M({ color: 0x5a5a5a, metalness: 0.6, roughness: 0.4 }));
+      for (const rz of [-3.2, -1.8]) box(200, 0.12, 0.1, rail, 0, 0.06, rz, false);
+      for (let x = -100; x < 100; x += 1.2) box(0.25, 0.08, 2.6, mat('tie', () => M({ color: 0x4a3a2a })), x, 0.02, -2.5, false);
+      // a train waiting
+      const tg = mat('carr', () => M({ color: 0x5a2a20 })); for (let i = 0; i < 5; i++) { box(13, 3.3, 2.9, tg, -30 + i * 14, 2.1, -2.5, true, false); box(13.4, 0.25, 3.1, mat('carrroof', () => M({ color: 0x3a3a3a })), -30 + i * 14, 3.85, -2.5, false); }
+      const lc = mat('loco', () => M({ color: 0x1a1a1a, metalness: 0.4, roughness: 0.5 })); const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 8, 16), lc); boiler.rotation.z = Math.PI / 2; boiler.position.set(43, 2.2, -2.5); boiler.castShadow = true; scene.add(boiler); box(3, 3.4, 2.8, lc, 48.5, 2.2, -2.5, true); const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 1.8, 10), lc); stack.position.set(40, 3.9, -2.5); scene.add(stack);
+      colliders.push({ x0: -120, x1: 120, z0: -6, z1: -1.2 });
+    }
+    // street layout
+    bounds = { x0: -54, x1: 54, z0: station ? -1 : -0.5, z1: 62 };
+    const rowZ = 18; // facade line of the main row
+    const venuesAll = spec.venues; let vi = 0;
+    let x = -54;
+    while (x < 54) {
+      const w = rr(7, 12); const cx = x + w / 2; if (cx > 54) break;
+      if (Math.abs(cx) < 6) { x = 6; continue; } // cross street
+      const v = vi < venuesAll.length && Math.abs(cx) < 48 ? venuesAll[vi++] : null;
+      const floors = Math.round(rr(st.floors[0], st.floors[1]));
+      building(st, cx, rowZ, w - 0.4, rr(9, 13), floors, { door: !!v, sign: v ? v.sign : '' });
+      if (v) { v.x = cx; v.z = rowZ - (st.arcade ? 3.2 : st.verandah ? 2.2 : 1.2); venueMarker(cx, 2.9, v.z); }
+      x += w;
+    }
+    // any venues not placed: cross street
+    let cz = 28;
+    while (vi < venuesAll.length) { const v = venuesAll[vi++]; const side = vi % 2 ? -1 : 1; building(st, side * 30, 40, 10, 10, Math.round(rr(st.floors[0], st.floors[1])), { door: true, sign: v.sign }); v.x = side * 30; v.z = 40 - (st.arcade ? 3.2 : st.verandah ? 2.2 : 1.2); venueMarker(v.x, 2.9, v.z); }
+    // cross street buildings
+    for (let z = 33; z < 60; z += 11) for (const side of [-1, 1]) { const floors = Math.round(rr(st.floors[0], st.floors[1])); building(st, side * (6 + 4.5), z, 10.4, 9, floors, { rot: side < 0 ? -Math.PI / 2 : Math.PI / 2 }); }
+    // back wall of town
+    for (let xx = -54; xx < 54; xx += 12) building(st, xx + 6, 74, 11.6, 10, Math.round(rr(st.floors[0], st.floors[1] + 1)), {});
+    // props
+    for (let xx = -48; xx <= 48; xx += 12) lamp(xx, rowZ - 6.5);
+    if (st.tree === 'palm') for (let i = 0; i < 9; i++) palm(rr(-50, 50), rr(7, 12));
+    if (st.tree === 'pine') for (let i = 0; i < 5; i++) pine(rr(-50, 50), rr(8, 12));
+    if (st.tree === 'olive') for (let i = 0; i < 6; i++) olive(rr(-50, 50), rr(8, 12));
+    if (!station) { for (let i = 0; i < 10; i++) R() < 0.5 ? crate(rr(-50, 50), rr(2.5, 6), rr(0.8, 1.2)) : barrel(rr(-50, 50), rr(2.5, 6)); }
+    // ships and boats
+    if (!station && spec.ship) {
+      const shp = ship(14, -16, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2 });
+      // gangway
+      const gw = box(2, 0.2, 9, mat('gang', () => M({ color: 0x6a5238 })), 4, 3.5, -5.5, true); gw.rotation.x = -0.42;
+    }
+    if (!station) { for (let i = 0; i < 6; i++) rowboat(rr(-80, 80), rr(-30, -8), R() * 3); if (st.junks) for (let i = 0; i < 7; i++) junk(rr(-140, 140), rr(-140, -45), rr(0.8, 1.3), R() * 3); if (n.style === 'colonial' || n.style === 'straits') for (let i = 0; i < 4; i++) junk(rr(-140, 140), rr(-160, -60), 0.7, R() * 3); }
+    // other ships at anchor
+    if (!station) for (let i = 0; i < 2; i++) ship(rr(-300, 300), rr(-260, -160), 80, 11, 'generic', { funnels: 1, masts: 2 });
+    // NPC walkers
+    for (let i = 0; i < 22; i++) { const z1 = rr(3, 14); const a = rr(-50, 50), b = rr(-50, 50); walker(st, [[a, z1], [b, z1 + rr(-2, 2)]]); }
+    for (let i = 0; i < 6; i++) { const xx = (R() < 0.5 ? -1 : 1) * rr(1.5, 4); walker(st, [[xx, 16], [xx, 58]]); }
+    // interactive people
+    (spec.people || []).forEach((pp, i) => { const px = -30 + i * 22 + rr(-3, 3), pz = 8 + rr(-1, 2); const p = person(px, pz, st, { hat: pp.hat }); p.g.rotation.y = R() * 6; venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, 2.3, pz); });
+    venuesAll.forEach(v => { if (v.x != null) venues.push({ key: v.key, label: v.label, x: v.x, z: v.z, r: 2.6 }); });
+    // quay/board venue
+    if (spec.boardLabel) { const bx = station ? 0 : 4, bz = station ? 1 : 0.4; venues.push({ key: 'board', label: spec.boardLabel, x: bx, z: bz, r: 3.0 }); venueMarker(bx, 2.6, bz + 0.6); }
+    // player start
+    P.x = -24; P.z = 8; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; // looking along the street, facades on the left
+    setTime(spec.hour, st); scene.userData.st = st;
+    if (st.snow || spec.snow) addPrecip(true);
+    if (weatherRain) addPrecip(false);
+    running = true;
+  }
+
+  function addPrecip(snow) {
+    const n = snow ? 3000 : 4000, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = rr(-60, 60); pos[i * 3 + 1] = rr(0, 40); pos[i * 3 + 2] = rr(-40, 60); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    rainPts = new THREE.Points(g, new THREE.PointsMaterial({ color: snow ? 0xffffff : 0xaab4c0, size: snow ? 0.18 : 0.08, transparent: true, opacity: snow ? 0.9 : 0.6 })); rainPts.userData.snow = snow; scene.add(rainPts);
+  }
+
+  // ---------- DECK ----------
+  function buildDeck(spec) {
+    reset(); mode = 'deck'; R = mulberry32(hashStr(spec.carrier || 'deck'));
+    const st = { sky: spec.sky || ['#7a9ec4', '#dfe4e2'], fog: spec.fog || '#c4ccd0', fogDensity: 0.0018 };
+    weatherRain = spec.storm ? 0.8 : 0;
+    addSky(st); seaState = spec.sea; seaSpeed = 6;
+    addWater(-3, spec.warm ? '#1f6a86' : '#2e4f62', 4000);
+    const shp = ship(0, 0, 120, 15, lineFor(spec.carrier), { funnels: spec.funnels || 2, hullH: 7 });
+    shp.g.position.y = -3 + 0; // waterline
+    const dy = shp.deckY - 3;
+    // colliders: deckhouses
+    shp.houses.forEach(([hx, hl, hw]) => colliders.push({ x0: hx - hl / 2, x1: hx + hl / 2, z0: -hw / 2, z1: hw / 2 }));
+    bounds = { x0: -52, x1: 50, z0: -7.0, z1: 7.0, y: dy };
+    // deck chairs and passengers
+    for (let i = 0; i < 10; i++) { const cx = rr(-45, 40), cz = (R() < 0.5 ? -1 : 1) * rr(5, 6.2); const c = box(0.7, 0.5, 1.6, mat('chair', () => M({ map: woodTex('#a07a4a', 'chair') })), cx, dy + 0.3, cz, true, true); }
+    const pst = { cloth: ['#2b2b30', '#3a3226', '#f2efe6', '#5a3040', '#304060'], hat: 'bowler' };
+    for (let i = 0; i < 9; i++) { const z = (R() < 0.5 ? -1 : 1) * rr(4.6, 6.4); const a = rr(-45, -10), b = rr(5, 40); const p = person(a, z, pst); p.g.position.y = dy; npcs.push(Object.assign(p, { path: [[a, z], [b, z]], seg: 0, t: R(), speed: 0.6 + R() * 0.4, phase: R() * 6, y: dy })); }
+    (spec.people || []).forEach((pp, i) => { const px = -20 + i * 18, pz = i % 2 ? 5.6 : -5.6; const p = person(px, pz, pst, { hat: pp.hat }); p.g.position.y = dy; venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, dy + 2.3, pz); });
+    if (spec.landFar) { const lg = new THREE.PlaneGeometry(1400, 200, 100, 10); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 100) / 200) * (20 + Math.sin(x * 0.01) * 15 + Math.sin(x * 0.037) * 8)); } lg.computeVertexNormals(); const lm = new THREE.Mesh(lg, M({ color: spec.landFar, flatShading: true, roughness: 1 })); lm.rotation.x = -Math.PI / 2 + 1.25; lm.position.set(0, -10, spec.landSide === 'port' ? -700 : 700); if (spec.landSide !== 'port') lm.rotation.y = Math.PI; scene.add(lm); }
+    if (spec.canal) { const bm = M({ color: 0xd8c08a, roughness: 1 }); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(3000, 4, 60), bm); b.position.set(0, -1.5, s * 50); scene.add(b); } seaSpeed = 1.2; }
+    P.x = -30; P.z = 5.4; P.y = dy + 1.65; yaw = -Math.PI / 2 + 0.3; pitch = 0;
+    setTime(spec.hour, st); scene.userData.st = st;
+    if (spec.storm) addPrecip(false);
+    running = true;
+  }
+
+  // ---------- TRAIN ----------
+  let trainScroll = null;
+  function buildTrain(spec) {
+    reset(); mode = 'train'; R = mulberry32(hashStr(spec.carrier || 'train'));
+    const st = { sky: spec.sky || ['#8aa6c0', '#e0e0d6'], fog: spec.fog || (spec.snow ? '#d4dae0' : '#c8c4b4'), fogDensity: 0.006 };
+    weatherRain = 0; addSky(st);
+    // ground scrolling
+    const gt = spec.snow ? dirtTex('#e4e8ec') : spec.desert ? dirtTex('#c8a878') : dirtTex('#7a7a52'); gt.repeat.set(60, 60);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.2; ground.receiveShadow = true; scene.add(ground);
+    trainScroll = { tex: gt, speed: spec.speed || 18, items: [] };
+    // poles, trees
+    const pm = M({ color: 0x5a4632 });
+    for (let i = 0; i < 24; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 7, 0.2), pm); p.position.set(-200 + i * 18, 2.3, 7); scene.add(p); trainScroll.items.push({ o: p, span: 432 }); }
+    for (let i = 0; i < 70; i++) { const zz = rr(12, 220); const tr = spec.desert ? null : new THREE.Group(); if (!tr) continue; const c = new THREE.Mesh(new THREE.ConeGeometry(rr(1.5, 3), rr(4, 8), 7), M({ color: spec.snow ? 0x3a5040 : 0x3f5a2e })); c.position.y = 2.5; tr.add(c); tr.position.set(rr(-300, 300), -1.2, zz); scene.add(tr); trainScroll.items.push({ o: tr, span: 600, par: 12 / zz }); }
+    // mountains far
+    const lg = new THREE.PlaneGeometry(2400, 300, 120, 12); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 150) / 300) * (spec.mountains ? 120 : 30) * (0.6 + 0.4 * Math.sin(x * 0.006) + 0.2 * Math.sin(x * 0.021))); } lg.computeVertexNormals();
+    const mtn = new THREE.Mesh(lg, M({ color: spec.snow ? 0xc8d0dc : spec.desert ? 0xb08a62 : 0x6a7a62, flatShading: true, roughness: 1 })); mtn.rotation.x = -Math.PI / 2 + 1.3; mtn.rotation.y = Math.PI; mtn.position.set(0, -20, 650); scene.add(mtn);
+    // compartment
+    const wood = M({ map: woodTex('#6a3e22', 'compwood') }), plush = M({ color: spec.plush || 0x6a1e22, roughness: 1 });
+    const L = 4.4, Wd = 2.6, Hc = 2.5;
+    box(L, 0.1, Wd, wood, 0, 0, 0, false); box(L, 0.1, Wd, M({ color: 0xe8dcc0 }), 0, Hc, 0, false);
+    box(L, Hc, 0.1, wood, 0, Hc / 2, -Wd / 2, false); // corridor side wall
+    // window wall with openings (z = +Wd/2)
+    box(L, 0.9, 0.1, wood, 0, 0.45, Wd / 2, false); box(L, 0.5, 0.1, wood, 0, Hc - 0.25, Wd / 2, false);
+    for (const x of [-L / 2 + 0.2, -0.0, L / 2 - 0.2]) box(0.4, Hc, 0.1, wood, x, Hc / 2, Wd / 2, false);
+    box(0.1, Hc, Wd, wood, -L / 2, Hc / 2, 0, false); box(0.1, Hc, Wd, wood, L / 2, Hc / 2, 0, false);
+    for (const x of [-L / 2 + 0.45, L / 2 - 0.45]) { box(0.7, 0.45, Wd - 0.3, plush, x, 0.45, 0, true); box(0.15, 0.8, Wd - 0.3, plush, x + (x < 0 ? -0.3 : 0.3), 1.05, 0, true); }
+    box(0.6, 0.05, 0.5, wood, 0, 0.8, Wd / 2 - 0.35, false);
+    const lampC = new THREE.PointLight(0xffd090, 0.0, 6, 1.5); lampC.position.set(0, Hc - 0.2, 0); lampC.userData.base = 3; scene.add(lampC); lampLights.push(lampC);
+    bounds = { x0: -1.6, x1: 1.6, z0: -0.9, z1: 0.9, y: 0 };
+    P.x = 0; P.z = -0.4; P.y = 1.5; yaw = Math.PI - 0.45; pitch = -0.05;
+    if (spec.snow) addPrecip(true);
+    // the "special" sleeping car look
+    setTime(spec.hour, st); scene.userData.st = st;
+    running = true;
+  }
+
+  // ---------- loop ----------
+  function loop() {
+    if (!running || !scene) return;
+    const dt = Math.min(0.05, clock3.getDelta()); const t = clock3.elapsedTime;
+    // movement
+    const speed = (keys.ShiftLeft || keys.ShiftRight ? 7 : 3.6) * (mode === 'train' ? 0.4 : 1);
+    let fx = 0, fz = 0; if (keys.KeyW || keys.ArrowUp) fz += 1; if (keys.KeyS || keys.ArrowDown) fz -= 1; if (keys.KeyA) fx -= 1; if (keys.KeyD) fx += 1;
+    if (keys.ArrowLeft) yaw += 1.8 * dt; if (keys.ArrowRight) yaw -= 1.8 * dt;
+    if (fx || fz) {
+      const l = Math.hypot(fx, fz); fx /= l; fz /= l;
+      const sx = Math.sin(yaw), cz = Math.cos(yaw);
+      const dx = (-sx * fz + cz * fx) * speed * dt, dz = (-cz * fz - sx * fx) * speed * dt;
+      tryMove(dx, 0); tryMove(0, dz); bobT += dt * speed * 1.6;
+    }
+    const roll = mode === 'deck' ? Math.sin(t * 0.7) * 0.02 * (1 + seaState * 3) : 0;
+    const pitchSea = mode === 'deck' ? Math.sin(t * 0.53) * 0.012 * (1 + seaState * 3) : 0;
+    const shake = mode === 'train' ? (Math.sin(t * 23) * 0.004 + Math.sin(t * 7.1) * 0.006) : 0;
+    camera.position.set(P.x, P.y + Math.sin(bobT) * 0.025 + shake + (mode === 'deck' ? Math.sin(t * 0.6) * 0.15 * seaState : 0), P.z);
+    camera.rotation.set(pitch + pitchSea, yaw, roll, 'YXZ');
+    // water
+    if (water) { water.material.uniforms.t.value = t; water.material.uniforms.amp.value = 0.15 + seaState * 1.6; water.material.uniforms.off.value += seaSpeed * dt; water.material.uniforms.sunDir.value.copy(sky.material.uniforms.sunDir.value); water.material.uniforms.night.value = sky.material.uniforms.night.value; water.position.x = camera.position.x; water.position.z = camera.position.z; }
+    if (sky) sky.position.copy(camera.position);
+    if (starPts) starPts.position.copy(camera.position);
+    // precip
+    if (rainPts) { const pa = rainPts.geometry.attributes.position; const sn = rainPts.userData.snow; for (let i = 0; i < pa.count; i++) { let y = pa.getY(i) - (sn ? 1.5 : 22) * dt; let xx = pa.getX(i) + (sn ? Math.sin(t + i) * 0.3 * dt : 0) - (mode === 'train' ? 8 * dt : 0); if (y < 0) { y = 40; } if (xx < -60) xx += 120; pa.setXYZ(i, xx, y, pa.getZ(i)); } pa.needsUpdate = true; rainPts.position.set(camera.position.x, 0, camera.position.z - 10); }
+    // npcs
+    npcs.forEach(n => {
+      const a = n.path[n.seg], b = n.path[(n.seg + 1) % n.path.length]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      n.t += n.speed * dt / len; if (n.t >= 1) { n.t = 0; n.seg = (n.seg + 1) % n.path.length; }
+      const x = a[0] + (b[0] - a[0]) * n.t, z = a[1] + (b[1] - a[1]) * n.t; n.g.position.x = x; n.g.position.z = z; n.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      const sw = Math.sin(t * 6 * n.speed + n.phase) * 0.5; if (n.legL) { n.legL.rotation.x = sw; n.legR.rotation.x = -sw; } n.armL.rotation.x = -sw * 0.7; n.armR.rotation.x = sw * 0.7;
+    });
+    movers.forEach(m => { m.o.position.y = -0.8 + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
+    tickers.forEach(f => f(t));
+    if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 20; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
+    // nearest venue
+    let best = null, bd = 1e9; const fwdx = -Math.sin(yaw), fwdz = -Math.cos(yaw);
+    venues.forEach(v => { const dx = v.x - P.x, dz = v.z - P.z, d = Math.hypot(dx, dz); if (d < v.r + 1.2) { const facing = (dx * fwdx + dz * fwdz) / (d || 1); const score = d - facing * 0.8; if (score < bd) { bd = score; best = v; } } });
+    if (best !== nearVenue) { nearVenue = best; nearCb(best); }
+    frameCb(dt);
+    renderer.render(scene, camera);
+  }
+  function tryMove(dx, dz) {
+    const nx = P.x + dx, nz = P.z + dz, r = 0.35;
+    if (bounds && (nx < bounds.x0 || nx > bounds.x1 || nz < bounds.z0 || nz > bounds.z1)) return;
+    for (const c of colliders) if (nx > c.x0 - r && nx < c.x1 + r && nz > c.z0 - r && nz < c.z1 + r) return;
+    P.x = nx; P.z = nz;
+  }
+  return {
+    init, buildPort, buildDeck, buildTrain, releaseLock,
+    stop() { running = false; releaseLock(); },
+    isRunning: () => running,
+    setTime(h) { if (scene && sun) setTime(h, scene.userData.st); },
+    setSea(s) { seaState = s; },
+    onNear(f) { nearCb = f; }, onInteract(f) { interactCb = f; }, onFrame(f) { frameCb = f; },
+    interactNear() { if (nearVenue) interactCb(nearVenue); },
+    get mode() { return mode; },
+  };
+})();
+
+// ===== GAME FLOW AND INTERFACE =====
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
+
+// ---------- views ----------
+function setView(v) {
+  view = v; document.body.dataset.view = v;
+  $('#mapview').hidden = !(v === 'map' || v === 'chart');
+  $('#view3d').hidden = !(v === 'port3d' || v === 'travel');
+  $('#travelbar').hidden = !(v === 'travel' || v === 'chart');
+  $('#portbar').hidden = v !== 'port3d';
+  $('#hud').hidden = v === 'title' || v === 'pack' || v === 'end';
+  if (v === 'map' || v === 'chart') { requestAnimationFrame(() => drawMap($('#mapcv'))); }
+  if (v !== 'port3d' && v !== 'travel') W3.releaseLock();
+  $('#prompt').hidden = true;
+  updateHUD();
+}
+
+// ---------- HUD ----------
+function curTZ() {
+  if (!S.trip) return node().tz;
+  const a = NODES[S.trip.from].tz, b = NODES[S.trip.to].tz; let d = b - a; if (d > 12) d -= 24; if (d < -12) d += 24;
+  const f = Math.max(0, Math.min(1, (S.clock - S.trip.dep) / (S.trip.arrive - S.trip.dep))); let z = a + d * f; if (z > 12) z -= 24; if (z < -12) z += 24; return z;
+}
+function updateHUD() {
+  if (!S) return;
+  const tz = curTZ();
+  $('#h-place').textContent = S.trip ? (S.trip.mode === 'ship' ? 'At sea' : 'By rail') + ', for ' + NODES[S.trip.to].name : node().name;
+  $('#h-time').textContent = fmtDateTime(S.clock, tz) + (S.trip ? ' (local)' : '');
+  $('#h-elapsed').textContent = 'Day ' + (Math.floor(elapsed() / (24 * H)) + 1) + ' · ' + fmtDur(elapsed());
+  $('#m-purse').textContent = fmtGBP(S.cashGBP) + ' + $' + S.cashUSD.toFixed(0);
+  $('#m-credit').textContent = fmtGBP(S.credit);
+  $('#m-read').style.width = S.read + '%'; $('#m-read-v').textContent = Math.round(S.read);
+  $('#m-pledge').style.width = S.pledge + '%'; $('#m-pledge-v').textContent = Math.round(S.pledge);
+  $('#m-health').style.width = S.health + '%'; $('#m-health-v').textContent = Math.round(S.health);
+  const unf = S.stories.filter(s => !s.filed).length; $('#b-file').textContent = 'Telegraph' + (unf ? ` (${unf})` : '');
+  const tk = $('#h-ticket');
+  if (S.ticket && S.ticket.leg && !S.trip) { const L = legById(S.ticket.leg); const left = S.ticket.utc - S.clock; tk.hidden = false; tk.innerHTML = `<b>${esc(L.carrier)}</b> to ${esc(NODES[L.to].name)} · ${left > 0 ? 'sails in ' + fmtDur(left) : 'sailing now'}`; tk.classList.toggle('urgent', left < 1.5 * H); }
+  else tk.hidden = true;
+  if (S.trip) updateTravelBar();
+}
+function updateTravelBar() {
+  const t = S.trip, L = legById(t.leg); const f = Math.max(0, Math.min(1, (S.clock - t.dep) / (t.arrive - t.dep)));
+  $('#tb-leg').innerHTML = `<b>${esc(L.carrier)}</b><span>${esc(NODES[t.from].name)} → ${esc(NODES[t.to].name)}</span>`;
+  $('#tb-fill').style.width = (f * 100).toFixed(1) + '%';
+  $('#tb-eta').textContent = 'Arrives ' + fmtDateTime(t.arrive, NODES[t.to].tz) + ' · ' + fmtDur(t.arrive - S.clock) + ' to go';
+  $('#tb-ff').textContent = ff ? 'Stop' : (L.mode === 'ship' ? 'Steam ahead' : 'Run ahead');
+}
+
+// ---------- modal ----------
+function modal(html, opts = {}) {
+  const m = $('#modal'); m.innerHTML = ''; const card = el('div', 'card ' + (opts.cls || ''), html); m.appendChild(card); m.hidden = false; paused = true; W3.releaseLock();
+  const close = () => { m.hidden = true; m.innerHTML = ''; paused = false; if (opts.onClose) opts.onClose(); };
+  card.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  const first = card.querySelector('button'); if (first) setTimeout(() => first.focus(), 30);
+  return { card, close };
+}
+function choiceModal(title, text, choices, opts = {}) {
+  const html = `<div class="kicker">${esc(opts.kicker || 'Dispatch')}</div><h2>${esc(title)}</h2><p>${esc(text)}</p>${opts.src ? `<p class="src">Source: ${esc(opts.src)}</p>` : ''}<div class="choices"></div><div class="result" hidden></div>`;
+  const md = modal(html, { cls: opts.cls }); const box = md.card.querySelector('.choices');
+  choices.forEach(c => { if (c.req && !c.req(S)) return; const b = el('button', 'choice', esc(c.label)); b.addEventListener('click', () => {
+    let text = '', fx = c.fx;
+    if (c.roll) { let p = c.roll.p; if (hasItem('rabbitfoot')) p += 0.1; const ok = rand() < p; text = ok ? c.roll.ok.text : c.roll.bad.text; fx = ok ? c.roll.ok.fx : c.roll.bad.fx; }
+    if (c.run) { const r = c.run(); if (r) { text = r.text || text; fx = r.fx || fx; } }
+    const res = applyFx(fx);
+    box.hidden = true; const rd = md.card.querySelector('.result'); rd.hidden = false;
+    rd.innerHTML = (text ? `<p>${esc(text)}</p>` : '') + (res.length ? `<ul class="fx">${res.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '') + `<button class="primary" data-close>Continue</button>`;
+    rd.querySelector('[data-close]').addEventListener('click', () => { md.close(); if (opts.after) opts.after(c); });
+    rd.querySelector('button').focus(); updateHUD(); save();
+  }); box.appendChild(b); });
+  return md;
+}
+function toast(t) { const d = el('div', 'toast', esc(t)); $('#toasts').appendChild(d); setTimeout(() => d.classList.add('out'), 3200); setTimeout(() => d.remove(), 4000); }
+
+// ---------- front pages ----------
+function frontPage(headline, deck, body, opts = {}) {
+  const tz = opts.tz != null ? opts.tz : -5;
+  const html = `<div class="paper"><div class="mast"><span>${S.mode === 'bisland' ? 'COSMOPOLITAN' : 'THE WORLD.'}</span><small>NEW YORK, ${esc(fmtDate(S.clock, tz).toUpperCase())}, 18${String(localParts(S.clock, tz).y).slice(2)} · PRICE TWO CENTS</small></div>
+    <h1>${esc(headline)}</h1><h3>${esc(deck)}</h3><div class="cols">${body.map(p => `<p>${esc(p)}</p>`).join('')}</div>${opts.extra || ''}<div class="pfoot"><button class="primary" data-close>${esc(opts.btn || 'Continue')}</button></div></div>`;
+  S.frontPages.push({ t: S.clock, h: headline });
+  return modal(html, { cls: 'fp', onClose: opts.onClose });
+}
+
+// ---------- title & packing ----------
+function showTitle() {
+  setView('title'); const sv = loadSave();
+  const t = $('#title'); t.hidden = false;
+  t.innerHTML = `<div class="tmast"><div class="rule"></div><div class="tw">THE WORLD.</div><div class="rule"></div><div class="tsub">EXTRA · NEW YORK, THURSDAY, NOVEMBER 14, 1889</div></div>
+  <h1 class="ttl">Seventy-Two Days</h1><p class="tdeck">Nellie Bly races the clock, and a rival she has not heard of, around the globe. Timetables, fares and delays come from the records of 1889 wherever a record survives.</p>
+  <div class="modes">${Object.entries(MODES).map(([k, m]) => `<button class="mode" data-mode="${k}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('')}</div>
+  <div class="pledgebox" hidden><label>Your pledge: <b id="pv">75</b> days</label><input id="pledge" type="range" min="60" max="90" value="75"><button class="primary" id="pgo">Pack your bag</button></div>
+  ${sv ? `<div class="cont"><button class="primary" id="cont">Continue: ${esc(MODES[sv.mode].name)}, day ${Math.floor((sv.clock - sv.start) / (24 * H)) + 1}, ${esc(NODES[sv.node].name)}</button><button id="wipe">Discard save</button></div>` : ''}
+  <p class="credit">A game by Tov Binyamin Brog · WASD or arrows to walk, mouse to look, E to act, M for the chart</p>`;
+  t.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.mode; if (MODES[k].setPledge) { t.querySelector('.pledgebox').hidden = false; t.querySelector('#pgo').onclick = () => packScreen(k, +$('#pledge').value); $('#pledge').oninput = e => $('#pv').textContent = e.target.value; }
+    else packScreen(k, MODES[k].pledgeDays);
+  }));
+  if (sv) { $('#cont').onclick = () => { S = sv; rng = mulberry32(S.seed ^ 77); t.hidden = true; resume(); }; $('#wipe').onclick = () => { clearSave(); showTitle(); }; }
+}
+function packScreen(mode, pledgeDays) {
+  setView('pack'); const t = $('#title'); let bag = BLY_BAG.slice();
+  const render = () => {
+    const used = bag.reduce((a, k) => a + ITEMS[k].size, 0);
+    t.innerHTML = `<h2 class="ph">Pack one hand-bag</h2><p class="tdeck">Bly carried a single bag, the dress she wore and an ulster. Her money hung in a chamois bag around her neck. The bag holds 12 spaces.</p>
+    <div class="cells">${Array.from({ length: 12 }, (_, i) => `<i class="${i < used ? 'on' : ''}"></i>`).join('')}<span>${used} of 12</span></div>
+    <div class="items">${Object.entries(ITEMS).filter(([k]) => !['monkey'].includes(k)).map(([k, it]) => `<label class="item ${bag.includes(k) ? 'in' : ''}"><input type="checkbox" data-k="${k}" ${bag.includes(k) ? 'checked' : ''}><b>${esc(it.name)}</b><em>${it.size} space${it.size > 1 ? 's' : ''}${it.bly ? ' · in Bly\'s bag' : ''}</em><span>${esc(it.desc)}</span></label>`).join('')}</div>
+    <div class="packgo"><button id="blybag">Bly's own bag</button><button class="primary" id="go" ${used > 12 ? 'disabled' : ''}>${used > 12 ? 'Too full' : 'Sail from Hoboken'}</button></div>`;
+    t.querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { const k = c.dataset.k; if (c.checked) bag.push(k); else bag = bag.filter(x => x !== k); render(); }));
+    $('#blybag').onclick = () => { bag = BLY_BAG.slice(); render(); };
+    $('#go').onclick = () => { S = newState(mode, pledgeDays); rng = mulberry32(S.seed ^ 77); S.bag = bag; t.hidden = true; openingPage(); };
+  };
+  render();
+}
+function openingPage() {
+  const west = S.mode === 'bisland';
+  setView('map');
+  frontPage(west ? 'COSMOPOLITAN SENDS MISS BISLAND WEST' : 'AROUND THE WORLD IN SEVENTY-FIVE DAYS',
+    west ? 'She leaves this evening by the fast mail for San Francisco, to beat the World\'s girl going the other way.' : 'Nellie Bly sails this morning on the Augusta Victoria to beat the record of Phileas Fogg.',
+    west ? ['Miss Elizabeth Bisland of the Cosmopolitan was given only hours to prepare. She carries one trunk and a great deal of nerve.', 'Miss Bly of the World sailed eastward at 9:40 this morning. Readers may follow both women in these columns.', `Your pledge: ${S.pledgeDays} days. Beat Miss Bly to New York.`]
+      : ['Miss Bly carries a single hand-bag and £200 in English gold and notes. The World\'s letter of credit will pay her fares.', `Readers are invited to guess her time to the second. The median guess so far is ${fmtElapsed(READERS_GUESS_MS)}.`, S.mode === 'tour' ? 'In this Grand Tour there is no deadline. Gather the best stories you can.' : `Her pledge: ${S.pledgeDays} days.`],
+    { btn: 'To the sailing board', onClose: () => { const first = allDepartures().find(d => legById(d.leg).hist); if (first) { const L = legById(first.leg); const c0 = S.credit; pay(L.fare, true); S.ticket = { leg: L.id, utc: first.utc, ship: L.ship || null, paid: true, paidCredit: c0 - S.credit, paidCash: 0 }; toast('Your passage is booked on the ' + L.carrier.split(',')[0] + '.'); } arriveScreen(true); } });
+}
+
+// ---------- the sailing board ----------
+function arriveScreen(first) { setView('map'); renderBoard(); save(); }
+function renderBoard() {
+  const b = $('#board'); const n = node(); const pf = PORT_FEATURES[S.node] || { venues: [] };
+  if (S.node === 'hongkong' && !S.revealed && S.dir === 'east') { setTimeout(revealRival, 200); }
+  const deps = allDepartures();
+  let html = `<div class="bhead"><h2>${esc(n.name)}</h2><div class="bsub">${esc(n.sub || '')} · ${esc(localNow())}</div></div>`;
+  if (S.ticket && S.ticket.leg) {
+    const L = legById(S.ticket.leg); const left = S.ticket.utc - S.clock;
+    html += `<div class="tkt"><div>Your passage</div><b>${esc(L.carrier)}</b> to ${esc(NODES[L.to].name)}<br>Departs ${esc(fmtDateTime(S.ticket.utc, n.tz))} · ${left > 0 ? 'in ' + fmtDur(left) : '<b>now</b>'}<div class="row"><button class="primary" id="aboard">${left > 15 * 60000 ? 'Wait and go aboard' : 'Go aboard'}</button><button id="cancel">Cancel booking</button></div></div>`;
+  }
+  html += `<h3>Departures</h3><div class="deps">`;
+  if (!deps.length) html += `<p class="none">No departures in the next two weeks. Wait at the hotel, or reconsider your route.</p>`;
+  deps.forEach((d, i) => {
+    const L = legById(d.leg); const fare = legFare(L); const tz = NODES[L.to].tz;
+    const etaLo = d.utc + L.dur[0] * H, etaHi = d.utc + L.dur[2] * H;
+    const hint = MODES[S.mode].hints && L.hist ? '<span class="hist">Bly\'s route</span>' : '';
+    const booked = S.ticket && S.ticket.leg === d.leg && Math.abs(S.ticket.utc - d.utc) < 60000;
+    html += `<div class="dep ${booked ? 'booked' : ''}" data-i="${i}"><div class="when"><b>${esc(fmtTime(d.utc, n.tz))}</b><span>${esc(fmtDate(d.utc, n.tz))}</span><em>${esc(d.tag)}</em></div>
+      <div class="what"><b>${esc(NODES[L.to].name)}</b> ${hint}<span>${esc(L.carrier)}</span><span class="eta">${L.mode === 'ship' ? 'Steams' : 'Runs'} ${fmtDur(L.dur[0] * H)} to ${fmtDur(L.dur[2] * H)} · arrives ${esc(fmtDate(etaLo, tz))}${fmtDate(etaLo, tz) !== fmtDate(etaHi, tz) ? ' to ' + esc(fmtDate(etaHi, tz)) : ''}</span>
+      ${L.risks.length ? `<span class="risks">${L.risks.map(r => `<i>${esc(r)}</i>`).join('')}</span>` : ''}<span class="src" title="${esc(L.src)}">Source: ${esc(L.src)}</span></div>
+      <div class="price">${L.charter ? `<b>Charter</b><span>Pledge −${L.charter}${fare ? ', ' + fmtGBP(fare) : ''}</span>` : fare ? `<b>${fmtGBP(fare)}</b><span>${n.cur !== 'gbp' ? esc(fmtLocal(fare, n.cur)) : 'first class'}</span>` : `<b>Through</b><span>ticket held</span>`}
+      ${booked ? '<em>Booked</em>' : `<button class="book" data-i="${i}">Book</button>`}</div></div>`;
+  });
+  html += `</div><h3>In port</h3><div class="acts">
+    <button id="walk" class="primary">Walk the ${n.style === 'american' || ['amiens', 'paris', 'chicago', 'montreal', 'jerusalem'].includes(S.node) ? 'streets' : 'port'} (3D)</button>
+    <button id="tele">Telegraph office</button><button id="rest">Rest at the hotel (6h)</button><button id="wait1">Wait an hour</button>
+    ${pf.excursion ? `<button id="exc">${esc(pf.excursion.name)} (${pf.excursion.hours}h)</button>` : ''}
+    ${S.node === 'amiens' && !S.flags.verne ? '<button id="verne" class="primary">Call on M. Verne</button>' : ''}
+    ${MARKET[S.node] ? '<button id="mkt">Market</button>' : ''}
+    ${S.cashUSD > 1 && n.region !== 'india' ? '<button id="chg">Money changer</button>' : ''}
+    <button id="funds">Cable the World for funds</button></div>
+    <div class="rivalnote">${S.revealed ? rivalLine() : ''}</div>`;
+  b.innerHTML = html;
+  b.querySelectorAll('.book').forEach(bt => bt.addEventListener('click', () => book(deps[+bt.dataset.i])));
+  const on = (id, f) => { const e = b.querySelector('#' + id); if (e) e.onclick = f; };
+  on('aboard', goAboard); on('cancel', () => { if (S.ticket && S.ticket.paid) { S.credit += S.ticket.paidCredit || 0; S.cashGBP += S.ticket.paidCash || 0; } S.ticket = S.ticket && S.ticket.ship ? { ship: S.ticket.ship } : null; renderBoard(); updateHUD(); });
+  on('walk', enterPort3D); on('tele', telegraphOffice); on('rest', () => rest(6)); on('wait1', () => passTime(1)); on('exc', excursion); on('verne', verneVisit); on('mkt', market); on('chg', moneyChanger); on('funds', cableFunds);
+  updateHUD(); drawMap($('#mapcv'));
+}
+function rivalLine() {
+  const r = rivalAt(S.clock); const nm = rivalName();
+  if (r.done) return `<b>${esc(nm)}</b> has reached New York.`;
+  if (r.at) return `<b>${esc(nm)}</b> is reported at ${esc(NODES[r.at].name)}.`;
+  return `<b>${esc(nm)}</b> is between ${esc(NODES[r.from].name)} and ${esc(NODES[r.to].name)}.`;
+}
+function book(d) {
+  const L = legById(d.leg); const fare = legFare(L);
+  if (L.advance && d.utc - S.clock < L.advance * H && S.mode !== 'mail' && !S.flags['adv' + d.utc]) {
+    const p = 0.45 + (hasItem('letters') ? 0.3 : 0) + (S.read - 50) / 120;
+    choiceModal('Tickets 24 hours ahead', 'The mail train sells its few berths a day in advance, and this one leaves sooner than that. The agent can wire for a cancellation.', [
+      { label: 'Ask him to wire (2s)', run: () => { pay(0.1, false); const ok = rand() < p; S.flags['adv' + d.utc] = ok; return { text: ok ? 'A berth comes free. You may book it.' : 'No berths. The next mail runs in a week.' }; } },
+      { label: 'Leave it', fx: {} }], { kicker: 'Booking office', src: 'Bly, ch. V', after: () => renderBoard() });
+    return;
+  }
+  if (!canPay(fare, true)) { modal(`<h2>Not enough money</h2><p>The fare is ${fmtGBP(fare)}. You hold ${fmtGBP(S.cashGBP)}, $${S.cashUSD.toFixed(2)} and ${fmtGBP(S.credit)} of credit. Cable the World for funds.</p><button class="primary" data-close>Close</button>`); return; }
+  if (S.ticket && S.ticket.leg && S.ticket.paid) { S.credit += S.ticket.paidCredit || 0; S.cashGBP += S.ticket.paidCash || 0; }
+  const c0 = S.credit, g0 = S.cashGBP; const r = pay(fare, true);
+  S.ticket = { leg: L.id, utc: d.utc, ship: L.ship || null, paid: fare > 0, paidCredit: c0 - S.credit, paidCash: g0 - S.cashGBP };
+  if (L.charter) { applyFx({ pledge: -L.charter }); toast('A chartered special. Rival papers will notice.'); }
+  logEv(`Booked ${L.carrier} to ${NODES[L.to].name}`);
+  if (r.notes.length) toast('Paid ' + r.notes.join(', '));
+  renderBoard(); save();
+}
+function passTime(h) { S.clock += h * H; checkTicketMissed(); renderBoard(); }
+function rest(h) { S.clock += h * H; S.health = Math.min(100, S.health + (hasItem('gown') ? 32 : 24)); pay(0.25, false); checkTicketMissed(); toast(`Rested ${h} hours.`); renderBoard(); }
+function checkTicketMissed() {
+  if (S.ticket && S.ticket.leg && S.clock > S.ticket.utc + 5 * 60000) {
+    const L = legById(S.ticket.leg);
+    modal(`<div class="kicker">The quay</div><h2>Your ${L.mode === 'ship' ? 'ship has sailed' : 'train has gone'}</h2><p>The ${esc(L.carrier)} left without you. The fare is forfeit.</p><button class="primary" data-close>Back to the board</button>`, { onClose: () => renderBoard() });
+    logEv(`Missed the ${L.carrier}`); S.ticket = null; S.read = Math.max(0, S.read - 3);
+  }
+}
+function goAboard() {
+  if (!S.ticket || !S.ticket.leg) return;
+  if (S.clock > S.ticket.utc + 5 * 60000) { checkTicketMissed(); return; }
+  if (S.ticket.utc > S.clock) S.clock = S.ticket.utc;
+  startTrip(legById(S.ticket.leg), S.ticket.utc);
+}
+
+// ---------- venues ----------
+function telegraphOffice() {
+  const n = node(); const rate = n.cable; const unf = S.stories.filter(s => !s.filed);
+  const words = [[20, 'Brief', 1.4], [60, 'Full', 2.6], [120, 'Column', 3.4]];
+  let html = `<div class="kicker">Telegraph office, ${esc(n.name)}</div><h2>File with ${S.mode === 'bisland' ? 'the Cosmopolitan' : 'the World'}</h2><p>Cable rate to New York: ${fmtGBP(rate)} a word${n.cur !== 'gbp' ? ' (' + esc(fmtLocal(rate, n.cur)) + ')' : ''}. A letter by mail costs pennies and reaches New York in about four weeks.</p><p class="src">Rates: proxies from 1890s cable tariffs (Scientific American; Hansard 1899). See RESEARCH.md.</p>`;
+  if (!unf.length) html += `<p class="none">You have no unfiled stories. Gather them in port and at sea.</p><button class="primary" data-close>Close</button>`;
+  else {
+    html += `<div class="stories">${unf.map((s, i) => `<label class="story"><input type="checkbox" data-i="${i}" checked><b>${esc(s.t)}</b><em>${'★'.repeat(s.q)} · from ${esc(NODES[s.where].name)}</em></label>`).join('')}</div>
+    <div class="wordsel">${words.map(([w, nm], i) => `<label><input type="radio" name="w" value="${i}" ${i === 1 ? 'checked' : ''}> ${nm}, ${w} words</label>`).join('')}</div>
+    <div class="cost" id="tcost"></div><div class="row"><button class="primary" id="send">Cable it</button>${hasItem('inkstand') ? '<button id="mail">Send by mail instead</button>' : ''}<button data-close>Close</button></div>`;
+  }
+  const md = modal(html); const c = md.card;
+  const sel = () => { const ix = [...c.querySelectorAll('.story input')].filter(x => x.checked).map(x => unf[+x.dataset.i]); const wi = +(c.querySelector('input[name=w]:checked') || { value: 1 }).value; return { ix, wi }; };
+  const upd = () => { if (!unf.length) return; const { ix, wi } = sel(); const cost = ix.length * words[wi][0] * rate; c.querySelector('#tcost').innerHTML = `${ix.length} stor${ix.length === 1 ? 'y' : 'ies'} · cost <b>${fmtGBP(cost)}</b>${n.cur !== 'gbp' ? ' (' + esc(fmtLocal(cost, n.cur)) + ')' : ''}`; };
+  c.querySelectorAll('input').forEach(i => i.addEventListener('change', upd)); upd();
+  const send = c.querySelector('#send'); if (send) send.onclick = () => {
+    const { ix, wi } = sel(); if (!ix.length) return; const cost = ix.length * words[wi][0] * rate;
+    if (!canPay(cost)) { toast('Not enough money for that many words.'); return; }
+    pay(cost, false); let gain = 0; ix.forEach(s => { s.filed = true; gain += s.q * words[wi][2]; S.filed++; }); gain = Math.round(gain);
+    S.read = Math.min(100, S.read + gain); S.clock += 0.5 * H; logEv(`Cabled ${ix.length} stories`);
+    md.close(); toast(`Cabled. Readership +${gain}.`); refresh();
+  };
+  const mail = c.querySelector('#mail'); if (mail) mail.onclick = () => {
+    const { ix } = sel(); if (!ix.length) return; pay(0.02 * ix.length, false);
+    ix.forEach(s => { s.filed = true; S.filed++; S.mailQueue.push({ due: S.clock + 26 * 24 * H, gain: Math.round(s.q * 2.0), t: s.t }); });
+    md.close(); toast('Letters posted. They will reach New York in about four weeks.'); refresh();
+  };
+}
+function processMail() { const due = S.mailQueue.filter(m => m.due <= S.clock); if (!due.length) return; S.mailQueue = S.mailQueue.filter(m => m.due > S.clock); const g = due.reduce((a, m) => a + m.gain, 0); S.read = Math.min(100, S.read + g); toast(`Your letters appeared in print. Readership +${g}.`); }
+function cableFunds() {
+  const n = node(); const cost = 12 * n.cable;
+  choiceModal('Cable the World for funds', `A twelve-word cable costs ${fmtGBP(cost)}. The reply, with a draft on a local bank, will take about half a day.`, [
+    { label: 'Send the cable', run: () => { pay(cost, false); S.clock += 12 * H; const k = (S.flags.funds || 0) + 1; S.flags.funds = k; const amt = k > 2 ? 15 : 40; S.cashGBP += amt; return { text: k > 2 ? 'The reply is curt, and the draft is small.' : 'The money comes through.', fx: { read: -2, gbp: 0 } }; } },
+    { label: 'Not yet', fx: {} }], { kicker: 'Telegraph office', after: refresh });
+}
+function excursion() {
+  const ex = PORT_FEATURES[S.node].excursion; let h = ex.hours * (hasItem('guide') ? 0.75 : 1);
+  const warn = S.ticket && S.ticket.leg && S.ticket.utc < S.clock + h * H ? ` Your passage sails in ${fmtDur(S.ticket.utc - S.clock)}. You would miss it.` : '';
+  choiceModal(ex.name, `The trip takes about ${Math.round(h)} hours.${warn}`, [
+    { label: 'Go', run: () => { S.clock += h * H; addStory(ex.story[0], ex.story[1]); S.health = Math.max(5, S.health - 6); if (hasItem('camera')) S.photos++; return { text: `You return with notes for "${ex.story[0]}".` }; } },
+    { label: 'Stay in town', fx: {} }], { kicker: 'Excursion', after: () => { checkTicketMissed(); refresh(); } });
+}
+function verneVisit() {
+  S.flags.verne = true;
+  choiceModal('M. and Mme. Verne', 'The Vernes meet you at the station and drive you to their house. A white Angora cat sleeps by the fire. In his bare little study, Verne marks your route and Fogg\'s on a map in blue pencil, and says he will applaud with both hands if you do it in seventy-nine days. There is wine and a biscuit for a toast. The Calais train will not wait.',
+    [{ label: 'Stay for the toast', fx: { hours: 0, story: ['An evening with Jules Verne', 3], read: 4 }, run: () => { S.clock += 2.5 * H; } }, { label: 'Make your excuses early', run: () => { S.clock += 1 * H; }, fx: { story: ['A brief call on Jules Verne', 2] } }],
+    { kicker: 'Amiens', src: 'Bly, ch. IV; Wikipedia', after: refresh });
+}
+function market() {
+  const n = node(); const goods = MARKET[S.node] || [];
+  const md = modal(`<div class="kicker">Market, ${esc(n.name)}</div><h2>Buy something</h2><div class="goods">${goods.map(([nm, p, id], i) => `<div class="good"><b>${esc(nm)}</b><span>${fmtGBP(p)}${n.cur !== 'gbp' ? ' · ' + esc(fmtLocal(p, n.cur)) : ''}</span>${hasItem(id) ? '<em>Bought</em>' : `<button data-i="${i}">Buy</button>`}</div>`).join('')}</div><button data-close>Close</button>`);
+  md.card.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { const [nm, p, id] = goods[+b.dataset.i]; if (!canPay(p)) { toast('Not enough money.'); return; } pay(p, false); S.extra.push(id); if (id === 'monkey') addStory('A monkey from Singapore', 2); if (id === 'oysters' && rand() < 0.4) { addStory('Pearls in a rupee basket of oysters', 2); toast('There are pearls inside!'); } else toast('Bought: ' + nm); md.close(); refresh(); });
+}
+function moneyChanger() {
+  const f = usdFactor(); const fee = 0.05;
+  choiceModal('Money changer', `He will take your American money at ${Math.round(f * (1 - fee) * 100)}% of its gold value. You hold $${S.cashUSD.toFixed(2)}. In Colombo, Bly found American money taken only at a 60% discount; in Penang, American gold was refused.`, [
+    { label: 'Change it all to sterling', run: () => { const g = S.cashUSD / GBP_USD * f * (1 - fee); S.cashGBP += g; S.cashUSD = 0; return { text: `You receive ${fmtGBP(g)}.` }; } }, { label: 'Keep it', fx: {} }], { kicker: 'Exchange', src: 'Bly, Colombo and Penang chapters', after: refresh });
+}
+function refresh() { if (view === 'map') renderBoard(); updateHUD(); save(); }
+
+// NPC talk
+const TALK = {
+  europe: ['"The Indian Mail is a fine train, but book ahead or you will watch it go."', '"The Channel is beastly in November. Eat something dry."'],
+  egypt: ['"Coal heavers work all night here. Mind the dust on your dress."', '"Ride a donkey, madam! This one is named for Mr. Gladstone!"'],
+  red: ['"Toss a coin, lady! I dive for it!"', '"Aden is a cinder. Nothing grows, but the tanks hold rain for years."'],
+  india: ['"The new P&O Oriental is very fast. Worth waiting for, they say."', '"Jinricksha, madam? Very quick to the Grand Oriental."'],
+  straits: ['"Thirty cents to the ship, lady. Very cheap." (The legal fare is ten.)', '"A monkey for the voyage? He is very clever."'],
+  china: ['"Another lady passed through three days ago, racing around the world."', '"Canton for Christmas? The steamer goes up tonight."'],
+  japan: ['"Kamakura is a short trip by rail and rickshaw. The Daibutsu is very large."', '"The Oceanic sails on the seventh. She is fast when the weather is kind."'],
+  us: ['"Is it Nellie Bly? God bless you, miss!"', '"Snow in the Sierra again. They say the line is shut."'],
+  levant: ['"The road to Jerusalem goes up through Ramleh. You will be there by evening."', '"Olive wood, very fine, from the Mount of Olives."'],
+};
+function npcTalk(v) {
+  const n = node(); const lines = TALK[n.region] || TALK.europe; const line = lines[Math.floor(rand() * lines.length)];
+  const deps = allDepartures(); let rumor = '';
+  if (deps.length && v.key === 'npc_rumor') {
+    const d = deps[Math.floor(rand() * deps.length)]; const L = legById(d.leg); const rel = MODES[S.mode].rumors + (hasItem('letters') ? 0.1 : 0);
+    const truthful = rand() < rel; const shown = truthful ? d.utc : d.utc + (rand() < 0.5 ? -1 : 1) * (8 + Math.floor(rand() * 20)) * H;
+    rumor = `"The ${L.carrier.split(',')[0]} for ${NODES[L.to].name}? I heard she leaves ${fmtDateTime(shown, n.tz)}."`;
+  }
+  const pf = PORT_FEATURES[S.node]; const st = pf && pf.stories && pf.stories.find(s => !S.stories.find(x => x.t === s[0]));
+  const html = `<div class="kicker">${esc(v.label)}</div><p class="talk">${esc(line)}</p>${rumor ? `<p class="talk">${esc(rumor)}</p><p class="src">Rumors can be wrong. The agency board shows the true schedule.</p>` : ''}${st ? `<p>You note a story: <b>${esc(st[0])}</b>.</p>` : ''}<button class="primary" data-close>Thank them</button>`;
+  if (st) addStory(st[0], st[1]);
+  modal(html, { onClose: () => updateHUD() });
+}
+
+// ---------- 3D port ----------
+const VENUE_SIGNS = {
+  agency: (n) => n.region === 'us' ? 'RAILROAD & STEAMSHIP TICKETS' : n.region === 'europe' ? (S.node === 'london' ? 'P. & O. STEAM NAVIGATION Co.' : 'BUREAU DES VOYAGEURS') : 'STEAMSHIP AGENCY',
+  telegraph: () => 'TELEGRAPH', hotel: (n) => S.node === 'colombo' ? 'GRAND ORIENTAL HOTEL' : S.node === 'yokohama' ? 'GRAND HOTEL' : 'HOTEL', market: (n) => n.region === 'egypt' || n.region === 'red' || n.region === 'levant' ? 'BAZAAR' : 'MARKET',
+  legation: () => 'AMERICAN LEGATION', casino: () => 'CASINO', donkeys: () => 'DONKEYS FOR HIRE', monkey: () => 'BIRDS & MONKEYS', excursion: () => 'EXCURSIONS', oo: () => 'OCCIDENTAL & ORIENTAL S.S. Co.', verne: () => 'MAISON VERNE', landmark: () => 'JAFFA GATE', station: () => 'RAILWAY STATION', quay: () => 'TO THE STEAMERS',
+};
+const VENUE_LABEL = { agency: 'Booking office: the sailing board', telegraph: 'Telegraph office', hotel: 'Hotel: rest', market: 'Market', legation: 'American Legation', casino: 'The casino', donkeys: 'Donkey stand', monkey: 'Monkey seller', excursion: 'Excursion office', oo: 'O&O steamship office', verne: 'Call on M. Verne', landmark: 'The Old City', station: 'Railway station', quay: 'Quay' };
+function enterPort3D() {
+  const n = node(); const pf = PORT_FEATURES[S.node] || { venues: ['agency', 'telegraph'] };
+  const station = ['amiens', 'paris', 'chicago', 'montreal', 'jerusalem'].includes(S.node);
+  const venues = pf.venues.filter(k => k !== 'quay' && k !== 'station').map(k => ({ key: k, sign: VENUE_SIGNS[k] ? VENUE_SIGNS[k](n) : k.toUpperCase(), label: VENUE_LABEL[k] || k }));
+  if (pf.venues.includes('station') && !station) venues.push({ key: 'station', sign: 'RAILWAY STATION', label: 'Railway station: the board' });
+  const shipCarrier = S.ticket && S.ticket.leg && legById(S.ticket.leg).mode === 'ship' ? legById(S.ticket.leg).carrier : (LEGS.find(l => l.from === S.node && l.mode === 'ship' && (l.dir === S.dir || l.dir === 'any')) || {}).carrier;
+  const hour = localParts(S.clock, n.tz);
+  setView('port3d');
+  W3.buildPort(S.node, {
+    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: n.style === 'english' && rand() < 0.4 ? 0.6 : 0,
+    boardLabel: station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
+    people: [{ key: 'npc_rumor', label: 'A talkative traveler' }, { key: 'npc_local', label: 'A local' }, { key: 'npc_porter', label: 'A porter' }],
+  });
+  $('#portbar').innerHTML = `<span>${esc(n.name)}: walk with WASD, look with the mouse (click to lock), press <b>E</b> at a red marker.</span><button id="toboard">Sailing board (M)</button>`;
+  $('#toboard').onclick = () => leavePort3D();
+}
+function leavePort3D() { W3.stop(); setView('map'); renderBoard(); }
+function onVenue(v) {
+  if (paused) return;
+  const k = v.key;
+  if (k === 'board' || k === 'agency' || k === 'station' || k === 'quay') { if (k === 'board' && S.ticket && S.ticket.leg && S.ticket.utc - S.clock < 3 * H) { W3.stop(); goAboard(); return; } leavePort3D(); return; }
+  if (k === 'telegraph') return telegraphOffice();
+  if (k === 'hotel') return choiceModal('The hotel', 'A room, a bath and a bed that does not roll.', [{ label: 'Rest six hours', run: () => { rest(6); } }, { label: 'Take tea and go on', fx: { health: 4 }, run: () => { pay(0.05, false); S.clock += 0.5 * H; } }], { kicker: VENUE_SIGNS.hotel(node()) });
+  if (k === 'market') return market();
+  if (k === 'excursion') return excursion();
+  if (k === 'verne') return verneVisit();
+  if (k === 'legation') return choiceModal('The American Legation', 'The secretary issues your passport on the spot. He records your eyes as green; you do not argue.', [{ label: 'Thank him', fx: { story: ['A passport in a hurry: eyes recorded as green', 2] }, run: () => { S.clock += 0.75 * H; } }], { kicker: 'London', src: 'Bly, ch. III' });
+  if (k === 'casino') return choiceModal('The casino at Port Said', 'Passengers crowd the tables while the ship coals.', [{ label: 'Stake a pound', roll: { p: 0.45, ok: { text: 'You win two.', fx: { gbp: 2, story: ['A night at the casino', 1] } }, bad: { text: 'The house keeps it.', fx: { gbp: -1, story: ['A night at the casino', 1] } } } }, { label: 'Watch the gamblers', fx: { story: ['Gamblers at Port Said', 1] } }], { kicker: 'Port Said', src: 'Bly, Port Said chapter' });
+  if (k === 'donkeys') return choiceModal('Donkeys for hire', 'The donkey boys have named their animals for politicians. Bly\'s favorite was a donkey named Gladstone.', [{ label: 'Ride Gladstone through the town', fx: { story: ['Donkeys named for politicians', 2], health: 3 }, run: () => { pay(0.1, false); S.clock += 1 * H; } }, { label: 'Walk', fx: {} }], { kicker: 'Port Said', src: 'Bly; Mental Floss' });
+  if (k === 'monkey') return market();
+  if (k === 'oo') { if (!S.revealed && S.dir === 'east') return revealRival(); leavePort3D(); return; }
+  if (k === 'landmark') return choiceModal('Inside the Jaffa Gate', 'Stone streets climb between domes and arches. Pilgrims of three faiths crowd the lanes.', [{ label: 'Walk the Old City', fx: { story: ['Inside the Jaffa Gate', 3] }, run: () => { S.clock += 3 * H; if (hasItem('camera')) S.photos += 2; } }], { kicker: 'Jerusalem', src: 'Gillis visited Jerusalem in 1890 (Around the World in Seven Months)' });
+  if (k.startsWith('npc')) return npcTalk(v);
+}
+
+// ---------- travel ----------
+function seaFor(leg, month) {
+  const id = leg.id; const winter = month === 10 || month === 11 || month <= 1;
+  if (/av|etruria|bourgogne|bothnia|w_etruria|champagne|ems/.test(id)) return winter ? 0.55 : 0.35;
+  if (/oceanic2|cpr2|w_oceanic|w_cpr$/.test(id)) return 0.5;
+  if (/canal|w_brit3/.test(id)) return 0.02;
+  if (/redsea|w_brit2/.test(id)) return 0.12;
+  if (/oriental3|lloyd3|sghk/.test(id)) return 0.45;
+  return 0.25;
+}
+function startTrip(leg, dep) {
+  const dur = sampleDur(leg, dep) * (S.health < 30 ? 1.02 : 1);
+  S.trip = { leg: leg.id, from: leg.from, to: leg.to, mode: leg.mode === 'road' ? 'rail' : leg.mode, dep, arrive: dep + dur * H, events: [], ship: leg.ship || null };
+  S.ticket = null;
+  // choose events
+  const when = leg.mode === 'ship' ? 'sea' : 'rail'; const region = NODES[leg.from].region;
+  const pool = EVENTS.filter(e => e.when === when && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S)) && (e.where.length === 0 || e.where.includes(leg.id) || e.where.includes(region)));
+  const maxN = dur > 200 ? 4 : dur > 60 ? 3 : dur > 20 ? 2 : 1; const chosen = [];
+  pool.sort(() => rand() - 0.5).forEach(e => { if (chosen.length < maxN && rand() < e.chance * (e.where.length ? 1 : 0.7)) chosen.push(e.id); });
+  if (leg.winterRisk === 'sierra') { const mo = localParts(dep, NODES[leg.from].tz).m; if ((mo === 0 || mo === 11 || mo === 1) && rand() < 0.75) chosen.unshift('_sierra'); }
+  chosen.forEach((id, i) => S.trip.events.push({ id, at: dep + dur * H * ((i + 1) / (chosen.length + 1)) * (0.75 + rand() * 0.4), done: false }));
+  S.trip.events.sort((a, b) => a.at - b.at);
+  logEv(`Departed on the ${leg.carrier}`);
+  enterTravelScene(); save();
+}
+function enterTravelScene() {
+  const t = S.trip, L = legById(t.leg); const p = localParts(S.clock, curTZ()); const hour = p.h + p.mi / 60; const reg = NODES[t.from].region, reg2 = NODES[t.to].region;
+  setView('travel');
+  if (t.mode === 'ship') {
+    const warm = ['egypt', 'red', 'india', 'straits', 'china'].includes(reg) || ['red', 'india', 'straits'].includes(reg2);
+    W3.buildDeck({ carrier: L.carrier, sea: seaFor(L, p.m), hour, warm, canal: /canal|w_brit3/.test(L.id), storm: false, funnels: /av|oceanic|bothnia|britannia|victoria/.test(L.id) ? 2 : 1,
+      sky: warm ? ['#5f97c8', '#e8e4d0'] : ['#7f97ab', '#cfd4d2'], fog: warm ? '#d8dcd4' : '#b4bcc0', landFar: /redsea|w_brit2/.test(L.id) ? '#a8805a' : /canal/.test(L.id) ? null : null,
+      people: [{ key: 'npc_rumor', label: 'A fellow passenger' }, { key: 'npc_local', label: 'A ship\'s officer' }] });
+  } else {
+    const mo = p.m; const winter = mo === 11 || mo <= 1;
+    W3.buildTrain({ carrier: L.carrier, hour, snow: winter && (reg === 'us' || /indianmail|parismail|w_mail/.test(L.id) && false), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
+  }
+  $('#travelbar').hidden = false; updateTravelBar(); updateHUD();
+}
+function toggleFF() {
+  if (!S.trip) return;
+  if (ff) { ff = null; updateTravelBar(); return; }
+  const next = S.trip.events.find(e => !e.done); ff = { target: Math.min(next ? next.at : Infinity, S.trip.arrive) };
+  updateTravelBar();
+}
+function travelTick(dt) {
+  const t = S.trip; if (!t) return;
+  const rate = (ff ? 8 * H : 4 * 60000) * DEBUG_SPEED; // fast: 8 game hours per second; walking: 4 game minutes per second
+  let nc = S.clock + dt * rate; const next = t.events.find(e => !e.done);
+  if (next && nc >= next.at) { nc = next.at; S.clock = nc; ff = null; fireTripEvent(next); return; }
+  if (nc >= t.arrive) { S.clock = t.arrive; ff = null; arrive(); return; }
+  if (ff && nc >= ff.target) ff = null;
+  S.clock = nc;
+}
+function fireTripEvent(ev) {
+  ev.done = true; S.eventsSeen[ev.id] = true;
+  if (ev.id === '_sierra') return sierraEvent();
+  const E = EVENTS.find(e => e.id === ev.id); if (!E) return;
+  choiceModal(E.title, E.text, E.choices, { kicker: S.trip.mode === 'ship' ? 'At sea' : 'On the line', src: E.src, after: () => { updateTravelBar(); } });
+}
+function sierraEvent() {
+  choiceModal('The Sierra is shut', 'Blizzards, avalanches and derailments have closed the mountain line for days. Bly\'s special went south around the blockade, via the Mojave and Arizona.', [
+    { label: 'Wait for the plows', run: () => { const d = 48 + rand() * 120; S.trip.arrive += d * H; return { text: `The line reopens after ${Math.round(d / 24)} days.` }; } },
+    { label: 'Turn back and reroute south', run: () => { S.trip.arrive += 22 * H; return { text: 'You lose most of a day backtracking, then run south by the Santa Fe.' }; }, fx: { gbp: -3 } },
+  ], { kicker: 'On the line', src: 'Tahoetopia: Sierra closed seven days, January 1890' });
+}
+function arrive() {
+  const t = S.trip, L = legById(t.leg);
+  S.lastArrival = { node: t.to, utc: t.arrive, ship: t.ship }; S.legsTaken.push({ from: t.from, to: t.to, leg: t.leg });
+  S.prevNode = S.node; S.node = t.to; S.visited[t.to] = true; S.trip = null;
+  S.ticket = t.ship ? { ship: t.ship } : null; W3.stop(); ff = null;
+  if (['hongkong', 'yokohama', 'vancouver', 'colombo', 'singapore'].includes(S.node)) S.circled = true;
+  logEv(`Arrived at ${node().name}`); processMail();
+  if (S.node === 'newyork' && S.circled) { setView('map'); renderBoard(); return finish(); }
+  arriveScreen();
+  // arrival set pieces
+  if (S.node === 'sanfrancisco' && S.prevNode === 'yokohama') setTimeout(() => choiceModal('The quarantine doctor', 'A tug brings the doctor out. He will not let you land until he has looked at your tongue.', [{ label: 'Show him your tongue', fx: { story: ['The quarantine doctor and my tongue', 1] }, run: () => { S.clock += 1 * H; } }], { kicker: 'San Francisco', src: 'Bly, Pacific chapter', after: refresh }), 300);
+  if (S.node === 'brindisi' && S.dir === 'east' && S.prevNode && (S.prevNode === 'calais' || S.prevNode === 'paris')) setTimeout(brindisiSprint, 300);
+  if (S.node === 'colombo' && S.dir === 'east' && !S.flags.colombo) { S.flags.colombo = true; setTimeout(() => modal(`<div class="kicker">Colombo</div><h2>The Oriental is not here</h2><p>The Victoria goes on to Australia. The new P&O Oriental for China sails in about five days. Bly fumed at the delay. You may wait, or look for another ship on the board.</p><p class="src">Source: Bly, Colombo chapter</p><button class="primary" data-close>To the board</button>`), 300); }
+  if (S.node === 'sanfrancisco' && S.dir === 'west' && !S.flags.sfheld) { S.flags.sfheld = true; setTimeout(() => modal(`<div class="kicker">San Francisco</div><h2>The Oceanic will not hurry</h2><p>The arrangements to speed the steamer's departure have fallen through. She sails on her own schedule.</p><p class="src">Source: In Seven Stages</p><button class="primary" data-close>To the board</button>`), 300); }
+}
+function brindisiSprint() {
+  const v = departures(legById('victoria1'), S.clock, 48)[0]; if (!v) return; const margin = (v.utc - S.clock) / H; if (margin > 6 || margin < 0) return;
+  choiceModal('The Brindisi sprint', `The mail train has come in. The Victoria sails at ${fmtTime(v.utc, node().tz)}, ${fmtDur(v.utc - S.clock)} from now. The cable office is across the dark town, and its operator is asleep.`, [
+    { label: 'Run to the cable office first', roll: { p: Math.min(0.9, 0.35 + margin * 0.3), ok: { text: 'You wake the operator, file, and run with a guard through the dark streets. You reach the ship as the boat is leaving.', fx: { read: 4, story: ['Waking the cable operator at 2 a.m.', 3] } }, bad: { text: 'The operator takes too long. You reach the quay to see the Victoria\'s lights going out to sea.', fx: { read: 2, story: ['Waking the cable operator at 2 a.m.', 2], flag: 'missedvictoria' } } } },
+    { label: 'Go straight aboard', fx: {} },
+  ], { kicker: 'Brindisi', src: 'Bly, ch. VI', after: (c) => {
+    if (S.flags.missedvictoria) { S.flags.missedvictoria = false; S.clock = v.utc + 10 * 60000; renderBoard(); return; }
+    // auto-book the Victoria
+    const L = legById('victoria1'); const fare = legFare(L); if (canPay(fare, true)) { const c0 = S.credit, g0 = S.cashGBP; pay(fare, true); S.ticket = { leg: L.id, utc: v.utc, ship: L.ship, paid: true, paidCredit: c0 - S.credit, paidCash: g0 - S.cashGBP }; }
+    if (c.label.startsWith('Run')) S.clock = Math.max(S.clock, v.utc - 2 * 60000); renderBoard();
+  } });
+}
+function revealRival() {
+  if (S.revealed) return; S.revealed = true; const r = rivalAt(S.clock);
+  frontPage('ANOTHER WOMAN RACES THE WORLD\'S GIRL', 'Miss Elizabeth Bisland of the Cosmopolitan left New York westward the same day, and passed through Hong Kong days ago.',
+    ['At the steamship office the clerk asked if you were the Nellie Bly who was racing around the world. You said you were racing Time. "I don\'t think that\'s her name," he answered.', `Miss Bisland is now reported ${r.at ? 'at ' + NODES[r.at].name : 'between ' + NODES[r.from].name + ' and ' + NODES[r.to].name}.`, '"I promised to do the trip in seventy-five days, and I will do it," you tell him.'],
+    { tz: node().tz, onClose: () => renderBoard() });
+}
+
+// ---------- finish ----------
+function finish() {
+  S.done = true; const el_ = elapsed(); const rivalU = rivalFinishUTC(); const beatRival = S.clock < rivalU;
+  const pledgeMs = S.pledgeDays * 24 * H; const madePledge = S.mode === 'tour' || el_ <= pledgeMs;
+  const beatGuess = el_ <= READERS_GUESS_MS; const storyQ = S.stories.filter(s => s.filed).reduce((a, s) => a + s.q, 0);
+  const score = Math.round((S.mode === 'tour' ? storyQ * 12 + S.photos * 8 : (madePledge ? 400 : 150) + (beatRival ? 200 : 0) + (beatGuess ? 50 : 0) + Math.max(0, (pledgeMs - el_) / H) * 2) + S.read * 3 + S.pledge * 2 + storyQ * 4);
+  const head = S.mode === 'tour' ? 'THE GLOBE CIRCLER COMES HOME' : madePledge ? (beatRival ? 'FATHER TIME OUTDONE!' : 'HOME, BUT SECOND') : 'LATE, BUT HOME';
+  const tz = -5;
+  frontPage(head, `${S.mode === 'bisland' ? 'Miss Bisland' : 'Miss Bly'} completes the circuit of the globe in ${fmtElapsed(el_)}.`,
+    [madePledge ? (S.mode === 'tour' ? 'The Grand Tour is done.' : `The pledge of ${S.pledgeDays} days is kept.`) : `The pledge of ${S.pledgeDays} days is broken by ${fmtDur(el_ - pledgeMs)}.`,
+      `${rivalName()} ${beatRival ? 'is still on the way, or arrived after' : 'arrived first, at ' + fmtDateTime(rivalU, tz)}.`,
+      `The readers' median guess was ${fmtElapsed(READERS_GUESS_MS)}; ${beatGuess ? 'you beat it' : 'you missed it'}.`,
+      `Stories filed: ${S.filed}. Readership ${Math.round(S.read)}. Pledge kept at ${Math.round(S.pledge)}${S.pledge < 60 ? '; rival papers make much of your charters' : ''}.`,
+      `For comparison: Bly took 72 days, 6 hours, 11 minutes. Bisland took 76½ days. George Francis Train went around in 67 days in 1890.`],
+    { tz, btn: 'See the trip ledger', extra: `<div class="score">Score <b>${score}</b></div>`, onClose: () => endScreen(score) });
+  clearSave();
+}
+function endScreen(score) {
+  setView('end'); const t = $('#title'); t.hidden = false;
+  t.innerHTML = `<h2 class="ph">The trip ledger</h2><p class="tdeck">${esc(MODES[S.mode].name)} · ${fmtElapsed(elapsed())} · score ${score}</p>
+  <ol class="ledger">${S.log.map(l => `<li><b>${esc(fmtDate(l.t, NODES[l.node].tz))}</b> ${esc(NODES[l.node].name)}: ${esc(l.text)}</li>`).join('')}</ol>
+  <h3>Stories</h3><ul class="ledger">${S.stories.map(s => `<li>${s.filed ? '✓' : '–'} ${esc(s.t)} ${'★'.repeat(s.q)}</li>`).join('')}</ul>
+  <div class="packgo"><button class="primary" id="again">Play again</button></div>`;
+  $('#again').onclick = () => showTitle();
+}
+
+// ---------- bag & stories panels ----------
+function bagPanel() {
+  const all = [...S.bag, ...S.extra]; const extraNames = { monkey: 'A monkey from Singapore', pugaree: 'Sun hat with pugaree', kimono: 'Kimono', oysters: 'Basket of oysters', feathers: 'Ostrich feathers', rabbitfoot: 'Left hind foot of a rabbit', olivewood: 'Olive-wood box', chocolate: 'Chocolate', shawl: 'Bombay shawl', tea: 'Tea sample', guidebook: 'Exposition guidebook', photo: 'Photograph proof', fan: 'Silk fan' };
+  modal(`<div class="kicker">Your hand-bag</div><h2>What you carry</h2><ul class="bag">${all.map(k => `<li><b>${esc(ITEMS[k] ? ITEMS[k].name : extraNames[k] || k)}</b>${ITEMS[k] ? `<span>${esc(ITEMS[k].desc)}</span>` : ''}</li>`).join('')}</ul><p>English money: ${fmtGBP(S.cashGBP)} · American money: $${S.cashUSD.toFixed(2)} · World letter of credit: ${fmtGBP(S.credit)}${S.photos ? ' · photographs: ' + S.photos : ''}</p><button class="primary" data-close>Close</button>`);
+}
+function helpPanel() {
+  modal(`<div class="kicker">How to play</div><h2>Around the world against the clock</h2><ul class="help">
+  <li><b>The sailing board</b> lists every real departure from your port, with fares, travel time ranges and risks. Book one, then go aboard.</li>
+  <li><b>Ports</b> can be walked in 3D: WASD or arrows to move, mouse to look (click to lock the pointer, Esc to free it), Shift to hurry, <b>E</b> at a red marker.</li>
+  <li><b>At sea or on the line</b>, use Steam ahead to skip forward. Events stop the clock and ask for a decision.</li>
+  <li><b>Telegraph</b> your stories home. Readership opens doors; cables cost money by the word.</li>
+  <li><b>The pledge</b> meter falls when you charter trains or bribe your way through. Rival papers notice.</li>
+  <li><b>Money</b>: English gold and notes work everywhere. American money loses value in the East. The World's letter of credit pays fares.</li>
+  <li><b>M</b> toggles the chart. The game saves itself in this browser.</li></ul><button class="primary" data-close>Close</button>`);
+}
+
+// ---------- frame and resume ----------
+function frame(dt) {
+  if (paused || !S) return;
+  if (view === 'port3d') { S.clock += dt * timeScalePort * 1000; if (S.ticket && S.ticket.leg && S.clock > S.ticket.utc + 5 * 60000) { W3.stop(); setView('map'); renderBoard(); checkTicketMissed(); return; } }
+  if (view === 'travel' || view === 'chart') travelTick(dt);
+  hudTimer += dt; lightTimer += dt;
+  if (hudTimer > 0.25) { hudTimer = 0; updateHUD(); if (view === 'chart') drawMap($('#mapcv')); }
+  if (lightTimer > 1.5 && (view === 'port3d' || view === 'travel')) { lightTimer = 0; const p = localParts(S.clock, curTZ()); W3.setTime(p.h + p.mi / 60); }
+}
+let chartRAF = null;
+function chartLoop(ts) { if (view !== 'chart') { chartRAF = null; return; } const now = performance.now(); const dt = Math.min(0.05, (now - (chartLoop.last || now)) / 1000); chartLoop.last = now; frame(dt); chartRAF = requestAnimationFrame(chartLoop); }
+function resume() {
+  if (S.trip) { enterTravelScene(); } else arriveScreen();
+}
+function toggleChart() {
+  if (view === 'port3d') { leavePort3D(); return; }
+  if (view === 'map' && !S.trip) { enterPort3D(); return; }
+  if (view === 'travel') { W3.stop(); setView('chart'); $('#board').innerHTML = `<div class="bhead"><h2>${S.trip.mode === 'ship' ? 'At sea' : 'On the line'}</h2><div class="bsub">${esc(legById(S.trip.leg).carrier)}</div></div><div class="rivalnote">${S.revealed ? rivalLine() : ''}</div><div class="acts"><button class="primary" id="backdeck">Back to the ${S.trip.mode === 'ship' ? 'deck' : 'compartment'}</button></div>`; $('#backdeck').onclick = () => enterTravelScene(); chartLoop.last = performance.now(); if (!chartRAF) chartRAF = requestAnimationFrame(chartLoop); return; }
+  if (view === 'chart') { enterTravelScene(); }
+}
+
+function boot() {
+  W3.init($('#view3d'));
+  W3.onFrame(frame);
+  W3.onNear(v => { const p = $('#prompt'); if (v && (view === 'port3d' || view === 'travel')) { p.hidden = false; p.innerHTML = `<b>E</b> ${esc(v.label)}`; } else p.hidden = true; });
+  W3.onInteract(v => { if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
+  $('#prompt').addEventListener('click', () => W3.interactNear());
+  $('#b-map').onclick = toggleChart; $('#b-bag').onclick = bagPanel; $('#b-file').onclick = telegraphOffice; $('#b-help').onclick = helpPanel;
+  $('#tb-ff').onclick = toggleFF; $('#tb-chart').onclick = toggleChart;
+  window.addEventListener('keydown', e => {
+    if (!S || view === 'title' || view === 'pack' || view === 'end') return;
+    if (!$('#modal').hidden) { if (e.code === 'Escape') { const c = $('#modal [data-close]'); if (c) c.click(); } return; }
+    if (e.code === 'KeyM') toggleChart();
+    if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
+  });
+  window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; } };
+  showTitle();
+}
+boot();
+
+}
+</script>
+</body>
+</html>
