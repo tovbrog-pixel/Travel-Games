@@ -511,7 +511,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), pick: (x, y) => W3.debugPick(x, y), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
