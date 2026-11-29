@@ -287,15 +287,33 @@ const W3 = (() => {
     box(0.14, 3.6, 0.14, pm, x, 1.8, z, true); box(0.4, 0.5, 0.4, glow('lampglass', 0xfff0c0, 0xffc070, 2.0), x, 3.75, z, false); box(0.55, 0.08, 0.55, pm, x, 4.04, z, false); box(0.24, 0.1, 0.24, pm, x, 0.05, z, false);
     if (lampLights.length < 8) { const l = new THREE.PointLight(0xffb870, 0, 18, 1.6); l.position.set(x, 3.6, z); l.userData.base = 9; scene.add(l); lampLights.push(l); }
   }
+  const frondTex = () => canvasTex('frond', 64, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#3a5a22'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke(); for (let y = 6; y < h - 4; y += 5) { const len = (w / 2 - 2) * Math.sin(y / h * Math.PI) ; const c = 60 + Math.floor(R() * 40); g.strokeStyle = `rgb(${c - 10},${c + 50},${c - 20})`; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2 - len, y + 10); g.moveTo(w / 2, y); g.lineTo(w / 2 + len, y + 10); g.stroke(); } });
   function palm(x, z, s = 1) {
-    const tm = mat('palmtrunk', () => M({ color: 0x7a6248 })), lm = mat('palmleaf', () => M({ color: 0x4f7f36, emissive: 0x18300c, side: THREE.DoubleSide }));
-    const hgt = 6 + R() * 3; const lean = (R() - 0.5) * 0.3;
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.28 * s, hgt * s, 7), tm); tr.position.set(x, hgt * s / 2, z); tr.rotation.z = lean; tr.castShadow = true; add(tr);
-    const top = new THREE.Vector3(x - Math.sin(lean) * hgt * s / 2 * 2 * 0.5, hgt * s, z);
-    for (let i = 0; i < 8; i++) { const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.7 * s, 3.4 * s, 1, 4), lm); const pa = lf.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { const yy = pa.getY(k); pa.setZ(k, -Math.pow((yy + 1.7 * s) / (3.4 * s), 2) * 1.2 * s); } lf.geometry.computeVertexNormals(); lf.geometry.translate(0, 1.7 * s, 0); lf.position.copy(top); lf.rotation.set(-1.0, i / 8 * Math.PI * 2, 0, 'YXZ'); lf.castShadow = true; add(lf); }
+    const tm = mat('palmtrunk2', () => M({ map: canvasTex('palmbark', 32, 64, (g, w, h) => { g.fillStyle = '#7a6248'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) { g.fillStyle = 'rgba(40,28,16,0.45)'; g.fillRect(0, y, w, 2); } noise(g, w, h, 0.15); }, [1, 6]) }));
+    const lm = mat('palmfrond', () => new THREE.MeshStandardMaterial({ map: frondTex(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8, emissive: 0x0c1806 }));
+    const hgt = (6 + R() * 4) * s, lean = (R() - 0.5) * 0.5, dir = R() * 6.28;
+    const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector3(Math.cos(dir) * lean * hgt * t * t, hgt * t, Math.sin(dir) * lean * hgt * t * t)); }
+    const curve = new THREE.CatmullRomCurve3(pts); const tr = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.2 * s, 7, false), tm); tr.position.set(x, 0, z); tr.castShadow = true; add(tr);
+    const top = pts[8].clone().add(new THREE.Vector3(x, 0, z));
+    const crown = new THREE.Mesh(geo('crown', () => new THREE.SphereGeometry(0.45, 8, 6)), mat('crownm', () => M({ color: 0x5a4a30 }))); crown.position.copy(top); add(crown);
+    for (let i = 0; i < 12; i++) { const L2 = (3.2 + R()) * s; const lf = new THREE.Mesh(new THREE.PlaneGeometry(1.1 * s, L2, 1, 6), lm); const pa = lf.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { const yy = pa.getY(k) + L2 / 2; pa.setZ(k, -Math.pow(yy / L2, 1.8) * 1.6 * s); } lf.geometry.computeVertexNormals(); lf.geometry.translate(0, L2 / 2, 0); lf.position.copy(top); lf.rotation.set(-0.5 - R() * 0.9, i / 12 * Math.PI * 2 + R() * 0.3, 0, 'YXZ'); lf.castShadow = true; add(lf); }
   }
-  function pine(x, z, s = 1) { const tm = mat('pinet', () => M({ color: 0x5a4632 })), lm = mat('pinel', () => M({ color: 0x2f4a32 })); box(0.3 * s, 2.5 * s, 0.3 * s, tm, x, 1.25 * s, z, true); for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry((2.2 - i * 0.55) * s, 2.4 * s, 8), lm); c.position.set(x, (2.4 + i * 1.3) * s, z); c.castShadow = true; add(c); } }
-  function olive(x, z) { const tm = mat('olt', () => M({ color: 0x6a5a48 })), lm = mat('oll', () => M({ color: 0x7a8a5a })); box(0.35, 2, 0.35, tm, x, 1, z, true); const c = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8), lm); c.scale.y = 0.7; c.position.set(x, 2.8, z); c.castShadow = true; add(c); }
+  function pine(x, z, s = 1) {
+    const tm = mat('pinet', () => M({ color: 0x5a4632 })), lm = mat('pinel2', () => M({ color: 0x2f4a32, flatShading: true }));
+    const tr = new THREE.Mesh(geo('pinetrunk', () => new THREE.CylinderGeometry(0.12, 0.3, 5, 7)), tm); tr.scale.setScalar(s); tr.position.set(x, 2.5 * s, z); tr.castShadow = true; add(tr);
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(geo('pinecone' + i, () => { const q = new THREE.ConeGeometry(2.3 - i * 0.45, 2.2, 9, 2); const pa = q.attributes.position; for (let k = 0; k < pa.count; k++) { if (pa.getY(k) < 0) { pa.setX(k, pa.getX(k) * (0.85 + Math.sin(k * 7.3) * 0.15)); pa.setZ(k, pa.getZ(k) * (0.85 + Math.cos(k * 5.1) * 0.15)); } } q.computeVertexNormals(); return q; }), lm); c.scale.setScalar(s); c.position.set(x, (2.6 + i * 1.15) * s, z); c.rotation.y = R() * 6; c.castShadow = true; add(c); }
+  }
+  function olive(x, z) {
+    const tm = mat('olt', () => M({ color: 0x6a5a48 })), lm = mat('oll2', () => M({ color: 0x7a8a5a, flatShading: true, roughness: 1 }));
+    for (let i = 0; i < 2; i++) { const t = new THREE.Mesh(geo('olivetrunk', () => new THREE.CylinderGeometry(0.12, 0.25, 2.4, 6)), tm); t.position.set(x + (i - 0.5) * 0.3, 1.1, z); t.rotation.z = (i - 0.5) * 0.4; t.castShadow = true; add(t); }
+    for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(geo('oliveclump', () => new THREE.IcosahedronGeometry(1.1, 1)), lm); c.scale.set(1.2, 0.75, 1.1); c.position.set(x + rr(-1.2, 1.2), 2.6 + rr(-0.2, 0.6), z + rr(-1.1, 1.1)); c.castShadow = true; add(c); }
+  }
+  function bareTree(x, z) {
+    const bm = mat('bark', () => M({ color: 0x4a3e34 }));
+    const branch = (px, py, pz, len, rad, ang, tilt, depth) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.65, rad, len, 5), bm); q.geometry.translate(0, len / 2, 0); q.position.set(px, py, pz); q.rotation.set(tilt * Math.cos(ang), 0, tilt * Math.sin(ang)); q.castShadow = true; add(q); if (depth > 0) { const end = new THREE.Vector3(0, len, 0).applyEuler(q.rotation).add(q.position); for (let k = 0; k < 3; k++) branch(end.x, end.y, end.z, len * 0.68, rad * 0.62, ang + (k - 1) * 1.6 + R(), tilt + 0.35 + R() * 0.2, depth - 1); } };
+    branch(x, 0, z, 3.2, 0.24, R() * 6, 0.05, 3);
+  }
+  function planter(x, z, st) { const pc = st.fam === 'japan' ? '#5a4a3a' : '#a0583a'; const p = new THREE.Mesh(geo('pot2', () => lathe([[0.001, 0], [0.32, 0], [0.42, 0.7], [0.46, 0.75], [0.001, 0.75]])), mat('pot' + pc, () => M({ color: pc }))); p.position.set(x, 0, z); p.castShadow = true; add(p); const sh = new THREE.Mesh(geo('shrub', () => new THREE.IcosahedronGeometry(0.55, 1)), mat('shrubm', () => M({ color: 0x3e6a2e, flatShading: true }))); sh.position.set(x, 1.15, z); sh.castShadow = true; add(sh); colliders.push({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.45, z1: z + 0.45 }); }
   function crate(x, z, s = 1) { box(1.1 * s, 1.0 * s, 1.1 * s, mat('crate', () => M({ map: woodTex('#9a7a52', 'cr') })), x, 0.5 * s, z, true, true); }
   function barrel(x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.0, 12), mat('barrel', () => M({ color: 0x6a4a2a }))); m.position.set(x, 0.5, z); m.castShadow = true; scene.add(m); colliders.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4 }); }
 
@@ -658,7 +676,7 @@ const W3 = (() => {
     if (paved) { const gm = mat('gutter', () => M({ color: 0x2a2a28, roughness: 0.3, metalness: 0.2 })); decal(120, 0.35, gm, 0, rowZ - 4.35, 0, 0.015);
       for (let x = -50; x <= 50; x += 18) { const dc = new THREE.Mesh(geo('drain', () => new THREE.CircleGeometry(0.35, 14)), mat('drainm', () => M({ color: 0x1e1e1e, metalness: 0.6, roughness: 0.5 }))); dc.rotation.x = -Math.PI / 2; dc.position.set(x + 3, 0.018, 10.5); add(dc); } }
     const wet = st === STY.english || st === STY.french || st === STY.stone || st === STY.sf || weatherRain > 0;
-    if (wet) { const pm = mat('puddle', () => M({ color: 0x3a4248, roughness: 0.04, metalness: 0.85 })); for (let i = 0; i < 9; i++) { const pd = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(rr(0.6, 1.8), rr(0.4, 1.0), 1); pd.position.set(rr(-48, 48), 0.016, rr(5, 13)); add(pd); } }
+    if (wet) { const pm = mat('puddle', () => M({ color: 0x6a7880, roughness: 0.06, metalness: 0.15 })); for (let i = 0; i < 9; i++) { const pd = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(rr(0.6, 1.8), rr(0.4, 1.0), 1); pd.position.set(rr(-48, 48), 0.016, rr(5, 13)); add(pd); } }
     if (!paved) { const pm2 = (k, c) => mat('patch' + k, () => new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasTex('patch' + k, 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
       for (let i = 0; i < 22; i++) decal(rr(3, 9), rr(2, 6), pm2(i % 2, i % 2 ? 'rgba(40,28,16,0.22)' : 'rgba(255,240,210,0.18)'), rr(-52, 52), rr(1, 16), R() * 3); }
   }
@@ -728,6 +746,8 @@ const W3 = (() => {
     if (st.tree === 'palm') for (let i = 0; i < 9; i++) palm(rr(-50, 50), rr(7, 12));
     if (st.tree === 'pine') for (let i = 0; i < 5; i++) pine(rr(-50, 50), rr(8, 12));
     if (st.tree === 'olive') for (let i = 0; i < 6; i++) olive(rr(-50, 50), rr(8, 12));
+    if (!st.tree && (st.fam === 'english' || st.fam === 'western')) for (let xx = -42; xx <= 42; xx += 21) bareTree(xx + 4, 12.6);
+    for (let i = 0; i < 6; i++) planter(rr(-48, 48), rowZ - (st.arcade ? 3.2 : st.verandah ? 2.3 : 0.9), st);
     if (!station) { for (let i = 0; i < 7; i++) cargo(st, rr(-50, 50), rr(-1.5, 3.5)); crane(-44, -2.4); crane(30, -2.4); building(st, -70, -1, 20, 14, 1, { col: '#8a7a68' }); building(st, 72, -1, 20, 14, 1, { col: '#8a7a68' }); }
     sidewalk(st, rowZ);
     streetDetail(st, rowZ, station);
