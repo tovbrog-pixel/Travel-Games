@@ -80,3 +80,17 @@ These dates and places shape the 3D scenery only. They come from general knowled
 - The volcanic crater rim behind Steamer Point at Aden; Jebel Ataqa above Suez; Victoria Peak above Hong Kong; Mount Fuji visible across the bay from Yokohama; the North Shore mountains at Vancouver.
 - Steamers of the period carried a white masthead light and red (port) and green (starboard) side lights.
 - Design choices (no source): the regional light grading, the bazaar goods by region, the fruit sellers, the yoke and head-basket porters, and the office interiors.
+
+### Passes 31-50 (scenery, design choices)
+
+These passes added no game data. Period details used in the scenery, all from general knowledge with no source fetched:
+
+- The Chinese queue, Japanese shimada hair with combs, and the bustle and chignon of 1889 Western dress.
+- Horse-drawn trams in New York and London streets; wooden water tanks on New York roofs.
+- Signal flags dressed from the foremast, ship's bells on the forecastle, riveted iron hull plating.
+- Iron-and-glass platform canopies at major stations.
+- The Brooklyn Bridge's four main cables; the arches under the Eiffel Tower's first platform; the Dome of the Rock raised on the Temple Mount platform, with tiled walls.
+- Surahi water jars, bedding rolls and tiffin carriers on Indian trains; punkahs already noted.
+- Bougainvillea, banana and bamboo in the hot ports; house crows and kites over India, Ceylon and the Straits.
+
+Design choices (no source): regional sky types, shop-window goods, office staffing, saloon furnishings, and the placement of washing lines and stalls.
