@@ -478,8 +478,11 @@ function helpPanel() {
   <li><b>Telegraph</b> your stories home. Readership opens doors; cables cost money by the word.</li>
   <li><b>The pledge</b> meter falls when you charter trains or bribe your way through. Rival papers notice.</li>
   <li><b>Money</b>: English gold and notes work everywhere. American money loses value in the East. The World's letter of credit pays fares.</li>
-  <li><b>M</b> toggles the chart. The game saves itself in this browser.</li></ul><button class="primary" data-close>Close</button>`);
+  <li><b>M</b> toggles the chart. The game saves itself in this browser.</li>
+  <li><b>Graphics</b>: High suits a gaming laptop; Low halves the crowds and the shadow detail for slower machines. Press <b>G</b> to switch. Ports rebuild with the new setting on your next visit.</li></ul><button id="gq">Graphics: ${W3.quality() === 'low' ? 'Low' : 'High'}</button> <button class="primary" data-close>Close</button>`);
+  $('#gq').onclick = () => { toggleQuality(); $('#gq').textContent = 'Graphics: ' + (W3.quality() === 'low' ? 'Low' : 'High'); };
 }
+function toggleQuality() { W3.setQuality(W3.quality() === 'low' ? 'high' : 'low'); toast('Graphics: ' + (W3.quality() === 'low' ? 'Low' : 'High')); }
 
 // ---------- frame and resume ----------
 function frame(dt) {
@@ -514,10 +517,11 @@ function boot() {
     if (!S || view === 'title' || view === 'pack' || view === 'end') return;
     if (!$('#modal').hidden) { if (e.code === 'Escape') { const c = $('#modal [data-close]'); if (c) c.click(); } return; }
     if (e.code === 'KeyM') toggleChart();
+    if (e.code === 'KeyG') toggleQuality();
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
