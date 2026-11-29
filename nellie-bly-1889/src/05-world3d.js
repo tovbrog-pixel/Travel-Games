@@ -111,6 +111,14 @@ const W3 = (() => {
     scene.add(sun); scene.add(sun.target);
     scene.fog = new THREE.FogExp2(new THREE.Color(st.fog), st.fogDensity || 0.0065); scene.userData.fogBase = st.fogDensity || 0.0065;
   }
+  // pass 27: regional colour grading of sunlight, sky fill and exposure
+  const GRADE = {
+    english: { h: 0.58, s: 0.08, k: 0.85, hemi: 0xd4dce4, exp: 1.05 }, western: { h: 0.1, s: 0.35, k: 1.0, hemi: 0xdde6f4, exp: 1.0 }, italian: { h: 0.09, s: 0.55, k: 1.05, hemi: 0xe8e4dc, exp: 1.0 },
+    egypt: { h: 0.1, s: 0.7, k: 1.12, hemi: 0xf0e4cc, exp: 0.97 }, aden: { h: 0.08, s: 0.75, k: 1.15, hemi: 0xf0dcc0, exp: 0.95 }, levant: { h: 0.11, s: 0.55, k: 1.08, hemi: 0xeee6d4, exp: 0.98 },
+    colonial: { h: 0.09, s: 0.7, k: 1.1, hemi: 0xf0e2c4, exp: 0.97 }, straits: { h: 0.13, s: 0.45, k: 1.05, hemi: 0xdcf0e4, exp: 1.0 }, hongkong: { h: 0.12, s: 0.35, k: 1.0, hemi: 0xdce8e8, exp: 1.0 },
+    japan: { h: 0.05, s: 0.3, k: 0.98, hemi: 0xe8e4f0, exp: 1.02 }, atlantic: { h: 0.55, s: 0.12, k: 0.9, hemi: 0xd8e0e8, exp: 1.03 }, tropic: { h: 0.11, s: 0.6, k: 1.1, hemi: 0xe8eee8, exp: 0.98 },
+    desert: { h: 0.09, s: 0.65, k: 1.12, hemi: 0xf0e4cc, exp: 0.96 }, india: { h: 0.09, s: 0.65, k: 1.1, hemi: 0xf0e2c4, exp: 0.97 }, alps: { h: 0.58, s: 0.15, k: 1.0, hemi: 0xe0e8f4, exp: 1.02 },
+  };
   function setTime(hour, st) {
     timeHour = hour;
     const ang = (hour - 6) / 12 * Math.PI; const el = Math.sin(ang); const az = Math.cos(ang);
@@ -119,16 +127,17 @@ const W3 = (() => {
     const night = Math.max(0, Math.min(1, (-el + 0.08) / 0.25));
     const dusk = Math.max(0, 1 - Math.abs(el) / 0.3) * (1 - night);
     sun.intensity = 2.3 * (1 - night) * (0.35 + 0.65 * Math.max(0, el)) * (1 - weatherRain * 0.6);
-    sun.color.setHSL(0.09, 0.6, 0.6 + 0.3 * Math.max(0, el));
+    const gr = GRADE[scene.userData.grade || (st && st.fam)] || GRADE.western;
+    sun.color.setHSL(gr.h + (0.06 - gr.h) * dusk, gr.s + (0.8 - gr.s) * dusk, 0.6 + 0.3 * Math.max(0, el)); sun.intensity *= gr.k;
     hemi.intensity = 0.25 + 0.75 * (1 - night) * (1 - weatherRain * 0.3);
-    hemi.color.set(night > 0.5 ? 0x6070a0 : 0xdde8ff);
+    hemi.color.set(night > 0.5 ? 0x6070a0 : gr.hemi);
     sky.material.uniforms.sunDir.value.copy(dir); sky.material.uniforms.night.value = night * 0.92;
     starPts.material.opacity = night * (1 - weatherRain);
     if (clouds) { const cc = new THREE.Color(0xffffff).lerp(new THREE.Color('#ffb070'), dusk * 0.6).lerp(new THREE.Color('#1a2030'), night * 0.85); if (weatherRain) cc.lerp(new THREE.Color('#8a9098'), weatherRain * 0.6); clouds.material.color.copy(cc); clouds.material.opacity = 0.75 + weatherRain * 0.25; }
     if (moon) { moon.position.set(-dir.x * 1300, Math.max(0.25, -dir.y + 0.35) * 900, -dir.z * 1300); moon.material.opacity = night * (1 - weatherRain); }
     if (scene.fog) { const fc = new THREE.Color(st.fog); const dc = new THREE.Color('#e0a070'); fc.lerp(dc, dusk * 0.35); fc.lerp(new THREE.Color('#0c1020'), night * 0.85); if (weatherRain) fc.lerp(new THREE.Color('#6a7076'), weatherRain * 0.5); scene.fog.color.copy(fc); }
     if (scene.fog && scene.userData.fogBase) { const misty = st.fam === 'english' || st.fam === 'western' || st.fam === 'italian' || st.fam === 'hongkong' || st.fam === 'japan' || mode === 'deck'; const dawn = misty ? Math.max(0, 1 - Math.abs(hour - 6.5) / 2.8) : 0; scene.fog.density = scene.userData.fogBase * (1 + dawn * 1.1 + weatherRain * 0.55 + night * 0.25); }
-    renderer.toneMappingExposure = 1.0 + night * 0.4;
+    renderer.toneMappingExposure = gr.exp + night * 0.4;
     if (mode === 'saloon' || mode === 'cabin' || mode === 'office') { sun.intensity = 0; hemi.intensity = 0.45; renderer.toneMappingExposure = 1.05; }
     lampLights.forEach(l => l.intensity = night > 0.3 ? l.userData.base : 0);
     glowMats.forEach(m => m.emissiveIntensity = night > 0.3 ? m.userData.on : 0.05);
@@ -495,7 +504,7 @@ const W3 = (() => {
     venues.push({ key: 'officedoor', label: 'Back to the street', x: -L / 2 + 2.2, z: -W / 2 + 1, r: 1.6 }); venueMarker(-L / 2 + 2.2, 2.7, -W / 2 + 0.7);
     P.x = -L / 2 + 2.2; P.z = -W / 2 + 1.6; yaw = -Math.PI / 2 - 0.45; pitch = -0.05;
     bounds = { x0: -L / 2 + 0.5, x1: L / 2 - 0.5, z0: -W / 2 + 0.5, z1: W / 2 - 0.5 };
-    setTime(spec.hour, st); running = true;
+    setTime(spec.hour, st); scene.userData.st = st; running = true;
   }
   function buildSaloon(spec) {
     reset(); mode = 'saloon'; R = mulberry32(hashStr('saloon' + (spec.carrier || '')));
@@ -1098,7 +1107,7 @@ const W3 = (() => {
   function buildDeck(spec) {
     reset(); mode = 'deck'; R = mulberry32(hashStr(spec.carrier || 'deck'));
     const st = { sky: spec.sky || ['#7a9ec4', '#dfe4e2'], fog: spec.fog || '#c4ccd0', fogDensity: 0.0018 };
-    weatherRain = spec.storm ? 0.8 : 0; if (spec.storm) { st.sky = ['#56606a', '#a2a8ac']; st.fog = '#8c949a'; st.fogDensity = 0.0042; }
+    scene.userData.grade = spec.warm ? 'tropic' : 'atlantic'; weatherRain = spec.storm ? 0.8 : 0; if (spec.storm) { st.sky = ['#56606a', '#a2a8ac']; st.fog = '#8c949a'; st.fogDensity = 0.0042; }
     addSky(st); seaState = spec.sea; seaSpeed = 6;
     addWater(-3, spec.storm ? '#2a3a44' : spec.warm ? '#1f6a86' : '#2e4f62', 4000);
     const shp = ship(0, 0, 120, 15, lineFor(spec.carrier), { funnels: spec.funnels || 2, hullH: 7, name: shipName(spec.carrier) });
@@ -1160,7 +1169,7 @@ const W3 = (() => {
     const ter = spec.terrain || (spec.desert ? 'desert' : 'farm');
     const skyFog = { desert: '#e4d4b4', alps: '#c8d0d8', india: '#e0d8b8', prairie: '#d8d4c0', canada: '#d0d8e0', rockies: '#d0d4d8', levant: '#e8e0c8', farm: spec.snow ? '#d4dae0' : '#c8ccc0' };
     const st = { sky: spec.sky || ['#8aa6c0', '#e0e0d6'], fog: skyFog[ter] || '#c8c4b4', fogDensity: ter === 'farm' ? 0.006 : 0.004 };
-    weatherRain = 0; addSky(st);
+    weatherRain = 0; scene.userData.grade = ({ desert: 'desert', india: 'india', alps: 'alps', levant: 'levant', prairie: 'western', canada: 'alps', rockies: 'alps', farm: spec.region === 'europe' || spec.region === 'britain' ? 'english' : 'western' })[ter] || 'western'; addSky(st);
     const fieldCols = { farm: ['#5a7a3a', '#6a8a42', '#7a7a42', '#4a6a32', '#8a8a5a'], prairie: ['#a89a62', '#b8a870', '#9a8a58', '#c0b07a'], india: ['#7a9a42', '#8aa84a', '#a89a5a', '#6a8a3a'], levant: ['#b8a878', '#a89868', '#9a9a6a'], canada: ['#e8ecf0'], alps: ['#e8ecf0', '#d8dce0'], rockies: ['#c8b890', '#d8ccb0'] };
     const fieldTex = spec.snow || ter === 'alps' || ter === 'canada' ? dirtTex('#e4e8ec') : ter === 'desert' ? dirtTex('#c8a878') : canvasTex('fields' + ter, 256, 256, (g, w, h) => { const cols = fieldCols[ter] || fieldCols.farm; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(0, i * h / 6, w, h / 6); g.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = i * h / 6; y < (i + 1) * h / 6; y += 4) g.fillRect(0, y, w, 1); if (ter === 'farm') { g.fillStyle = 'rgba(40,60,20,0.6)'; g.fillRect(0, (i + 1) * h / 6 - 2, w, 3); } } noise(g, w, h, 0.1); });
     fieldTex.repeat.set(30, 30);
