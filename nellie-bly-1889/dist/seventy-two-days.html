@@ -1434,7 +1434,7 @@ const W3 = (() => {
     const western = ['man', 'woman', 'sailor', 'officer'].includes(kind);
     const skin = opts.skin || (western && ['western', 'english', 'deck', 'italian'].includes(fam) ? pick(SKIN_W) : western ? pick(SKIN_W.concat(SKIN_ALL)) : pick(SKIN_ALL));
     const cl = opts.color || pick(st.cloth || ['#2b2b30']);
-    const sm = M({ color: skin, roughness: 0.75 }), dark = M({ color: 0x1b1714, roughness: 0.6 }), hairM = M({ color: pick(HAIR) });
+    const sm = M({ color: skin, roughness: 0.75 }), dark = M({ color: 0x1b1714, roughness: 0.6 }), hairM = M({ color: western && ['western', 'english', 'deck', 'italian'].includes(fam) ? pick(HAIR) : pick(['#14100c', '#1a1410', '#221a12', R() < 0.15 ? '#8a8070' : '#1a1410']) });
     const coatCol = kind === 'officer' ? '#1a2238' : kind === 'sailor' ? pick(['#1e2a44', '#e8e4dc']) : cl;
     const cm = M({ color: coatCol, roughness: 0.95 });
     const add2 = (m, px, py, pz) => { m.position.set(px, py, pz); body.add(m); return m; };
@@ -1476,12 +1476,19 @@ const W3 = (() => {
     add2(new THREE.Mesh(geo('neck', () => new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8)), sm), 0, 1.55, 0);
     const head = new THREE.Group(); head.position.set(0, 1.68, 0); body.add(head);
     const hm = new THREE.Mesh(geo('head', () => { const q = new THREE.SphereGeometry(0.115, 16, 12); q.scale(0.92, 1.08, 1); return q; }), sm); head.add(hm);
-    const eyeM = mat('eye', () => M({ color: 0x14100c, roughness: 0.3 }));
-    for (const sx of [-0.04, 0.04]) { const e = new THREE.Mesh(geo('eye', () => new THREE.SphereGeometry(0.014, 6, 6)), eyeM); e.position.set(sx, 0.015, 0.1); head.add(e); }
+    // pass 31: faces: whites of the eyes, brows, ears, mouth; hair by fashion and region (fringes and chignons, queues, Japanese buns, side whiskers)
+    const eyeM = mat('eye', () => M({ color: 0x14100c, roughness: 0.3 })), whiteM = mat('eyewhite', () => M({ color: 0xf2eee6, roughness: 0.4 })), lipM = M({ color: new THREE.Color(skin).multiplyScalar(kind === 'woman' ? 0.72 : 0.8).lerp(new THREE.Color(kind === 'woman' ? '#a04040' : '#8a5040'), 0.25), roughness: 0.6 });
+    for (const sx of [-0.04, 0.04]) { const w = new THREE.Mesh(geo('eyew', () => new THREE.SphereGeometry(0.019, 8, 6).scale(1.2, 0.8, 0.5)), whiteM); w.position.set(sx, 0.015, 0.096); head.add(w); const e = new THREE.Mesh(geo('eye', () => new THREE.SphereGeometry(0.011, 6, 6)), eyeM); e.position.set(sx, 0.015, 0.104); head.add(e); const br = new THREE.Mesh(geo('brow', () => new THREE.BoxGeometry(0.036, 0.008, 0.012)), hairM); br.position.set(sx, 0.042, 0.1); br.rotation.z = sx > 0 ? -0.12 : 0.12; head.add(br); }
+    for (const sx of [-0.105, 0.105]) { const ear = new THREE.Mesh(geo('ear', () => new THREE.SphereGeometry(0.022, 6, 6).scale(0.5, 1, 0.8)), sm); ear.position.set(sx, 0.0, 0.0); head.add(ear); }
     const nose = new THREE.Mesh(geo('nose', () => new THREE.ConeGeometry(0.018, 0.045, 6).rotateX(Math.PI / 2)), sm); nose.position.set(0, -0.01, 0.115); head.add(nose);
-    const hairCap = new THREE.Mesh(geo('hair', () => new THREE.SphereGeometry(0.122, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairM); hairCap.rotation.x = -0.25; head.add(hairCap);
-    if (kind === 'woman' || (kind === 'kimono' && R() < 0.5)) { const bun = new THREE.Mesh(geo('bun', () => new THREE.SphereGeometry(0.06, 10, 8)), hairM); bun.position.set(0, 0.07, -0.1); head.add(bun); }
-    if (kind === 'man' && R() < 0.45) { const mo = new THREE.Mesh(geo('moust', () => new THREE.BoxGeometry(0.07, 0.015, 0.02)), hairM); mo.position.set(0, -0.045, 0.108); head.add(mo); if (R() < 0.4) { const beard = new THREE.Mesh(geo('beard', () => new THREE.SphereGeometry(0.075, 10, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5)), hairM); beard.position.set(0, -0.04, 0.04); head.add(beard); } }
+    const mouth = new THREE.Mesh(geo('mouth', () => new THREE.BoxGeometry(0.038, 0.009, 0.01)), lipM); mouth.position.set(0, -0.058, 0.103); head.add(mouth);
+    const hairCap = new THREE.Mesh(geo('hair', () => new THREE.SphereGeometry(0.122, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairM); hairCap.rotation.x = -0.25; hairCap.rotation.z = (R() - 0.5) * 0.12; head.add(hairCap);
+    const chinese = kind === 'tunic' && (fam === 'hongkong' || fam === 'straits');
+    if (kind === 'woman') { const bun = new THREE.Mesh(geo('chignon', () => new THREE.SphereGeometry(0.058, 10, 8).scale(1.15, 0.9, 0.85)), hairM); bun.position.set(0, 0.08, -0.095); head.add(bun); if (R() < 0.6) { const fr = new THREE.Mesh(geo('fringe', () => new THREE.SphereGeometry(0.1, 12, 6, -0.9, 1.8, 0.35, 0.5)), hairM); fr.position.set(0, 0.012, 0.012); head.add(fr); } }
+    else if (kind === 'kimono' && R() < 0.5) { const bun = new THREE.Mesh(geo('shimada', () => new THREE.SphereGeometry(0.07, 10, 8).scale(1.4, 0.8, 1)), hairM); bun.position.set(0, 0.1, -0.06); head.add(bun); const comb = new THREE.Mesh(geo('kcomb', () => new THREE.BoxGeometry(0.11, 0.018, 0.012)), M({ color: pick(['#c8a050', '#a02a2a', '#2a1a10']), roughness: 0.3 })); comb.position.set(0, 0.13, -0.02); head.add(comb); }
+    if (chinese) { const q = new THREE.Mesh(geo('queue', () => new THREE.CylinderGeometry(0.018, 0.008, 0.55, 6).translate(0, -0.275, 0)), hairM); q.position.set(0, 0.0, -0.11); q.rotation.x = 0.12; head.add(q); }
+    if (kind === 'man' && R() < 0.45) { const mo = new THREE.Mesh(geo('moust', () => new THREE.BoxGeometry(0.075, 0.016, 0.022)), hairM); mo.position.set(0, -0.042, 0.108); head.add(mo); const r2 = R(); if (r2 < 0.3) { const beard = new THREE.Mesh(geo('beard', () => new THREE.SphereGeometry(0.075, 10, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5)), hairM); beard.position.set(0, -0.04, 0.04); head.add(beard); } else if (r2 < 0.55) { for (const sx of [-0.098, 0.098]) { const sw = new THREE.Mesh(geo('whisker', () => new THREE.BoxGeometry(0.02, 0.08, 0.05)), hairM); sw.position.set(sx, -0.03, 0.035); head.add(sw); } } }
+    else if ((kind === 'robe' || kind === 'wrap') && R() < 0.5) { const beard = new THREE.Mesh(geo('beard', () => new THREE.SphereGeometry(0.075, 10, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5)), hairM); beard.position.set(0, -0.04, 0.04); head.add(beard); }
     // arms with hands
     const armG = geo('arm', () => { const q = new THREE.CylinderGeometry(0.05, 0.042, 0.56, 8); q.translate(0, -0.28, 0); return q; });
     const handG = geo('hand', () => new THREE.SphereGeometry(0.04, 8, 6).translate(0, -0.6, 0));
