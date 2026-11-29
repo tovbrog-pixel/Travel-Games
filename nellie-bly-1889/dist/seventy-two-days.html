@@ -917,7 +917,7 @@ const W3 = (() => {
   function releaseLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
 
   function reset() {
-    scene = new THREE.Scene(); cityRoot = null; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
+    scene = new THREE.Scene(); cityRoot = null; vehicles = []; colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null; clouds = null; moon = null;
     for (const k in keys) keys[k] = false;
   }
 
@@ -1514,6 +1514,70 @@ const W3 = (() => {
     if (!paved) { const pm2 = (k, c) => mat('patch' + k, () => new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasTex('patch' + k, 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
       for (let i = 0; i < 22; i++) decal(rr(3, 9), rr(2, 6), pm2(i % 2, i % 2 ? 'rgba(40,28,16,0.22)' : 'rgba(255,240,210,0.18)'), rr(-52, 52), rr(1, 16), R() * 3); }
   }
+  // ---------- pass 10: horses, carriages, rickshaws, carts ----------
+  let vehicles = [];
+  function quadruped(kind) {
+    const g = new THREE.Group(); const col = kind === 'donkey' ? pick(['#8a7a6a', '#6a5a4a', '#9a8a7a']) : kind === 'camel' ? '#c8a878' : kind === 'ox' ? pick(['#e8e0d0', '#8a6a4a']) : pick(['#4a2e1a', '#2a1e14', '#6a4a2a', '#8a7a6a', '#1a1a1a']);
+    const m = M({ color: col, roughness: 0.85 }); const S2 = kind === 'donkey' ? 0.72 : kind === 'camel' ? 1.15 : kind === 'ox' ? 0.95 : 1;
+    const body = new THREE.Mesh(geo('qbody', () => new THREE.CapsuleGeometry(0.42, 1.3, 6, 10).rotateZ(Math.PI / 2)), m); body.position.y = 1.35; g.add(body);
+    if (kind === 'camel') { const hump = new THREE.Mesh(geo('hump', () => new THREE.SphereGeometry(0.42, 10, 8)), m); hump.position.set(0, 1.85, 0); hump.scale.set(1.1, 0.9, 0.9); g.add(hump); }
+    const neck = new THREE.Mesh(geo('qneck', () => new THREE.CylinderGeometry(0.18, 0.28, 0.95, 8)), m); neck.position.set(0.85, 1.75, 0); neck.rotation.z = kind === 'camel' ? -0.2 : -0.75; g.add(neck);
+    const head = new THREE.Mesh(geo('qhead', () => new THREE.CapsuleGeometry(0.15, 0.45, 4, 8).rotateZ(Math.PI / 2)), m); head.position.set(1.3, kind === 'camel' ? 2.3 : 2.05, 0); head.rotation.z = -0.5; g.add(head);
+    for (const sz of [-0.08, 0.08]) { const ear = new THREE.Mesh(geo('qear', () => new THREE.ConeGeometry(0.05, kind === 'donkey' ? 0.3 : 0.15, 5)), m); ear.position.set(1.12, (kind === 'camel' ? 2.3 : 2.05) + 0.22, sz); g.add(ear); }
+    const tail = new THREE.Mesh(geo('qtail', () => new THREE.CylinderGeometry(0.04, 0.08, 0.7, 5)), M({ color: 0x1a1410 })); tail.position.set(-1.05, 1.2, 0); tail.rotation.z = 0.4; g.add(tail);
+    if (kind === 'ox') for (const sz of [-1, 1]) { const horn = new THREE.Mesh(geo('horn', () => new THREE.ConeGeometry(0.05, 0.35, 5)), M({ color: 0xe8e0c8 })); horn.position.set(1.25, 2.25, sz * 0.15); horn.rotation.x = sz * 0.9; g.add(horn); }
+    const legs = []; for (const [lx, lz] of [[0.55, -0.2], [0.55, 0.2], [-0.55, -0.2], [-0.55, 0.2]]) { const lg = new THREE.Group(); lg.position.set(lx, 1.1, lz); const shin = new THREE.Mesh(geo('qleg', () => new THREE.CylinderGeometry(0.07, 0.06, 1.1, 6).translate(0, -0.55, 0)), m); lg.add(shin); const hoof = new THREE.Mesh(geo('hoof', () => new THREE.CylinderGeometry(0.07, 0.08, 0.08, 6).translate(0, -1.08, 0)), M({ color: 0x1a1410 })); lg.add(hoof); g.add(lg); legs.push(lg); }
+    g.scale.setScalar(S2); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return { g, legs };
+  }
+  function wheel(r, spokes = 10) { const g = new THREE.Group(); const wm = mat('wheelwood', () => M({ color: 0x5a3a1e })); const rim = new THREE.Mesh(geo('rim' + r, () => new THREE.TorusGeometry(r, 0.04, 6, 24)), mat('iron', () => M({ color: 0x1e1e1e }))); g.add(rim); for (let i = 0; i < spokes; i++) { const sp = new THREE.Mesh(geo('spoke' + r, () => new THREE.CylinderGeometry(0.015, 0.015, r * 2, 4)), wm); sp.rotation.z = i / spokes * Math.PI; g.add(sp); } const hub = new THREE.Mesh(geo('hub', () => new THREE.CylinderGeometry(0.07, 0.07, 0.14, 8).rotateX(Math.PI / 2)), wm); g.add(hub); return g; }
+  function vehicle(st, type) {
+    const g = new THREE.Group(); const wheels = []; let animal = null, puller = null;
+    const pc = pick(['#1a1a1a', '#2a3a2a', '#3a1e1a', '#1e2638']); const bodyM = M({ color: pc, roughness: 0.4, metalness: 0.2 });
+    if (type === 'carriage' || type === 'gharry') {
+      animal = quadruped('horse'); animal.g.position.x = 2.0; g.add(animal.g);
+      const box2 = new THREE.Mesh(geo('cabbody', () => new THREE.BoxGeometry(1.8, 1.2, 1.3)), bodyM); box2.position.set(-0.6, 1.35, 0); g.add(box2);
+      if (type === 'gharry') { const roof = new THREE.Mesh(geo('gharryroof', () => new THREE.BoxGeometry(2.0, 0.08, 1.45)), mat('gharryr', () => M({ color: 0x2a2a2a }))); roof.position.set(-0.6, 2.55, 0); g.add(roof); for (const dx of [-1.5, 0.3]) for (const dz of [-0.65, 0.65]) { const p = new THREE.Mesh(geo('gpost', () => new THREE.BoxGeometry(0.05, 0.6, 0.05)), roof.material); p.position.set(dx, 2.2, dz); g.add(p); } }
+      else { const hood = new THREE.Mesh(geo('hood', () => new THREE.CylinderGeometry(0.75, 0.75, 1.3, 12, 1, true, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2)), mat('hoodm', () => M({ color: 0x1a1a1a, side: THREE.DoubleSide }))); hood.position.set(-1.2, 1.95, 0); hood.rotation.y = Math.PI; g.add(hood); }
+      for (const [dx, r] of [[-1.2, 0.62], [0.35, 0.45]]) for (const dz of [-0.75, 0.75]) { const w = wheel(r); w.position.set(dx, r, dz); g.add(w); wheels.push(w); }
+      for (const dz of [-0.35, 0.35]) { const sh = new THREE.Mesh(geo('shaft', () => new THREE.CylinderGeometry(0.03, 0.03, 2.4, 5).rotateZ(Math.PI / 2)), mat('wheelwood', () => M({ color: 0x5a3a1e }))); sh.position.set(1.5, 1.2, dz); g.add(sh); }
+      const drv = person(0, 0, st, { kind: 'man', hat: st.fam === 'english' || st.fam === 'western' ? 'tophat' : undefined }); scene.remove(drv.g); drv.g.position.set(0.15, 1.15, 0); drv.g.rotation.y = Math.PI / 2; drv.body.position.y = -0.45; if (drv.legL) { drv.legL.rotation.x = -1.4; drv.legR.rotation.x = -1.4; } g.add(drv.g);
+    } else if (type === 'rickshaw') {
+      const seat = new THREE.Mesh(geo('rseat', () => new THREE.BoxGeometry(0.8, 0.5, 0.9)), bodyM); seat.position.set(-0.2, 1.0, 0); g.add(seat);
+      const hood = new THREE.Mesh(geo('rhood', () => new THREE.SphereGeometry(0.6, 10, 8, 0, Math.PI, 0, Math.PI / 2)), mat('rhoodm', () => M({ color: 0x1a1a1a, side: THREE.DoubleSide }))); hood.position.set(-0.45, 1.25, 0); hood.rotation.set(0, -Math.PI / 2, 0); g.add(hood);
+      for (const dz of [-0.55, 0.55]) { const w = wheel(0.65, 12); w.position.set(-0.2, 0.65, dz); g.add(w); wheels.push(w); const sh = new THREE.Mesh(geo('rshaft', () => new THREE.CylinderGeometry(0.025, 0.025, 2.0, 5).rotateZ(Math.PI / 2)), mat('wheelwood', () => M({ color: 0x5a3a1e }))); sh.position.set(0.9, 0.95, dz * 0.7); sh.rotation.z = 0.12; g.add(sh); }
+      puller = person(0, 0, st, { kind: 'tunic', hat: 'conical' }); scene.remove(puller.g); puller.g.position.set(1.75, 0, 0); puller.g.rotation.y = Math.PI / 2; g.add(puller.g);
+      if (R() < 0.5) { const pas = person(0, 0, st, { kind: R() < 0.5 ? 'man' : 'woman' }); scene.remove(pas.g); pas.g.position.set(-0.2, 0.75, 0); pas.g.rotation.y = Math.PI / 2; pas.body.position.y = -0.4; if (pas.legL) { pas.legL.rotation.x = -1.4; pas.legR.rotation.x = -1.4; } g.add(pas.g); }
+    } else { // cart with donkey, ox or camel
+      const kind = st.fam === 'aden' ? (R() < 0.5 ? 'camel' : 'donkey') : st.fam === 'colonial' ? 'ox' : 'donkey';
+      animal = quadruped(kind); animal.g.position.x = kind === 'camel' ? 0 : 1.9; g.add(animal.g);
+      if (kind !== 'camel') { const bed = new THREE.Mesh(geo('cartbed', () => new THREE.BoxGeometry(1.8, 0.5, 1.3)), mat('cartwood', () => M({ map: woodTex('#8a6a42', 'cart') }))); bed.position.set(-0.4, 1.0, 0); g.add(bed); for (const dz of [-0.75, 0.75]) { const w = wheel(0.7, 8); w.position.set(-0.4, 0.7, dz); g.add(w); wheels.push(w); } for (let i = 0; i < 3; i++) { const sk = new THREE.Mesh(geo('sackg', () => new THREE.CapsuleGeometry(0.28, 0.5, 4, 8).rotateZ(Math.PI / 2)), mat('sack', () => M({ color: 0xb8a078 }))); sk.position.set(-0.9 + i * 0.5, 1.45, 0); sk.scale.set(1, 0.75, 1); g.add(sk); } }
+      else { for (let i = 0; i < 2; i++) { const bl = new THREE.Mesh(geo('bale2', () => new THREE.BoxGeometry(0.6, 0.6, 0.5)), mat('bale', () => M({ color: 0xd8ccae }))); bl.position.set(0, 1.9, i ? 0.5 : -0.5); animal.g.add(bl); } }
+      puller = person(0, 0, st, { kind: st.fam === 'aden' || st.fam === 'egypt' || st.fam === 'levant' ? 'robe' : st.fam === 'colonial' ? 'wrap' : 'man' }); scene.remove(puller.g); puller.g.position.set(kind === 'camel' ? 2.3 : 3.2, 0, 0.7); puller.g.rotation.y = Math.PI / 2; g.add(puller.g);
+    }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+    return { g, wheels, animal, puller };
+  }
+  function addTraffic(st) {
+    const type = ['straits', 'hongkong', 'japan'].includes(st.fam) ? 'rickshaw' : st.fam === 'colonial' ? (R() < 0.6 ? 'rickshaw' : 'gharry') : ['egypt', 'aden', 'levant'].includes(st.fam) ? (R() < 0.6 ? 'cart' : 'gharry') : 'carriage';
+    for (let i = 0; i < 5; i++) {
+      const tp = i === 4 && type === 'carriage' ? 'cart' : (i % 2 && st.fam === 'colonial' ? 'gharry' : type);
+      const v = vehicle(st, tp); const lane = i % 2 ? 12.0 : 9.4; const dirn = i % 2 ? 1 : -1;
+      vehicles.push(Object.assign(v, { x: rr(-50, 50), z: lane, dir: dirn, speed: tp === 'rickshaw' ? 2.6 : tp === 'cart' ? 1.1 : 2.2 + R(), ph: R() * 6 }));
+    }
+  }
+  function updateVehicles(dt, t) {
+    vehicles.forEach(v => {
+      v.x += v.dir * v.speed * dt; if (v.x > 58) v.x = -58; if (v.x < -58) v.x = 58;
+      // stop for the player
+      const dx = v.x - P.x, dz = v.z - P.z; const blocked = Math.abs(dz) < 1.8 && dx * v.dir < 0 && Math.abs(dx) < 4.5;
+      if (blocked) v.x -= v.dir * v.speed * dt;
+      v.g.position.set(v.x, 0, v.z); v.g.rotation.y = v.dir > 0 ? 0 : Math.PI;
+      const sp = blocked ? 0 : v.speed; v.wheels.forEach(w => { w.rotation.z -= sp * dt / 0.6; });
+      const ph = t * sp * 2.4 + v.ph;
+      if (v.animal) v.animal.legs.forEach((l, k) => { l.rotation.z = sp ? Math.sin(ph + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.4 : 0; });
+      if (v.puller && v.puller.legL) { const sw = sp ? Math.sin(ph * 1.4) * 0.6 : 0; v.puller.legL.rotation.x = sw; v.puller.legR.rotation.x = -sw; }
+    });
+  }
   // ---------- backdrops ----------
   function backdrop(st) {
     if (st.peak || st.hills || st.cliffs) {
@@ -1599,6 +1663,7 @@ const W3 = (() => {
     if (!station) { harborCraft(st); if (st.junks) for (let i = 0; i < 7; i++) junk(rr(-140, 140), rr(-140, -45), rr(0.8, 1.3), R() * 3); if (n.style === 'colonial' || n.style === 'straits') for (let i = 0; i < 4; i++) junk(rr(-140, 140), rr(-160, -60), 0.7, R() * 3); }
     // other ships at anchor
     if (!station) for (let i = 0; i < 2; i++) ship(rr(-300, 300), rr(-260, -160), 80, 11, 'generic', { funnels: 1, masts: 2 });
+    if (!station || nid === 'jerusalem') addTraffic(st);
     // NPC walkers
     for (let i = 0; i < 22; i++) { const z1 = rr(3, 14); const a = rr(-50, 50), b = rr(-50, 50); walker(st, [[a, z1], [b, z1 + rr(-2, 2)]]); }
     for (let i = 0; i < 6; i++) { const xx = (R() < 0.5 ? -1 : 1) * rr(1.5, 4); walker(st, [[xx, 16], [xx, 58]]); }
@@ -1768,6 +1833,7 @@ const W3 = (() => {
     idlers.forEach(p => { p.head.rotation.y = Math.sin(t * 0.5 + p.idle) * 0.5; p.body.rotation.z = Math.sin(t * 1.3 + p.idle) * 0.015; p.armL.rotation.x = Math.sin(t * 0.9 + p.idle) * 0.15; });
     movers.forEach(m => { m.o.position.y = (m.base != null ? m.base : -0.8) + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
     tickers.forEach(f => f(t));
+    if (vehicles.length) updateVehicles(dt, t);
     if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 46; if (trainScroll.tex2) trainScroll.tex2.offset.x += trainScroll.speed * dt / 7; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
     // nearest venue
     let best = null, bd = 1e9; const fwdx = -Math.sin(yaw), fwdz = -Math.cos(yaw);
