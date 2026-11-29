@@ -1148,11 +1148,12 @@ const W3 = (() => {
     const L = LINE[line] || LINE.generic; const g = new THREE.Group();
     const hullH = opts.hullH || 7; const deckY = hullH;
     const sh = new THREE.Shape(); sh.moveTo(-len / 2, -beam / 2); sh.lineTo(len / 2 - len * 0.16, -beam / 2); sh.quadraticCurveTo(len / 2, -beam * 0.15, len / 2, 0); sh.quadraticCurveTo(len / 2, beam * 0.15, len / 2 - len * 0.16, beam / 2); sh.lineTo(-len / 2, beam / 2); sh.quadraticCurveTo(-len / 2 - 3, 0, -len / 2, -beam / 2);
+    const addB0 = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
     const ext = (d, y0, m) => { const q = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); q.rotateX(-Math.PI / 2); q.translate(0, y0, 0); const me = new THREE.Mesh(q, m); me.castShadow = true; me.receiveShadow = true; g.add(me); return me; };
     ext(hullH + 3, -3, M({ color: L[0], roughness: 0.55 }));
     ext(1.6, -3.2, M({ color: 0x8a2a20, roughness: 0.8 })).scale.set(1.002, 1, 1.004); // boot topping
     ext(0.5, deckY - 0.85, M({ color: 0xe8e0d0 })).scale.set(1.003, 1, 1.006); // sheer strake
-    { const pts = sh.getPoints(24); const ring = new THREE.Shape(pts); ring.holes.push(new THREE.Path(pts.map(p => new THREE.Vector2(p.x * 0.988, p.y * (1 - 0.5 / beam))).reverse())); const q = new THREE.ExtrudeGeometry(ring, { depth: 1.1, bevelEnabled: false }); q.rotateX(-Math.PI / 2); q.translate(0, deckY, 0); const bw = new THREE.Mesh(q, M({ color: L[0], roughness: 0.55 })); bw.castShadow = true; g.add(bw); } // bulwark ring
+    for (const sz of [-1, 1]) { addB0(len - len * 0.16, 1.1, 0.1, M({ color: L[0], roughness: 0.55 }), -len * 0.08, deckY + 0.55, sz * (beam / 2 - 0.05)).castShadow = false; addB0(len - len * 0.16, 1.1, 0.12, mat('bulwarkin', () => M({ color: 0xe8e2d4 })), -len * 0.08, deckY + 0.55, sz * (beam / 2 - 0.16)).castShadow = false; } // bulwarks, cream inside
     const deckG = new THREE.ShapeGeometry(sh); deckG.rotateX(-Math.PI / 2); const dt = deckTex(); dt.repeat.set(len / 16, beam / 16); const deck = new THREE.Mesh(deckG, M({ map: dt })); deck.position.y = deckY + 0.02; deck.receiveShadow = true; g.add(deck);
     // portholes along both sides, two rows
     const ph = new THREE.InstancedMesh(geo('porthole', () => new THREE.CircleGeometry(0.22, 12)), glow('porthole', 0x1a2026, 0xffc070, 1.4), 400); let pc = 0; const dm = new THREE.Object3D();
@@ -1464,6 +1465,23 @@ const W3 = (() => {
   function sidewalk(st, rowZ) {
     if (st.ground === 'cobble' || st.fam === 'western' || st.fam === 'english' || st.fam === 'hongkong') { box(120, 0.16, 4, mat('pave', () => M({ map: stoneTex('#9a948a') })), 0, 0.08, rowZ - 2, false); box(120, 0.2, 0.3, mat('kerb', () => M({ color: 0x8a8478 })), 0, 0.1, rowZ - 4, false); }
   }
+
+  // ---------- pass 7: foam along quays and ship wakes ----------
+  function foamMat(speed = 0.3) {
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { t: { value: 0 }, sp: { value: speed }, night: { value: 0 } }]),
+      vertexShader: 'varying vec2 vU; \n#include <fog_pars_vertex>\n void main(){ vU = uv; vec4 mvPosition = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mvPosition; \n#include <fog_vertex>\n }',
+      fragmentShader: 'uniform float t; uniform float sp; uniform float night; varying vec2 vU; \n#include <fog_pars_fragment>\n float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); } void main(){ vec2 q = vec2(vU.x*60.0 - t*sp*3.0, vU.y*4.0 + sin(vU.x*30.0+t)*0.3); float f = n(q*1.7)*0.6 + n(q*4.1)*0.4; float edge = smoothstep(0.0,0.25,vU.y)*smoothstep(1.0,0.5,vU.y); float a = smoothstep(0.45,0.8,f)*edge*0.8; gl_FragColor = vec4(vec3(0.95,0.97,1.0)*mix(1.0,0.25,night), a); \n#include <fog_fragment>\n }' });
+    tickers.push(tt => { m.uniforms.t.value = tt; if (sky) m.uniforms.night.value = sky.material.uniforms.night.value; });
+    return m;
+  }
+  function quayFoam() { const f = new THREE.Mesh(new THREE.PlaneGeometry(260, 1.6), foamMat(0.15)); f.rotation.x = -Math.PI / 2; f.position.set(0, -1.32, -4.75); scene.add(f); }
+  function shipWake(len, beam, wy) {
+    const fm = foamMat(1.2);
+    for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.6, 5, 1, 1), fm); w.rotation.x = -Math.PI / 2; w.position.set(-len * 0.35, wy + 0.08, sz * (beam / 2 + 2.2)); w.rotation.z = sz * 0.03; scene.add(w); }
+    const aft = new THREE.Mesh(new THREE.PlaneGeometry(260, beam * 1.4), fm); aft.rotation.x = -Math.PI / 2; aft.position.set(-len / 2 - 130, wy + 0.06, 0); scene.add(aft);
+    const bow = new THREE.Mesh(new THREE.PlaneGeometry(10, beam * 1.3), foamMat(2.0)); bow.rotation.x = -Math.PI / 2; bow.position.set(len / 2 - 2, wy + 0.1, 0); scene.add(bow);
+  }
   // ---------- backdrops ----------
   function backdrop(st) {
     if (st.peak || st.hills || st.cliffs) {
@@ -1487,7 +1505,7 @@ const W3 = (() => {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 70); ground.receiveShadow = true; scene.add(ground);
     if (!station) {
       addWater(-1.4, st === STY.english || st === STY.french || st === STY.stone ? '#3d5250' : st === STY.italian ? '#1e3448' : '#2f6a78');
-      quay(st);
+      quay(st); quayFoam();
     } else if (nid === 'jerusalem') {
       // the Old City wall (no railway reached Jerusalem until 1892)
       const wm2 = mat('citywall', () => M({ map: stoneTex('#d8c8a0') }));
@@ -1580,6 +1598,7 @@ const W3 = (() => {
     const shp = ship(0, 0, 120, 15, lineFor(spec.carrier), { funnels: spec.funnels || 2, hullH: 7 });
     shp.g.position.y = -3 + 0; // waterline
     const dy = shp.deckY - 3;
+    if (!spec.canal) shipWake(120, 15, -3);
     // colliders: deckhouses
     shp.houses.forEach(([hx, hl, hw]) => colliders.push({ x0: hx - hl / 2, x1: hx + hl / 2, z0: -hw / 2, z1: hw / 2 }));
     bounds = { x0: -52, x1: 50, z0: -7.0, z1: 7.0, y: dy };
