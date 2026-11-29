@@ -43,7 +43,7 @@ const W3 = (() => {
     colonial: { shops: true, balustrade: true, frame: '#3a4a3a', plinth: '#a89878', trim: '#f4efe4', fam: 'colonial', walls: ['#f2eadb', '#e8d9bd', '#f0e0c8', '#efe2d0'], tex: 'plaster', roof: 'hip', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#b0784e', fog: '#d8d4b8', sky: ['#6aa0cf', '#e8e2c8'], tree: 'palm', cloth: ['#f4f1e8', '#e8e0c8', '#c25a2a', '#2a5a8a'], hat: 'topi', arcade: true },
     straits: { shops: true, frame: '#2a4a3a', plinth: '#8a6a50', trim: '#f2ead8', fam: 'straits', walls: ['#e6c9a8', '#d8e0c0', '#e8b9a8', '#c9d8e0', '#f0e2b0'], tex: 'plaster', roof: 'gable', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#a87a52', fog: '#cfd8c4', sky: ['#6c9fca', '#e4e4cc'], tree: 'palm', cloth: ['#3a4a6a', '#f2efe6', '#2a2a2a', '#8a3a2a'], hat: 'conical', arcade: true, lanterns: true },
     hongkong: { quoins: true, arched: true, balustrade: true, shops: true, frame: '#2a3a2a', plinth: '#7a7468', trim: '#e2dccd', fam: 'hongkong', walls: ['#c9c3b5', '#d8d2c4', '#bfb6a6', '#d2c8b4'], tex: 'stone', roof: 'flat', floors: [3, 4], ground: 'cobble', fog: '#b8c0b8', sky: ['#7d9fbf', '#dcdcd0'], tree: 'palm', cloth: ['#2a3550', '#3a3a3a', '#f2efe6', '#5a4a3a'], hat: 'conical', verandah: true, peak: '#4f6b3e', junks: true },
-    japan: { lattice: true, frame: '#2a1d14', fam: 'japan', walls: ['#5a3d2b', '#6b4a33', '#4a3326'], tex: 'wood', roof: 'curved', roofCol: '#383c42', floors: [1, 2], ground: 'dirt', groundCol: '#8a7a62', fog: '#b9c2c6', sky: ['#89a9c6', '#e4e2d8'], tree: 'pine', cloth: ['#2a3550', '#5a3a4a', '#3a4a3a', '#1a1a2a'], hat: 'none', lanterns: true, fuji: true },
+    japan: { lattice: true, frame: '#2a1d14', fam: 'japan', walls: ['#5a3d2b', '#6b4a33', '#4a3326'], tex: 'wood', roof: 'curved', roofCol: '#383c42', floors: [1, 2], ground: 'dirt', groundCol: '#8a7a62', fog: '#b9c2c6', sky: ['#89a9c6', '#e4e2d8'], tree: 'pine', cloth: ['#2a3550', '#5a3a4a', '#3a4a3a', '#1a1a2a'], hat: 'none', lanterns: true, fuji: true, hills: '#4e6a44' },
     sf: { sash: true, shops: true, frame: '#f2eee4', plinth: '#6a5a4a', fam: 'western', walls: ['#d8c9a0', '#b8c4c8', '#e0d0b8', '#c8a888'], tex: 'wood', roof: 'flat', floors: [2, 3], ground: 'cobble', fog: '#b4bcc2', sky: ['#a9bccc', '#e0e0d8'], fogDensity: 0.016, tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b'], hat: 'bowler', cornice: true, hills: '#7a8a6a' },
     wood: { sash: true, shops: true, frame: '#f2eee4', plinth: '#5a4a3a', fam: 'western', walls: ['#a88b6a', '#b89b7a', '#8a6e52'], tex: 'wood', roof: 'gable', roofCol: '#4a4038', floors: [1, 2], ground: 'dirt', groundCol: '#6a5a48', fog: '#a9b4b6', sky: ['#8ea8b8', '#d8dcd8'], tree: 'pine', cloth: ['#2b2b30', '#4a3b2b'], hat: 'bowler', hills: '#3e5a44' },
     stone: { quoins: true, sash: true, shops: true, frame: '#e8e0d0', plinth: '#5a5a58', fam: 'western', walls: ['#9a968e', '#8a8680', '#a8a296'], tex: 'stone', roof: 'mansard', roofCol: '#4b5058', floors: [3, 4], ground: 'snow', fog: '#c4cad0', sky: ['#a4b2bf', '#e4e6e8'], tree: null, cloth: ['#2b2b30', '#3a3226', '#202020'], hat: 'fur', snow: true },
@@ -445,6 +445,105 @@ const W3 = (() => {
   function walker(st, path) { const p = person(path[0][0], path[0][1], st); npcs.push(Object.assign(p, { path, seg: 0, t: R(), speed: 0.9 + R() * 0.6, phase: R() * 6 })); }
   function venueMarker(x, y, z) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), M({ color: 0xc0281a, emissive: 0xc0281a, emissiveIntensity: 0.6 })); m.position.set(x, y, z); scene.add(m); tickers.push(t => { m.rotation.y = t * 2; m.position.y = y + Math.sin(t * 3) * 0.08; }); return m; }
 
+  // ---------- pass 3: quays, cargo, harbor craft, landmarks ----------
+  function quay(st) {
+    const qm = mat('quaywall', () => M({ map: stoneTex('#7e786c') }));
+    box(260, 3.4, 3, qm, 0, -1.7, -2.5, false);
+    box(260, 0.35, 1.1, mat('coping', () => M({ map: stoneTex('#a8a094') })), 0, 0.02, -3.6, false);
+    box(260, 0.5, 0.08, mat('weed', () => M({ color: 0x2c3a2a, roughness: 1 })), 0, -1.2, -4.05, false);
+    for (let x = -96; x <= 96; x += 9) { const b = new THREE.Mesh(geo('bollard', () => lathe([[0.001, 0], [0.26, 0], [0.22, 0.45], [0.3, 0.6], [0.28, 0.7], [0.001, 0.72]])), mat('bollardm', () => M({ color: 0x1c1c1c, metalness: 0.5, roughness: 0.5 }))); b.position.set(x, 0.2, -3.3); b.castShadow = true; add(b); }
+  }
+  function crane(x, z) {
+    const wm = mat('cranewood', () => M({ map: woodTex('#5a4630', 'crw') })), iron = mat('iron', () => M({ color: 0x1e1e1e, metalness: 0.5, roughness: 0.5 }));
+    box(3, 0.6, 3, mat('cranebase', () => M({ map: stoneTex('#8a8478') })), x, 0.3, z, true, true);
+    box(0.5, 9, 0.5, wm, x, 5, z, true);
+    const jib = box(0.35, 11, 0.35, wm, x, 7, z - 3.2, true); jib.rotation.x = 0.7;
+    box(0.06, 6, 0.06, iron, x, 6.3, z - 7.2, false); box(0.7, 0.5, 0.5, mat('crate', () => M({ map: woodTex('#9a7a52', 'cr') })), x, 3.1, z - 7.2, true);
+  }
+  function cargo(st, x, z) {
+    const k = R();
+    if (st.fam === 'egypt' || st.fam === 'aden') { if (k < 0.5) { const c = new THREE.Mesh(geo('coal', () => new THREE.ConeGeometry(2.4, 1.8, 10)), mat('coalm', () => M({ color: 0x18181a, roughness: 1, flatShading: true }))); c.position.set(x, 0.9, z); c.castShadow = true; add(c); colliders.push({ x0: x - 2, x1: x + 2, z0: z - 2, z1: z + 2 }); return; } }
+    if (k < 0.4) { // sacks
+      const sm = mat('sack', () => M({ color: 0xb8a078, roughness: 1 })); for (let i = 0; i < 9; i++) { const s = new THREE.Mesh(geo('sackg', () => new THREE.CapsuleGeometry(0.28, 0.5, 4, 8).rotateZ(Math.PI / 2)), sm); s.position.set(x + (i % 3) * 0.75 - 0.75, 0.3 + Math.floor(i / 3) * 0.48, z + (Math.floor(i / 3) % 2) * 0.2); s.scale.set(1, 0.75, 1); s.castShadow = true; add(s); } colliders.push({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.6, z1: z + 0.8 });
+    } else if (k < 0.75) { // bales or tea chests
+      const tea = st.fam === 'straits' || st.fam === 'hongkong' || st.fam === 'colonial'; const bm = tea ? mat('teachest', () => M({ map: canvasTex('teac', 32, 32, (g, w, h) => { g.fillStyle = '#a07a4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a3a1a'; g.font = 'bold 10px serif'; g.fillText('茶', 10, 20); g.strokeStyle = '#6a4a2a'; g.strokeRect(1, 1, w - 2, h - 2); }) })) : mat('bale', () => M({ color: 0xd8ccae, roughness: 1 }));
+      for (let i = 0; i < 6; i++) box(0.9, 0.75, 0.9, bm, x + (i % 3) * 0.95 - 0.95, 0.38 + Math.floor(i / 3) * 0.76, z, true); if (!tea) for (let i = 0; i < 3; i++) box(0.95, 0.06, 0.94, trimMat('#5a4a3a'), x + i * 0.95 - 0.95, 0.45, z, false);
+      colliders.push({ x0: x - 1.5, x1: x + 1.5, z0: z - 0.5, z1: z + 0.5 });
+    } else { crate(x, z, 1.1); crate(x + 1.3, z, 0.9); barrel(x - 1.3, z + 0.3); }
+  }
+  function felucca(x, z, rot) {
+    const g = new THREE.Group(); const hm = M({ color: 0x6a4a2e });
+    const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 6, 4, 10).rotateZ(Math.PI / 2), hm); h.scale.set(1, 0.5, 0.8); g.add(h);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 6, 6), hm); mast.position.set(1, 3, 0); g.add(mast);
+    const sh = new THREE.Shape(); sh.moveTo(-4, 0.5); sh.lineTo(4.5, 7.5); sh.lineTo(2, 0.8); sh.closePath();
+    const sail = new THREE.Mesh(new THREE.ShapeGeometry(sh), M({ color: 0xece4d0, side: THREE.DoubleSide })); sail.position.set(0, 0.6, 0.05); g.add(sail);
+    g.position.set(x, -1.2, z); g.rotation.y = rot; g.traverse(o => o.castShadow = true); scene.add(g); movers.push({ o: g, bob: R() * 6, base: -1.2 });
+  }
+  function outrigger(x, z, rot) {
+    const g = new THREE.Group(); const hm = M({ color: 0x5a4028 });
+    const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 6, 4, 8).rotateZ(Math.PI / 2), hm); g.add(h);
+    const fl = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 4, 4, 6).rotateZ(Math.PI / 2), hm); fl.position.z = 2.2; g.add(fl);
+    for (const sx of [-1.2, 1.2]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 5).rotateX(Math.PI / 2), hm); b.position.set(sx, 0.35, 1.1); g.add(b); }
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.6), M({ color: 0xc8a878, side: THREE.DoubleSide })); sail.position.set(0, 2.2, 0); sail.rotation.y = Math.PI / 2 + 0.3; g.add(sail);
+    g.position.set(x, -1.2, z); g.rotation.y = rot; scene.add(g); movers.push({ o: g, bob: R() * 6, base: -1.2 });
+  }
+  function sampan(x, z, rot) {
+    const g = new THREE.Group(); const hm = M({ color: 0x6a5038 });
+    const h = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, 1.6), hm); g.add(h);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 2.2, 10, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), M({ color: 0x8a7048, side: THREE.DoubleSide })); roof.rotation.set(0, Math.PI / 2, 0); roof.position.set(0.3, 0.3, 0); g.add(roof);
+    const p = person(0, 0, { fam: 'straits', cloth: ['#3a4a6a'] }, { kind: 'tunic' }); scene.remove(p.g); p.g.position.set(-2.1, 0.3, 0); p.g.scale.setScalar(0.95); g.add(p.g);
+    g.position.set(x, -1.2, z); g.rotation.y = rot; scene.add(g); movers.push({ o: g, bob: R() * 6, base: -1.2 });
+  }
+  function harborCraft(st) {
+    const f = st.fam;
+    for (let i = 0; i < 6; i++) { const x = rr(-110, 110), z = rr(-70, -22), r = R() * 6;
+      if (f === 'egypt' || f === 'aden' || f === 'levant') felucca(x, z, r);
+      else if (f === 'colonial') outrigger(x, z, r);
+      else if (f === 'straits' || f === 'hongkong' || f === 'japan') sampan(x, z, r);
+      else rowboat(x, z, r); }
+  }
+  function tower(x, z, w, h, m, top, clock) {
+    box(w, h, w, m, x, h / 2, z, true, x > -56 && x < 56 && z < 64);
+    box(w + 0.6, 0.6, w + 0.6, trimMat('#d8d0c0'), x, h, z, true);
+    if (clock) for (const [dx, dz, ry] of [[0, -w / 2 - 0.06, Math.PI], [0, w / 2 + 0.06, 0], [-w / 2 - 0.06, 0, -Math.PI / 2], [w / 2 + 0.06, 0, Math.PI / 2]]) { const c = new THREE.Mesh(geo('clockface', () => new THREE.CircleGeometry(w * 0.32, 24)), mat('clockm', () => M({ map: canvasTex('clock', 128, 128, (g) => { g.fillStyle = '#f2ecd8'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 6; g.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillStyle = '#1a1a1a'; g.fillRect(64 + Math.sin(a) * 50 - 3, 64 - Math.cos(a) * 50 - 3, 6, 6); } g.lineWidth = 5; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 26); g.moveTo(64, 64); g.lineTo(92, 70); g.stroke(); }) }))); c.position.set(x + dx, h - w * 0.6, z + dz); c.rotation.y = ry; add(c); }
+    if (top === 'spire') { const s = new THREE.Mesh(new THREE.ConeGeometry(w * 0.62, h * 0.7, 8), mat('slate', () => M({ color: 0x4b5058 }))); s.position.set(x, h + h * 0.35 + 0.3, z); s.castShadow = true; add(s); }
+    else if (top === 'pyramid') { const s = new THREE.Mesh(new THREE.ConeGeometry(w * 0.75, w * 1.2, 4).rotateY(Math.PI / 4), mat('slate', () => M({ color: 0x4b5058 }))); s.position.set(x, h + w * 0.6 + 0.3, z); add(s); }
+    else if (top === 'dome') { const s = new THREE.Mesh(new THREE.SphereGeometry(w * 0.55, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), m); s.position.set(x, h + 0.3, z); add(s); }
+    else if (top === 'crenel') { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const a = [[-1, 0], [1, 0], [0, -1], [0, 1]][i]; const off = (j - 1) * w / 3; box(0.9, 1.2, 0.9, m, x + (a[0] ? a[0] * w / 2 : off), h + 0.9, z + (a[1] ? a[1] * w / 2 : off), true); } }
+    else if (top === 'lantern') { const l = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, 3, 8), glow('lighthouse', 0xfff4d0, 0xfff0b0, 3.0)); l.position.set(x, h + 1.8, z); add(l); const c = new THREE.Mesh(new THREE.ConeGeometry(w * 0.45, 2, 8), trimMat('#2a2a2a')); c.position.set(x, h + 4.2, z); add(c); }
+  }
+  function landmark(nid, st) {
+    const stone = mat('lmstone', () => M({ map: stoneTex('#c8c0ae') })), white = mat('lmwhite', () => M({ map: plasterTex('#f0ebe0') })), brick = mat('lmbrick', () => M({ map: brickTex('#8a4b38') }));
+    switch (nid) {
+      case 'portsaid': box(4, 1.2, 160, stone, -84, -0.6, -80, true); tower(-84, -150, 5, 50, mat('concrete', () => M({ map: plasterTex('#d8d2c4') })), 'lantern'); break; // lighthouse of 1869 on the breakwater
+      case 'calais': box(4, 1.2, 120, stone, -80, -0.6, -60, true); tower(-80, -110, 4, 26, white, 'lantern'); break;
+      case 'hongkong': tower(0, 66, 3.2, 24, white, 'spire', true); break; // Pedder Street clock tower, 1862
+      case 'colombo': tower(-38, 66, 4, 26, white, 'lantern', true); break; // clock tower lighthouse, 1857
+      case 'singapore': tower(34, 96, 5, 22, white, 'spire'); box(12, 12, 26, white, 34, 6, 112, true); break; // St Andrew's Cathedral
+      case 'southampton': { box(14, 10, 5, stone, 0, 5, 66, true); box(4, 5, 5.2, mat('archdark', () => M({ color: 0x1a1612 })), 0, 2.5, 66, false); for (let i = 0; i < 7; i++) box(1, 1.2, 5, stone, -6 + i * 2, 10.6, 66, true); break; } // the Bargate
+      case 'london': { const dm = new THREE.Mesh(new THREE.SphereGeometry(18, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat('stpauls', () => M({ color: 0x9aa0a0 }))); dm.position.set(60, 40, 260); add(dm); box(40, 40, 40, stone, 60, 20, 260, false); tower(60, 260, 4, 66, stone, 'pyramid'); break; } // St Paul's
+      case 'boulogne': tower(30, 120, 10, 30, stone, 'dome'); break;
+      case 'amiens': { box(40, 40, 90, stone, 0, 20, 170, true); tower(0, 126, 6, 60, stone, 'spire'); tower(-14, 124, 7, 50, stone, 'crenel'); tower(14, 124, 7, 50, stone, 'crenel'); break; } // cathedral
+      case 'paris': { // Eiffel Tower, completed 1889
+        const im = mat('eiffel', () => M({ color: 0x6a4a3a, metalness: 0.3, roughness: 0.7 })); const ex = -70, ez = 300;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 3, 60, 4), im); leg.position.set(ex + sx * 14, 28, ez + sz * 14); leg.rotation.set(sz * 0.28, 0, -sx * 0.28); add(leg); }
+        box(36, 2, 36, im, ex, 56, ez, false); const mid = new THREE.Mesh(new THREE.CylinderGeometry(4, 12, 60, 4).rotateY(Math.PI / 4), im); mid.position.set(ex, 86, ez); add(mid); box(14, 1.6, 14, im, ex, 116, ez, false);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 4, 150, 4).rotateY(Math.PI / 4), im); top.position.set(ex, 191, ez); add(top); break; }
+      case 'brindisi': { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 18, 16), mat('marble', () => M({ color: 0xe8e2d4 }))); c.position.set(46, 9.4, 12); c.castShadow = true; add(c); box(2.4, 0.8, 2.4, stone, 46, 0.4, 12, true, true); box(2.2, 1, 2.2, mat('marble', () => M({ color: 0xe8e2d4 })), 46, 19, 12, true); break; } // Roman column
+      case 'newyork': { const bm = mat('bridge', () => M({ map: stoneTex('#a89a84') })); for (const bx of [-260, -60]) { box(14, 84, 12, bm, bx, 42, -520, false); box(14, 18, 12.5, mat('archdark', () => M({ color: 0x1a1612 })), bx, 60, -520, false); } box(500, 3, 10, mat('iron', () => M({ color: 0x1e1e1e })), -160, 40, -520, false); for (let i = 0; i < 26; i++) box(rr(20, 40), rr(14, 60), 20, mat('mnh' + (i % 3), () => M({ color: ['#6a5a50', '#7a6a5e', '#5a4e48'][i % 3] })), -420 + i * 32, 10, -720, false); break; } // Brooklyn Bridge and Manhattan
+      case 'jerusalem': { tower(-46, -14, 9, 24, stone, 'crenel'); const oct = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 11, 8), mat('domerock', () => M({ color: 0x5a7aa0 }))); oct.position.set(90, 22, -170); add(oct); const dm = new THREE.Mesh(new THREE.SphereGeometry(8, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('gold', () => M({ color: 0xc8a040, metalness: 0.8, roughness: 0.3 }))); dm.position.set(90, 33, -170); add(dm); box(18, 6, 18, stone, 90, 30, -170, false); break; } // Tower of David; Dome of the Rock
+      case 'chicago': tower(0, 150, 14, 80, stone, 'pyramid', true); break; // Board of Trade
+      case 'montreal': { tower(14, 130, 8, 50, stone, 'pyramid'); tower(36, 130, 8, 50, stone, 'pyramid'); box(14, 30, 30, stone, 25, 15, 140, true); break; } // Notre-Dame
+      case 'bombay': tower(0, 130, 8, 70, mat('lmbuff', () => M({ map: stoneTex('#c8b48a') })), 'spire', true); break; // Rajabai Tower, 1878
+      case 'calcutta': tower(-30, 140, 7, 40, white, 'dome'); break;
+      case 'liverpool': case 'queenstown': case 'havre': tower(20, 130, 6, 34, stone, 'spire'); break;
+      case 'aden': case 'yokohama': case 'sanfrancisco': case 'vancouver': break;
+      default: break;
+    }
+  }
+  function sidewalk(st, rowZ) {
+    if (st.ground === 'cobble' || st.fam === 'western' || st.fam === 'english' || st.fam === 'hongkong') { box(120, 0.16, 4, mat('pave', () => M({ map: stoneTex('#9a948a') })), 0, 0.08, rowZ - 2, false); box(120, 0.2, 0.3, mat('kerb', () => M({ color: 0x8a8478 })), 0, 0.1, rowZ - 4, false); }
+  }
   // ---------- backdrops ----------
   function backdrop(st) {
     if (st.peak || st.hills || st.cliffs) {
@@ -468,8 +567,7 @@ const W3 = (() => {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 70); ground.receiveShadow = true; scene.add(ground);
     if (!station) {
       addWater(-1.4, st === STY.english || st === STY.french || st === STY.stone ? '#3d5250' : st === STY.italian ? '#1e3448' : '#2f6a78');
-      const qm = mat('quay', () => M({ map: stoneTex('#8a8478') })); box(240, 1.6, 4, qm, 0, -0.8 + 0.01, -2, false);
-      for (let x = -50; x <= 50; x += 8) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.6, 10), M({ color: 0x1e1e1e })); b.position.set(x, 0.3, -0.5); scene.add(b); }
+      quay(st);
     } else if (nid === 'jerusalem') {
       // the Old City wall (no railway reached Jerusalem until 1892)
       const wm2 = mat('citywall', () => M({ map: stoneTex('#d8c8a0') }));
@@ -514,22 +612,27 @@ const W3 = (() => {
     if (st.tree === 'palm') for (let i = 0; i < 9; i++) palm(rr(-50, 50), rr(7, 12));
     if (st.tree === 'pine') for (let i = 0; i < 5; i++) pine(rr(-50, 50), rr(8, 12));
     if (st.tree === 'olive') for (let i = 0; i < 6; i++) olive(rr(-50, 50), rr(8, 12));
-    if (!station) { for (let i = 0; i < 10; i++) R() < 0.5 ? crate(rr(-50, 50), rr(2.5, 6), rr(0.8, 1.2)) : barrel(rr(-50, 50), rr(2.5, 6)); }
+    if (!station) { for (let i = 0; i < 7; i++) cargo(st, rr(-50, 50), rr(-1.5, 3.5)); crane(-44, -2.4); crane(30, -2.4); building(st, -70, -1, 20, 14, 1, { col: '#8a7a68' }); building(st, 72, -1, 20, 14, 1, { col: '#8a7a68' }); }
+    sidewalk(st, rowZ);
+    landmark(nid, st);
     mergeStatic(cityRoot); cityRoot = null;
     // ships and boats
     if (!station && spec.ship) {
-      const shp = ship(14, -16, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2 });
-      // gangway
-      const gw = box(2, 0.2, 9, mat('gang', () => M({ color: 0x6a5238 })), 4, 3.5, -5.5, true); gw.rotation.x = -0.42;
+      const shp = ship(14, -11.6, 110, 14, lineFor(spec.ship), { funnels: spec.funnels || 2 }); shp.g.position.y = -3;
+      // gangway with handrails, running up along the ship's side
+      const gw = new THREE.Group(); const gm = mat('gang', () => M({ map: woodTex('#6a5238', 'gw') }));
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.15, 1.3), gm); gw.add(plank);
+      for (const sz of [-0.62, 0.62]) { const r1 = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.06, 0.06), mat('iron', () => M({ color: 0x1e1e1e }))); r1.position.set(0, 1.0, sz); gw.add(r1); for (let k = 0; k < 8; k++) { const st2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.05), r1.material); st2.position.set(-5 + k * 1.4, 0.5, sz); gw.add(st2); } }
+      gw.position.set(3, 2.1, -3.75); gw.rotation.z = 0.37; gw.traverse(o => o.castShadow = true); scene.add(gw);
     }
-    if (!station) { for (let i = 0; i < 6; i++) rowboat(rr(-80, 80), rr(-30, -8), R() * 3); if (st.junks) for (let i = 0; i < 7; i++) junk(rr(-140, 140), rr(-140, -45), rr(0.8, 1.3), R() * 3); if (n.style === 'colonial' || n.style === 'straits') for (let i = 0; i < 4; i++) junk(rr(-140, 140), rr(-160, -60), 0.7, R() * 3); }
+    if (!station) { harborCraft(st); if (st.junks) for (let i = 0; i < 7; i++) junk(rr(-140, 140), rr(-140, -45), rr(0.8, 1.3), R() * 3); if (n.style === 'colonial' || n.style === 'straits') for (let i = 0; i < 4; i++) junk(rr(-140, 140), rr(-160, -60), 0.7, R() * 3); }
     // other ships at anchor
     if (!station) for (let i = 0; i < 2; i++) ship(rr(-300, 300), rr(-260, -160), 80, 11, 'generic', { funnels: 1, masts: 2 });
     // NPC walkers
     for (let i = 0; i < 22; i++) { const z1 = rr(3, 14); const a = rr(-50, 50), b = rr(-50, 50); walker(st, [[a, z1], [b, z1 + rr(-2, 2)]]); }
     for (let i = 0; i < 6; i++) { const xx = (R() < 0.5 ? -1 : 1) * rr(1.5, 4); walker(st, [[xx, 16], [xx, 58]]); }
     // standing groups chatting by the shops and the quay
-    for (let k = 0; k < 7; k++) { const cx = rr(-46, 46), cz = R() < 0.5 ? rr(13, 15) : rr(2.5, 4); const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; const p = person(cx + Math.cos(a) * 0.7, cz + Math.sin(a) * 0.7, st); p.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); idlers.push(p); colliders.push({ x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1 }); } }
+    for (let k = 0; k < 7; k++) { let cx = rr(-46, 46); const cz = R() < 0.5 ? rr(13, 15) : rr(2.5, 4); if (Math.abs(cx + 30) < 6) cx += 14; const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; const p = person(cx + Math.cos(a) * 0.7, cz + Math.sin(a) * 0.7, st); p.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); idlers.push(p); colliders.push({ x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1 }); } }
     // interactive people
     (spec.people || []).forEach((pp, i) => { const px = -16 + i * 21 + rr(-2, 2), pz = 9 + rr(-1, 2); const p = person(px, pz, st, { hat: pp.hat }); p.g.rotation.y = -Math.PI / 2 + R(); idlers.push(p); venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, 2.3, pz); });
     venuesAll.forEach(v => { if (v.x != null) venues.push({ key: v.key, label: v.label, x: v.x, z: v.z, r: 2.6 }); });
@@ -645,7 +748,7 @@ const W3 = (() => {
       const sw = Math.sin(t * 6 * n.speed + n.phase) * 0.45; if (n.legL) { n.legL.rotation.x = sw; n.legR.rotation.x = -sw; } n.armL.rotation.x = -sw * 0.6; if (n.kind !== 'woman' || n.armR.rotation.x > -1) n.armR.rotation.x = sw * 0.6; if (n.skirt) n.skirt.rotation.z = sw * 0.06; n.body.position.y = Math.abs(Math.cos(t * 6 * n.speed + n.phase)) * 0.025;
     });
     idlers.forEach(p => { p.head.rotation.y = Math.sin(t * 0.5 + p.idle) * 0.5; p.body.rotation.z = Math.sin(t * 1.3 + p.idle) * 0.015; p.armL.rotation.x = Math.sin(t * 0.9 + p.idle) * 0.15; });
-    movers.forEach(m => { m.o.position.y = -0.8 + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
+    movers.forEach(m => { m.o.position.y = (m.base != null ? m.base : -0.8) + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
     tickers.forEach(f => f(t));
     if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 20; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
     // nearest venue
