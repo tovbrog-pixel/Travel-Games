@@ -366,7 +366,7 @@ function enterTravelScene() {
       people: [{ key: 'npc_rumor', label: 'A fellow passenger' }, { key: 'npc_local', label: 'A ship\'s officer' }] });
   } else {
     const mo = p.m; const winter = mo === 11 || mo <= 1;
-    W3.buildTrain({ carrier: L.carrier, hour, snow: winter && (reg === 'us' || /indianmail|parismail|w_mail/.test(L.id) && false), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
+    W3.buildTrain({ carrier: L.carrier, hour, snow: winter && reg === 'us' && !/santafe|special/.test(L.id), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
   }
   $('#travelbar').hidden = false; updateTravelBar(); updateHUD();
 }

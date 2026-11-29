@@ -659,9 +659,7 @@ const W3 = (() => {
       const rail = mat('rail', () => M({ color: 0x5a5a5a, metalness: 0.6, roughness: 0.4 }));
       for (const rz of [-3.2, -1.8]) box(200, 0.12, 0.1, rail, 0, 0.06, rz, false);
       for (let x = -100; x < 100; x += 1.2) box(0.25, 0.08, 2.6, mat('tie', () => M({ color: 0x4a3a2a })), x, 0.02, -2.5, false);
-      // a train waiting
-      const tg = mat('carr', () => M({ color: 0x5a2a20 })); for (let i = 0; i < 5; i++) { box(13, 3.3, 2.9, tg, -30 + i * 14, 2.1, -2.5, true, false); box(13.4, 0.25, 3.1, mat('carrroof', () => M({ color: 0x3a3a3a })), -30 + i * 14, 3.85, -2.5, false); }
-      const lc = mat('loco', () => M({ color: 0x1a1a1a, metalness: 0.4, roughness: 0.5 })); const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 8, 16), lc); boiler.rotation.z = Math.PI / 2; boiler.position.set(43, 2.2, -2.5); boiler.castShadow = true; scene.add(boiler); box(3, 3.4, 2.8, lc, 48.5, 2.2, -2.5, true); const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 1.8, 10), lc); stack.position.set(40, 3.9, -2.5); scene.add(stack);
+      stationTrain(n.region);
       colliders.push({ x0: -120, x1: 120, z0: -6, z1: -1.2 });
     }
     // street layout
@@ -763,41 +761,78 @@ const W3 = (() => {
     running = true;
   }
 
-  // ---------- TRAIN ----------
+  // ---------- TRAIN (pass 5: Pullman car, scenery both sides) ----------
   let trainScroll = null;
+  function sceneryItem(kind, spec, x, z) {
+    const g = new THREE.Group();
+    if (kind === 'tree') { if (spec.desert) { const c = new THREE.Mesh(geo('yucca', () => new THREE.CylinderGeometry(0.2, 0.3, 3, 6)), mat('yuccat', () => M({ color: 0x6a5a3a }))); c.position.y = 1.5; g.add(c); for (let i = 0; i < 3; i++) { const a = new THREE.Mesh(geo('yuccaarm', () => new THREE.CylinderGeometry(0.15, 0.18, 1.6, 6)), c.material); a.position.set(Math.cos(i * 2.1) * 0.6, 3, Math.sin(i * 2.1) * 0.6); a.rotation.set(Math.sin(i * 2.1) * 0.6, 0, -Math.cos(i * 2.1) * 0.6); g.add(a); const tuft = new THREE.Mesh(geo('yuccatuft', () => new THREE.SphereGeometry(0.45, 6, 5)), mat('yuccal', () => M({ color: 0x5a6a3a }))); tuft.position.set(Math.cos(i * 2.1) * 1.1, 3.8, Math.sin(i * 2.1) * 1.1); g.add(tuft); } } else { const t = new THREE.Mesh(geo('ttrunk', () => new THREE.CylinderGeometry(0.15, 0.25, 2.2, 6)), mat('ttrunkm', () => M({ color: 0x4a3a2a }))); t.position.y = 1.1; g.add(t); const c = new THREE.Mesh(geo(spec.snow ? 'tcone' : 'tball', () => spec.snow ? new THREE.ConeGeometry(2, 6, 7) : new THREE.SphereGeometry(2.2, 8, 6)), mat(spec.snow ? 'tsnow' : 'tleaf', () => M({ color: spec.snow ? 0x3a5040 : 0x4a6a32, flatShading: true }))); c.position.y = spec.snow ? 4.5 : 3.8; g.add(c); if (spec.snow) { const cap = new THREE.Mesh(geo('tcap', () => new THREE.ConeGeometry(1.2, 2, 7)), mat('snowm', () => M({ color: 0xf2f4f8 }))); cap.position.y = 6.6; g.add(cap); } } }
+    else if (kind === 'farm') { const wc = pick(['#c8b088', '#e8e0d0', '#9a3a2a', '#b8a888']); const hse = new THREE.Mesh(geo('farmh', () => new THREE.BoxGeometry(6, 4, 5)), mat('farm' + wc, () => M({ map: woodTex(wc, 'clap') }))); hse.position.y = 2; g.add(hse); const roof = new THREE.Mesh(geo('farmr', () => new THREE.ConeGeometry(4.6, 2.6, 4).rotateY(Math.PI / 4)), mat('farmroof', () => M({ color: spec.snow ? 0xe8ecf0 : 0x5a4a3a }))); roof.position.y = 5.3; roof.scale.set(1.05, 1, 0.85); g.add(roof); const barn = new THREE.Mesh(geo('barn', () => new THREE.BoxGeometry(8, 6, 7)), mat('barnm', () => M({ map: woodTex('#8a2a1e', 'barn') }))); barn.position.set(11, 3, 2); g.add(barn); const silo = new THREE.Mesh(geo('silo', () => new THREE.CylinderGeometry(1.4, 1.4, 9, 10)), mat('silom', () => M({ color: 0x9a948a }))); silo.position.set(17, 4.5, 3); g.add(silo); }
+    else if (kind === 'fence') { for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(geo('fpost', () => new THREE.BoxGeometry(0.12, 1.2, 0.12)), mat('fwood', () => M({ color: 0x6a5a48 }))); p.position.set(i * 2.5, 0.6, 0); g.add(p); } for (const y of [0.5, 1.0]) { const r = new THREE.Mesh(geo('frail', () => new THREE.BoxGeometry(25, 0.08, 0.06).translate(11.25, 0, 0)), mat('fwood', () => M({ color: 0x6a5a48 }))); r.position.y = y; g.add(r); } }
+    else if (kind === 'station') { const sm = mat('stn', () => M({ map: woodTex('#c8a878', 'stn') })); const b = new THREE.Mesh(geo('stnb', () => new THREE.BoxGeometry(12, 4, 6)), sm); b.position.y = 2; g.add(b); const r = new THREE.Mesh(geo('stnr', () => new THREE.BoxGeometry(16, 0.3, 9)), mat('stnroof', () => M({ color: 0x4a3a2a }))); r.position.y = 4.3; g.add(r); const pl = new THREE.Mesh(geo('stnp', () => new THREE.BoxGeometry(40, 0.5, 4)), mat('plat', () => M({ map: stoneTex('#9a948a') }))); pl.position.set(0, -0.95, -4.5); g.add(pl); const tank = new THREE.Mesh(geo('wtank', () => new THREE.CylinderGeometry(2.4, 2.4, 3.5, 12)), mat('tank', () => M({ map: woodTex('#7a5a3a', 'tank') }))); tank.position.set(20, 6, 0); g.add(tank); for (const sx of [-1.8, 1.8]) for (const sz of [-1.8, 1.8]) { const l = new THREE.Mesh(geo('tleg', () => new THREE.BoxGeometry(0.25, 4.5, 0.25)), mat('fwood', () => M({ color: 0x6a5a48 }))); l.position.set(20 + sx, 2.0, sz); g.add(l); } const p = person(-3, -3.5, STY.american); scene.remove(p.g); g.add(p.g); p.g.position.y = -0.7; p.g.rotation.y = Math.PI; }
+    g.position.set(x, -1.2, z); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); return g;
+  }
   function buildTrain(spec) {
     reset(); mode = 'train'; R = mulberry32(hashStr(spec.carrier || 'train'));
-    const st = { sky: spec.sky || ['#8aa6c0', '#e0e0d6'], fog: spec.fog || (spec.snow ? '#d4dae0' : '#c8c4b4'), fogDensity: 0.006 };
+    const st = { sky: spec.sky || ['#8aa6c0', '#e0e0d6'], fog: spec.fog || (spec.snow ? '#d4dae0' : spec.desert ? '#e4d4b4' : '#c8c4b4'), fogDensity: 0.005 };
     weatherRain = 0; addSky(st);
-    // ground scrolling
-    const gt = spec.snow ? dirtTex('#e4e8ec') : spec.desert ? dirtTex('#c8a878') : dirtTex('#7a7a52'); gt.repeat.set(60, 60);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.2; ground.receiveShadow = true; scene.add(ground);
-    trainScroll = { tex: gt, speed: spec.speed || 18, items: [] };
-    // poles, trees
-    const pm = M({ color: 0x5a4632 });
-    for (let i = 0; i < 24; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 7, 0.2), pm); p.position.set(-200 + i * 18, 2.3, 7); scene.add(p); trainScroll.items.push({ o: p, span: 432 }); }
-    for (let i = 0; i < 70; i++) { const zz = rr(12, 220); const tr = spec.desert ? null : new THREE.Group(); if (!tr) continue; const c = new THREE.Mesh(new THREE.ConeGeometry(rr(1.5, 3), rr(4, 8), 7), M({ color: spec.snow ? 0x3a5040 : 0x3f5a2e })); c.position.y = 2.5; tr.add(c); tr.position.set(rr(-300, 300), -1.2, zz); scene.add(tr); trainScroll.items.push({ o: tr, span: 600, par: 12 / zz }); }
-    // mountains far
-    const lg = new THREE.PlaneGeometry(2400, 300, 120, 12); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 150) / 300) * (spec.mountains ? 120 : 30) * (0.6 + 0.4 * Math.sin(x * 0.006) + 0.2 * Math.sin(x * 0.021))); } lg.computeVertexNormals();
-    const mtn = new THREE.Mesh(lg, M({ color: spec.snow ? 0xc8d0dc : spec.desert ? 0xb08a62 : 0x6a7a62, flatShading: true, roughness: 1 })); mtn.rotation.x = -Math.PI / 2 + 1.3; mtn.rotation.y = Math.PI; mtn.position.set(0, -20, 650); scene.add(mtn);
-    // compartment
-    const wood = M({ map: woodTex('#6a3e22', 'compwood') }), plush = M({ color: spec.plush || 0x6a1e22, roughness: 1 });
-    const L = 4.4, Wd = 2.6, Hc = 2.5;
-    box(L, 0.1, Wd, wood, 0, 0, 0, false); box(L, 0.1, Wd, M({ color: 0xe8dcc0 }), 0, Hc, 0, false);
-    box(L, Hc, 0.1, wood, 0, Hc / 2, -Wd / 2, false); // corridor side wall
-    // window wall with openings (z = +Wd/2)
-    box(L, 0.9, 0.1, wood, 0, 0.45, Wd / 2, false); box(L, 0.5, 0.1, wood, 0, Hc - 0.25, Wd / 2, false);
-    for (const x of [-L / 2 + 0.2, -0.0, L / 2 - 0.2]) box(0.4, Hc, 0.1, wood, x, Hc / 2, Wd / 2, false);
-    box(0.1, Hc, Wd, wood, -L / 2, Hc / 2, 0, false); box(0.1, Hc, Wd, wood, L / 2, Hc / 2, 0, false);
-    for (const x of [-L / 2 + 0.45, L / 2 - 0.45]) { box(0.7, 0.45, Wd - 0.3, plush, x, 0.45, 0, true); box(0.15, 0.8, Wd - 0.3, plush, x + (x < 0 ? -0.3 : 0.3), 1.05, 0, true); }
-    box(0.6, 0.05, 0.5, wood, 0, 0.8, Wd / 2 - 0.35, false);
-    const lampC = new THREE.PointLight(0xffd090, 0.0, 6, 1.5); lampC.position.set(0, Hc - 0.2, 0); lampC.userData.base = 3; scene.add(lampC); lampLights.push(lampC);
-    bounds = { x0: -1.6, x1: 1.6, z0: -0.9, z1: 0.9, y: 0 };
-    P.x = 0; P.z = -0.4; P.y = 1.5; yaw = Math.PI - 0.45; pitch = -0.05;
+    const fieldTex = spec.snow ? dirtTex('#e4e8ec') : spec.desert ? dirtTex('#c8a878') : canvasTex('fields', 256, 256, (g, w, h) => { const cols = ['#7a7a42', '#8a7a4a', '#6a7a3a', '#9a8a5a', '#5a6a32']; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(0, i * h / 6, w, h / 6); g.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = i * h / 6; y < (i + 1) * h / 6; y += 4) g.fillRect(0, y, w, 1); } noise(g, w, h, 0.1); });
+    fieldTex.repeat.set(30, 30);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), M({ map: fieldTex })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.2; ground.receiveShadow = true; scene.add(ground);
+    const btex = dirtTex('#6a625a').clone(); btex.needsUpdate = true; btex.repeat.set(230, 1); const ballast = new THREE.Mesh(new THREE.PlaneGeometry(1400, 6), M({ map: btex })); ballast.rotation.x = -Math.PI / 2; ballast.position.y = -1.18; scene.add(ballast);
+    trainScroll = { tex: fieldTex, tex2: ballast.material.map, speed: spec.speed || 18, items: [], wires: null };
+    // telegraph poles both sides with wires
+    const pm = mat('pole', () => M({ color: 0x5a4632 }));
+    for (const pz of [8, -9]) for (let i = 0; i < 24; i++) { const p = new THREE.Group(); const post = new THREE.Mesh(geo('polepost', () => new THREE.CylinderGeometry(0.1, 0.13, 7.5, 6)), pm); post.position.y = 3.4; p.add(post); const arm = new THREE.Mesh(geo('polearm', () => new THREE.BoxGeometry(0.12, 0.12, 1.6)), pm); arm.position.y = 6.6; p.add(arm); p.position.set(-216 + i * 18, -1.2, pz); scene.add(p); trainScroll.items.push({ o: p, span: 432 }); }
+    const wl = []; for (const pz of [8, -9]) for (const dz of [-0.7, 0.7]) wl.push(-300, 5.35, pz + dz, 300, 5.35, pz + dz); const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wl, 3)); scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2a2a2a })));
+    for (const sgn of [1, -1]) {
+      for (let i = 0; i < 60; i++) { const zz = sgn * rr(14, 240); const it = sceneryItem('tree', spec, rr(-320, 320), zz); trainScroll.items.push({ o: it, span: 640, par: Math.min(1, 14 / Math.abs(zz)) }); }
+      if (!spec.desert) for (let i = 0; i < 5; i++) { const zz = sgn * rr(40, 160); const it = sceneryItem('farm', spec, rr(-320, 320), zz); it.rotation.y = R() * 6; trainScroll.items.push({ o: it, span: 640, par: 14 / Math.abs(zz) }); }
+      for (let i = 0; i < 6; i++) { const zz = sgn * rr(18, 40); const it = sceneryItem('fence', spec, rr(-320, 320), zz); trainScroll.items.push({ o: it, span: 640, par: 14 / Math.abs(zz) }); }
+    }
+    { const it = sceneryItem('station', spec, 300, 9); trainScroll.items.push({ o: it, span: 1400 }); }
+    // mountains far, both sides
+    for (const sgn of [1, -1]) { const lg = new THREE.PlaneGeometry(2600, 300, 130, 12); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 150) / 300) * (spec.mountains ? 130 : 35) * (0.6 + 0.4 * Math.sin(x * 0.006 + sgn) + 0.2 * Math.sin(x * 0.021))); } lg.computeVertexNormals(); const mtn = new THREE.Mesh(lg, M({ color: spec.snow ? 0xc8d0dc : spec.desert ? 0xb08a62 : 0x6a7a62, flatShading: true, roughness: 1 })); mtn.rotation.x = -Math.PI / 2 + 1.3; if (sgn > 0) mtn.rotation.y = Math.PI; mtn.position.set(0, -20, sgn * 680); scene.add(mtn); }
+    // Pullman car interior
+    const Lc = 16, Wd = 2.9, Hc = 2.7;
+    const wood = M({ map: canvasTex('pullman', 128, 128, (g, w, h) => { g.fillStyle = '#5a2e14'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a4420'; g.fillRect(8, 8, w - 16, h - 16); g.strokeStyle = '#c8a050'; g.lineWidth = 1.5; g.strokeRect(14, 14, w - 28, h - 28); g.beginPath(); g.ellipse(w / 2, h / 2, 22, 30, 0, 0, 7); g.stroke(); noise(g, w, h, 0.06); }) });
+    const plush = M({ color: spec.plush || 0x6a1e22, roughness: 1 }), brass = mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }));
+    const carpet = M({ map: canvasTex('runner', 64, 64, (g, w, h) => { g.fillStyle = '#4a1a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a6a3a'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4); for (let i = 0; i < 4; i++) { g.fillStyle = '#6a2a3a'; g.fillRect(8 + i * 14, 18, 8, 28); } }) }); carpet.map.repeat.set(Lc / 1.5, 1);
+    box(Lc, 0.1, Wd, M({ color: 0x3a2a20 }), 0, 0, 0, false); box(Lc, 0.02, 0.9, carpet, 0, 0.06, 0, false);
+    box(Lc, 0.08, Wd, M({ color: 0xe8dcc0 }), 0, Hc, 0, false); box(Lc, 0.5, 1.2, M({ color: 0xece2c8 }), 0, Hc + 0.25, 0, false); // clerestory
+    for (let x = -Lc / 2 + 1; x < Lc / 2; x += 1.6) for (const sz of [-0.62, 0.62]) box(0.6, 0.25, 0.04, glow('clere', 0xd0e0d8, 0xffe0a0, 1.2), x, Hc + 0.3, sz, false);
+    for (const sz of [-1, 1]) { const zw = sz * Wd / 2; box(Lc, 0.95, 0.1, wood, 0, 0.475, zw, false); box(Lc, 0.55, 0.1, wood, 0, Hc - 0.275, zw, false); for (let x = -Lc / 2; x <= Lc / 2 + 0.01; x += 2) box(0.5, Hc, 0.1, wood, x, Hc / 2, zw, false);
+      for (let x = -Lc / 2 + 1; x < Lc / 2; x += 2) { for (const dx of [-0.62, 0.62]) { const cur = box(0.28, 1.25, 0.04, mat('curtain', () => M({ color: 0x5a2a1e, roughness: 1 })), x + dx, 1.55, zw - sz * 0.08, false); } box(1.8, 0.05, 0.3, brass, x, 2.05, zw - sz * 0.25, false); } }
+    for (const sx of [-1, 1]) box(0.1, Hc, Wd, wood, sx * Lc / 2, Hc / 2, 0, false);
+    // sections: facing seats with folded upper berths, a few passengers
+    const pst = { cloth: ['#2b2b30', '#3a3226', '#5a3040', '#304060', '#4a2a2a'], hat: 'bowler', fam: 'deck' };
+    for (let x = -Lc / 2 + 1; x < Lc / 2; x += 2) for (const sz of [-1, 1]) {
+      const zc = sz * 0.95;
+      for (const dx of [-0.75, 0.75]) { box(0.55, 0.45, 0.9, plush, x + dx, 0.45, zc, true); box(0.12, 0.75, 0.9, plush, x + dx + (dx < 0 ? -0.28 : 0.28), 0.95, zc, true); }
+      const berth = box(1.9, 0.12, 0.85, wood, x, 2.25, zc, true); berth.rotation.x = sz * 0.5;
+      if (R() < 0.45 && !(Math.abs(x) < 1.5 && sz < 0)) { const p = person(x + 0.75, zc, pst, { kind: R() < 0.5 ? 'man' : 'woman', hat: 'none' }); p.g.rotation.y = -Math.PI / 2; p.body.position.y = -0.4; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } p.armL.rotation.x = -0.7; p.armR.rotation.x = -0.7; idlers.push(p); }
+      colliders.push({ x0: x - 1.05, x1: x + 1.05, z0: sz < 0 ? -1.45 : 0.5, z1: sz < 0 ? -0.5 : 1.45 });
+    }
+    // lamps and a porter walking the aisle
+    for (let x = -Lc / 2 + 2; x < Lc / 2; x += 4) { const l = new THREE.Mesh(geo('carlamp', () => new THREE.SphereGeometry(0.14, 10, 8)), glow('carlampm', 0xfff0c8, 0xffd090, 2.0)); l.position.set(x, Hc - 0.25, 0); scene.add(l); const lc = new THREE.PointLight(0xffd090, 0.0, 7, 1.5); lc.position.set(x, Hc - 0.35, 0); lc.userData.base = 3.2; scene.add(lc); lampLights.push(lc); }
+    { const p = person(-6, 0, pst, { kind: 'officer', color: '#1a1a1a' }); npcs.push(Object.assign(p, { path: [[-7, 0], [7, 0]], seg: 0, t: 0.3, speed: 0.5, phase: 0 })); }
+    bounds = { x0: -Lc / 2 + 0.4, x1: Lc / 2 - 0.4, z0: -1.3, z1: 1.3, y: 0 };
+    P.x = -2.6; P.z = 0.0; P.y = 1.55; yaw = Math.PI - 0.6; pitch = -0.08;
     if (spec.snow) addPrecip(true);
-    // the "special" sleeping car look
     setTime(spec.hour, st); scene.userData.st = st;
     running = true;
+  }
+  function stationTrain(region) {
+    const us = region === 'us';
+    const carM = mat(us ? 'carus' : 'careu', () => M({ color: us ? 0x5a3a1e : 0x5a2a20 })), roofM = mat('carrroof', () => M({ color: 0x3a3a3a })), winM = glow('carwin', 0x2a3038, 0xffc070, 1.3);
+    for (let i = 0; i < 5; i++) { const cx = -34 + i * 15; box(14, 3.2, 3, carM, cx, 2.1, -2.5, true); box(14.4, 0.3, 3.2, roofM, cx, 3.85, -2.5, false); box(9, 0.5, 1.4, roofM, cx, 4.1, -2.5, false); for (let k = 0; k < 7; k++) box(0.8, 0.9, 3.04, winM, cx - 5.4 + k * 1.8, 2.6, -2.5, false); for (const dx of [-4.5, 4.5]) for (const dz of [-1, 1]) { const w = new THREE.Mesh(geo('cwheel', () => new THREE.CylinderGeometry(0.5, 0.5, 0.15, 14).rotateX(Math.PI / 2)), mat('iron', () => M({ color: 0x1e1e1e }))); w.position.set(cx + dx, 0.5, -2.5 + dz * 1.3); add(w); } }
+    const lc = mat('loco', () => M({ color: 0x1a1a1a, metalness: 0.4, roughness: 0.5 })), red = mat('locored', () => M({ color: 0x8a2a1e })), brassM = mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }));
+    const lx = 46; const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 8, 18).rotateZ(Math.PI / 2), us ? mat('locogreen', () => M({ color: 0x2a4a3a, metalness: 0.3 })) : lc); boiler.position.set(lx, 2.4, -2.5); boiler.castShadow = true; add(boiler);
+    box(3.2, 3.4, 3, us ? red : lc, lx - 5.2, 2.6, -2.5, true); box(3.6, 0.2, 3.4, lc, lx - 5.2, 4.4, -2.5, false);
+    const stack = new THREE.Mesh(us ? new THREE.CylinderGeometry(0.9, 0.35, 2.2, 14) : new THREE.CylinderGeometry(0.4, 0.4, 1.8, 12), lc); stack.position.set(lx + 3.0, 4.2, -2.5); add(stack);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), brassM); dome.position.set(lx, 3.35, -2.5); add(dome);
+    if (us) { const lamp = box(0.9, 0.9, 0.9, lc, lx + 3.9, 3.6, -2.5, false); box(0.1, 0.6, 0.6, glow('headlamp', 0xfff4d0, 0xfff0b0, 2.5), lx + 4.36, 3.6, -2.5, false); const cc = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.4, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4), red); cc.scale.set(1, 0.6, 1); cc.position.set(lx + 4.7, 0.8, -2.5); add(cc); }
+    for (const dx of [-2.2, 0.0]) for (const dz of [-1, 1]) { const w = new THREE.Mesh(geo('dwheel', () => new THREE.CylinderGeometry(0.95, 0.95, 0.15, 18).rotateX(Math.PI / 2)), red); w.position.set(lx + dx - 1, 0.95, -2.5 + dz * 1.25); add(w); }
+    box(5, 2.4, 3, lc, lx - 9.4, 1.8, -2.5, true); // tender
   }
 
   // ---------- loop ----------
@@ -835,7 +870,7 @@ const W3 = (() => {
     idlers.forEach(p => { p.head.rotation.y = Math.sin(t * 0.5 + p.idle) * 0.5; p.body.rotation.z = Math.sin(t * 1.3 + p.idle) * 0.015; p.armL.rotation.x = Math.sin(t * 0.9 + p.idle) * 0.15; });
     movers.forEach(m => { m.o.position.y = (m.base != null ? m.base : -0.8) + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
     tickers.forEach(f => f(t));
-    if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 20; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
+    if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 46; if (trainScroll.tex2) trainScroll.tex2.offset.x += trainScroll.speed * dt / 7; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
     // nearest venue
     let best = null, bd = 1e9; const fwdx = -Math.sin(yaw), fwdz = -Math.cos(yaw);
     venues.forEach(v => { const dx = v.x - P.x, dz = v.z - P.z, d = Math.hypot(dx, dz); if (d < v.r + 1.2) { const facing = (dx * fwdx + dz * fwdz) / (d || 1); const score = d - facing * 0.8; if (score < bd) { bd = score; best = v; } } });
