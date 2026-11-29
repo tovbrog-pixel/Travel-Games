@@ -198,6 +198,13 @@ const W3 = (() => {
   const glow = (key, col, em, inten = 1.6) => mat(key, () => { const m = M({ color: col, emissive: em, emissiveIntensity: 0.05, roughness: 0.4 }); m.userData.on = inten; glowMats.add(m); return m; });
   const glassM = () => mat('glass', () => M({ color: 0x2a3640, roughness: 0.12, metalness: 0.55 }));
   const glassLit = () => glow('glasslit', 0x3a3428, 0xffb860, 1.5);
+  // pass 51: rooms behind the glass: lit windows show a papered wall, drawn curtains, a lamp and sometimes a figure; dark windows show lace or blinds
+  const roomTex = (k) => canvasTex('room' + k, 64, 96, (g, w, h) => { const walls = ['#c89860', '#a87850', '#d8b078', '#b88868']; g.fillStyle = walls[k % 4]; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,40,10,0.18)'; for (let x = 4; x < w; x += 10) g.fillRect(x, 0, 3, h); const gr = g.createRadialGradient(w * (0.3 + 0.4 * (k % 2)), h * 0.35, 2, w * 0.5, h * 0.4, w * 0.9); gr.addColorStop(0, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(60,30,10,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const cc = ['#7a1e1a', '#2a4a3a', '#5a3a5a', '#8a6a2a'][(k + 1) % 4]; g.fillStyle = cc; g.fillRect(0, 0, 12, h); g.fillRect(w - 12, 0, 12, h); g.fillRect(0, 0, w, 8); g.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 2; x < 12; x += 4) { g.fillRect(x, 0, 1, h); g.fillRect(w - 12 + x, 0, 1, h); }
+    g.fillStyle = 'rgba(60,30,10,0.85)'; g.fillRect(14, h * 0.78, w - 28, h * 0.22); if (k % 3 === 0) { g.fillStyle = 'rgba(30,18,10,0.85)'; g.beginPath(); g.arc(w * 0.62, h * 0.42, 6, 0, 7); g.fill(); g.fillRect(w * 0.62 - 8, h * 0.48, 16, h * 0.3); } g.fillStyle = '#fff4d0'; g.beginPath(); g.arc(w * 0.3, h * 0.62, 4, 0, 7); g.fill(); });
+  const roomLit = (k) => mat('roomlit' + k, () => { const t = roomTex(k); const m = M({ map: t, emissiveMap: t, color: 0x6a5a48, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.3 }); m.userData.on = 1.0; glowMats.add(m); return m; });
+  const laceM = () => mat('lace', () => M({ color: 0xffffff, roughness: 0.2, metalness: 0.3, map: canvasTex('lacet', 64, 96, (g, w, h) => { g.fillStyle = '#28323a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(240,236,226,0.75)'; g.fillRect(0, 0, w * 0.42, h); g.fillRect(w * 0.58, 0, w * 0.42, h); g.fillStyle = 'rgba(40,50,58,0.6)'; for (let y = 3; y < h; y += 6) for (let x = (y / 6) % 2 ? 3 : 0; x < w; x += 6) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); } g.fillStyle = 'rgba(240,236,226,0.85)'; g.beginPath(); g.moveTo(0, h); g.quadraticCurveTo(w * 0.15, h * 0.6, w * 0.42, h * 0.55); g.lineTo(w * 0.42, 0); g.lineTo(0, 0); g.fill(); }) }));
+  const blindM = () => mat('blind', () => M({ color: 0xffffff, roughness: 0.6, map: canvasTex('blindt', 32, 64, (g, w, h) => { g.fillStyle = '#28323a'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8c8a0'; g.fillRect(0, 0, w, h * 0.55); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, h * 0.55 - 3, w, 3); g.fillStyle = '#5a3a1a'; g.fillRect(w / 2 - 1, h * 0.55, 2, 6); }) }));
   const winMat = glassM;
   const trimMat = (c) => mat('trim' + c, () => M({ color: c }));
   let cityRoot = null;
@@ -244,7 +251,7 @@ const W3 = (() => {
       box(ww + 0.1, 0.06, 0.06, trimMat('#2a1d14'), wx, wy, faceZ - 0.06, false);
       return;
     }
-    box(ww, wh, 0.04, lit ? glassLit() : glassM(), wx, wy, faceZ - 0.01, false);
+    { const rr3 = R(); box(ww, wh, 0.04, lit ? roomLit(Math.floor(R() * 4)) : rr3 < 0.3 ? laceM() : rr3 < 0.45 ? blindM() : glassM(), wx, wy, faceZ - 0.01, false); }
     const fm = trimMat(frameCol), t = 0.07;
     box(ww + t * 2, t, 0.1, fm, wx, wy + wh / 2, faceZ - 0.05, false); box(ww + t * 2, t, 0.1, fm, wx, wy - wh / 2, faceZ - 0.05, false);
     box(t, wh, 0.1, fm, wx - ww / 2, wy, faceZ - 0.05, false); box(t, wh, 0.1, fm, wx + ww / 2, wy, faceZ - 0.05, false);
