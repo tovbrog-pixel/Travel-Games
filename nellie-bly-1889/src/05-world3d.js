@@ -761,7 +761,15 @@ const W3 = (() => {
     add(g); const pv = person(x - Math.cos(rot) * 1.9, z + Math.sin(rot) * 1.9, st, { kind: 'man', hat: 'bowler' }); pv.g.rotation.y = rot + Math.PI / 2; idlers.push(pv);
     colliders.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.2, z1: z + 1.2 });
   }
-  function walker(st, path) { const p = person(path[0][0], path[0][1], st); npcs.push(Object.assign(p, { path, seg: 0, t: R(), speed: 0.9 + R() * 0.6, phase: R() * 6 })); }
+  // pass 33: idle business: talkers gesture, readers hold papers, smokers puff on pipes, umbrellas go up in the rain
+  const paperTex = () => canvasTex('newspaper', 64, 80, (g, w, h) => { g.fillStyle = '#ece6d4'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2620'; g.fillRect(6, 5, w - 12, 7); for (let c = 0; c < 3; c++) for (let y = 18; y < h - 4; y += 3) g.fillRect(5 + c * 19, y, 16 - ((y * 7 + c) % 5), 1); });
+  function addPaper(p) { const pp = new THREE.Mesh(geo('paper', () => new THREE.PlaneGeometry(0.42, 0.52)), mat('paperm', () => M({ map: paperTex(), side: THREE.DoubleSide }))); pp.position.set(0, 1.28, 0.32); pp.rotation.x = -0.25; p.body.add(pp); p.armL.rotation.x = -1.1; p.armR.rotation.x = -1.1; p.armL.rotation.z = -0.35; p.armR.rotation.z = 0.35; p.busy = 'read'; }
+  function addPipe(p) { const pm = new THREE.Mesh(geo('pipe', () => new THREE.CylinderGeometry(0.008, 0.008, 0.1, 5).rotateX(Math.PI / 2 - 0.3)), mat('pipem', () => M({ color: 0x3a2414 }))); pm.position.set(0.02, -0.07, 0.15); p.head.add(pm); const bowl = new THREE.Mesh(geo('pipebowl', () => new THREE.CylinderGeometry(0.016, 0.012, 0.03, 6)), pm.material); bowl.position.set(0.02, -0.08, 0.2); p.head.add(bowl);
+    const puffs = []; for (let i = 0; i < 4; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex(), color: 0xe8e8e8, transparent: true, opacity: 0, depthWrite: false })); scene.add(sp); puffs.push({ s: sp, a: i / 4 }); }
+    const wp = new THREE.Vector3(); tickers.push((t, dt) => { if (!p.g.visible) return; bowl.getWorldPosition(wp); puffs.forEach(q => { q.a += (dt || 0.016) * 0.25; if (q.a > 1) q.a -= 1; q.s.position.set(wp.x + q.a * 0.3, wp.y + q.a * 0.9, wp.z); const sc = 0.08 + q.a * 0.45; q.s.scale.set(sc, sc, 1); q.s.material.opacity = (1 - q.a) * 0.35; }); }); }
+  function addUmbrella(p) { const u = new THREE.Mesh(geo('umbrella', () => new THREE.ConeGeometry(0.55, 0.22, 10, 1, true).rotateX(Math.PI)), mat('umbrellam', () => M({ color: 0x1a1a1e, side: THREE.DoubleSide, roughness: 0.5 }))); u.position.set(0, -1.05, 0.0); p.armR.add(u); const sh = new THREE.Mesh(geo('ushaft', () => new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4)), dark0()); sh.position.set(0, -0.8, 0.0); p.armR.add(sh); p.armR.rotation.x = -2.9; p.carry = 'umbrella'; }
+  const dark0 = () => mat('dark0', () => M({ color: 0x1b1714, roughness: 0.6 }));
+  function walker(st, path) { const p = person(path[0][0], path[0][1], st); if (weatherRain && (p.kind === 'man' || p.kind === 'woman') && R() < 0.7) addUmbrella(p); npcs.push(Object.assign(p, { path, seg: 0, t: R(), speed: 0.9 + R() * 0.6, phase: R() * 6 })); }
   function venueMarker(x, y, z) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), M({ color: 0xc0281a, emissive: 0xc0281a, emissiveIntensity: 0.6 })); m.position.set(x, y, z); scene.add(m); tickers.push(t => { m.rotation.y = t * 2; m.position.y = y + Math.sin(t * 3) * 0.08; }); return m; }
 
   // ---------- pass 3: quays, cargo, harbor craft, landmarks ----------
@@ -1081,6 +1089,7 @@ const W3 = (() => {
     streetDetail(st, rowZ, station);
     landmark(nid, st); backdrop(st);
     if (!station) { const bazaar = ['egypt', 'aden', 'colonial', 'levant', 'straits', 'hongkong', 'japan'].includes(st.fam); if (bazaar) { for (let zz = 23; zz < 58; zz += 7) for (const side of [-1, 1]) if (R() < (LOW() ? 0.4 : 0.8)) stall(st, side * 4.4, zz + rr(-0.6, 0.6), side < 0 ? Math.PI / 2 : -Math.PI / 2); } else { barrow(st, -4.2, 26, Math.PI / 2); barrow(st, 4.2, 41, -Math.PI / 2); } }
+    for (let i = 0; i < (LOW() ? 2 : 4); i++) { const rx = rr(-48, 48), rz = rr(14.5, 15.5); if (Math.abs(rx + 30) < 5 || Math.abs(rx) < 6) continue; const p = person(rx, rz, st); p.g.rotation.y = Math.PI + rr(-0.4, 0.4); if (p.kind !== 'woman' || R() < 0.3) addPaper(p); else addPipe(p); idlers.push(p); colliders.push({ x0: rx - 0.6, x1: rx + 0.6, z0: rz - 0.6, z1: rz + 0.6 }); }
     if (!station) for (let i = 0; i < 4; i++) { let vx = -44 + i * 26 + rr(-4, 4); if (Math.abs(vx + 30) < 5) vx += 8; vendor(st, vx, rr(13.2, 14.2), Math.PI); }
     mergeStatic(cityRoot); cityRoot = null;
     // ships and boats
@@ -1104,7 +1113,7 @@ const W3 = (() => {
     for (let i = 0; i < 3; i++) { const z1 = rr(4, 13); const a = rr(-45, 45); porter(st, [[a, z1], [a + rr(-30, 30), z1]]); }
     for (let i = 0; i < (LOW() ? 2 : 6); i++) { const z1 = rr(4, 13); const a = rr(-45, 40); child(st, [[a, z1], [a + rr(6, 14), z1 + rr(-2, 2)], [a + rr(0, 6), z1 + rr(-3, 3)]]); }
     // standing groups chatting by the shops and the quay
-    for (let k = 0; k < 7; k++) { let cx = rr(-46, 46); const cz = R() < 0.5 ? rr(13, 15) : rr(2.5, 4); if (Math.abs(cx + 30) < 6) cx += 14; const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; const p = person(cx + Math.cos(a) * 0.7, cz + Math.sin(a) * 0.7, st); p.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); idlers.push(p); colliders.push({ x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1 }); } }
+    for (let k = 0; k < 7; k++) { let cx = rr(-46, 46); const cz = R() < 0.5 ? rr(13, 15) : rr(2.5, 4); if (Math.abs(cx + 30) < 6) cx += 14; const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; const p = person(cx + Math.cos(a) * 0.7, cz + Math.sin(a) * 0.7, st); p.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); p.talk = j === 0 || R() < 0.4; if (R() < 0.2 && (p.kind === 'man' || p.kind === 'sailor' || p.kind === 'robe')) addPipe(p); idlers.push(p); colliders.push({ x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1 }); } }
     // interactive people
     (spec.people || []).forEach((pp, i) => { const px = -16 + i * 21 + rr(-2, 2), pz = 9 + rr(-1, 2); const p = person(px, pz, st, { hat: pp.hat }); p.g.rotation.y = -Math.PI / 2 + R(); idlers.push(p); venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, 2.3, pz); });
     venuesAll.forEach(v => { if (v.x != null) venues.push({ key: v.key, label: v.label, x: v.x, z: v.z, r: 2.6 }); });
@@ -1361,7 +1370,7 @@ const W3 = (() => {
       const vis = (x - ccx) * (x - ccx) + (z - ccz) * (z - ccz) < CULL2; n.g.visible = vis; if (!vis) return;
       const sw = Math.sin(t * 6 * n.speed + n.phase) * 0.45; if (n.legL) { n.legL.rotation.x = sw; n.legR.rotation.x = -sw; } if (!n.carry) { n.armL.rotation.x = -sw * 0.6; if (n.kind !== 'woman' || n.armR.rotation.x > -1) n.armR.rotation.x = sw * 0.6; } else if (n.carry === 'trunk') n.armL.rotation.x = -sw * 0.6; if (n.skirt) n.skirt.rotation.z = sw * 0.06; n.body.position.y = Math.abs(Math.cos(t * 6 * n.speed + n.phase)) * 0.025;
     });
-    idlers.forEach(p => { const vis = (p.g.position.x - ccx) ** 2 + (p.g.position.z - ccz) ** 2 < CULL2; p.g.visible = vis; if (!vis) return; p.head.rotation.y = Math.sin(t * 0.5 + p.idle) * 0.5; p.body.rotation.z = Math.sin(t * 1.3 + p.idle) * 0.015; p.armL.rotation.x = Math.sin(t * 0.9 + p.idle) * 0.15; });
+    idlers.forEach(p => { const vis = (p.g.position.x - ccx) ** 2 + (p.g.position.z - ccz) ** 2 < CULL2; p.g.visible = vis; if (!vis) return; p.body.rotation.z = Math.sin(t * 1.3 + p.idle) * 0.015; if (p.busy === 'read') { p.head.rotation.x = 0.25 + Math.sin(t * 0.3 + p.idle) * 0.05; return; } p.head.rotation.y = Math.sin(t * 0.5 + p.idle) * 0.5; p.armL.rotation.x = Math.sin(t * 0.9 + p.idle) * 0.15; if (p.talk) { const ph = Math.sin(t * 0.7 + p.idle * 3); p.armR.rotation.x = ph > 0.3 ? -0.6 - Math.sin(t * 5 + p.idle) * 0.35 : -0.05; p.armR.rotation.z = ph > 0.3 ? -0.35 : -0.08; } });
     movers.forEach(m => { m.o.position.y = (m.base != null ? m.base : -0.8) + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
     tickers.forEach(f => f(t, dt));
     if (vehicles.length) updateVehicles(dt, t);
