@@ -620,6 +620,36 @@ const W3 = (() => {
     else { const mt = new THREE.Mesh(geo('vmat', () => new THREE.PlaneGeometry(1.4, 1.0).rotateX(-Math.PI / 2)), mat('vmat' + st.fam, () => M({ color: pick(['#8a3a2a', '#3a4a6a', '#a8884a']), side: THREE.DoubleSide }))); mt.position.y = 0.025; g.add(mt); for (const [bx, bz] of [[-0.35, 0], [0.35, 0.1], [0, -0.3]]) { const b = basket(0.22, 0.18); b.position.set(bx, 0.09, bz); g.add(b); fillBasket(b, 0.22, 0.06, fruitCol(st)); } p.body.position.y = -0.38; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } }
     g.rotation.y = face; scene.add(g); colliders.push({ x0: x - 1, x1: x + 1, z0: z - 1, z1: z + 1 });
   }
+  // pass 24: bazaar stalls down the cross street (striped awnings, goods by region); costermongers' barrows in Western ports
+  const stripeTex = (a, b) => canvasTex('stripe' + a + b, 64, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * 8, 0, 8, h); } noise(g, w, h, 0.12); });
+  function stall(st, x, z, face) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face; const f = st.fam;
+    const pal = f === 'japan' ? ['#2a3550', '#e8e0cc'] : f === 'hongkong' || f === 'straits' ? ['#8a2a1e', '#e8d8b0'] : f === 'colonial' ? ['#c8781e', '#f0e4c8'] : ['#3a5a7a', '#efe6d0'];
+    const pm = mat('stallpost', () => M({ map: woodTex('#6a5038', 'post') })), aw = mat('awn' + pal[0], () => M({ map: stripeTex(pal[0], pal[1]), side: THREE.DoubleSide, emissive: 0x3a3428 }));
+    for (const [px, pz] of [[-1.3, -0.9], [1.3, -0.9], [-1.3, 0.9], [1.3, 0.9]]) { const post = new THREE.Mesh(geo('spost', () => new THREE.BoxGeometry(0.08, 2.4, 0.08)), pm); post.position.set(px, 1.2, pz); g.add(post); }
+    const roof = new THREE.Mesh(geo('sroof', () => new THREE.PlaneGeometry(3.0, 2.3)), aw); roof.rotation.x = -Math.PI / 2 - 0.42; roof.position.set(0, 2.3, 0.1); g.add(roof);
+    const val = new THREE.Mesh(geo('sval', () => new THREE.PlaneGeometry(3.0, 0.3)), aw); val.position.set(0, 2.15, -1.12); g.add(val);
+    const counter = new THREE.Mesh(geo('scount', () => new THREE.BoxGeometry(2.6, 0.85, 0.7)), mat('trestle', () => M({ map: woodTex('#8a6a48', 'trestle') }))); counter.position.set(0, 0.43, -0.55); g.add(counter);
+    const goods = (f === 'egypt' || f === 'aden' || f === 'levant') ? 'rugs' : f === 'japan' || f === 'hongkong' ? 'lanterns' : 'cloth';
+    if (goods === 'rugs') { for (let i = 0; i < 3; i++) { const rc = pick(['#8a2a1e', '#2a3a6a', '#6a4a2a', '#9a6a2a']); const rug = new THREE.Mesh(geo('rug', () => new THREE.PlaneGeometry(0.8, 1.5)), mat('rug' + rc, () => M({ map: canvasTex('rugt' + rc, 32, 64, (c, w, h) => { c.fillStyle = rc; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8d8a8'; c.lineWidth = 2; c.strokeRect(3, 3, w - 6, h - 6); c.fillStyle = '#e8c870'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(w / 2, 10 + k * 13); c.lineTo(w / 2 + 7, 16 + k * 13); c.lineTo(w / 2, 22 + k * 13); c.lineTo(w / 2 - 7, 16 + k * 13); c.fill(); } }), side: THREE.DoubleSide }))); rug.position.set(-0.9 + i * 0.9, 1.35, 0.92); g.add(rug); }
+        for (let i = 0; i < 4; i++) { const pot = new THREE.Mesh(geo('cpot', () => new THREE.SphereGeometry(0.14, 10, 8)), mat('copper', () => M({ color: 0xb06a3a, metalness: 0.7, roughness: 0.35 }))); pot.position.set(-0.9 + i * 0.6, 0.98, -0.55); pot.scale.y = 0.8; g.add(pot); } }
+    else if (goods === 'lanterns') { for (let i = 0; i < 4; i++) { const ln = new THREE.Mesh(geo('slant', () => new THREE.SphereGeometry(0.18, 10, 8).scale(1, 1.3, 1)), glow('slanternm' + (i % 2), i % 2 ? 0xe8d8b8 : 0xc8301e, 0xffa040, 1.5)); ln.position.set(-1.05 + i * 0.7, 1.75, -1.0); g.add(ln); }
+        for (let i = 0; i < 5; i++) { const bx = new THREE.Mesh(geo('sbox', () => new THREE.BoxGeometry(0.3, 0.18, 0.3)), mat('lacq' + i % 2, () => M({ color: i % 2 ? 0x6a1a14 : 0x1a1410, roughness: 0.3, metalness: 0.1 }))); bx.position.set(-1.0 + i * 0.5, 0.95, -0.55); g.add(bx); } }
+    else { for (let i = 0; i < 6; i++) { const cc = pick(['#c8781e', '#2a5a8a', '#8a2a4a', '#e8c840', '#3a7a4a', '#f0e8d8']); const bolt = new THREE.Mesh(geo('sbolt', () => new THREE.CylinderGeometry(0.08, 0.08, 0.6, 10).rotateZ(Math.PI / 2)), mat('bolt' + cc, () => M({ color: cc }))); bolt.position.set(-0.9 + (i % 3) * 0.9, 0.95 + Math.floor(i / 3) * 0.16, -0.65 + Math.floor(i / 3) * 0.12); g.add(bolt); }
+        const hang = new THREE.Mesh(geo('shang', () => new THREE.PlaneGeometry(2.4, 0.9)), mat('hangcloth', () => M({ map: stripeTex('#c8781e', '#8a2a4a'), side: THREE.DoubleSide }))); hang.position.set(0, 1.5, 0.92); g.add(hang); }
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(g);
+    const pv = person(x + Math.sin(face) * 0.4, z + Math.cos(face) * 0.4, st); pv.g.rotation.y = face + Math.PI; idlers.push(pv);
+    colliders.push({ x0: x - 1.5, x1: x + 1.5, z0: z - 1.5, z1: z + 1.5 });
+  }
+  function barrow(st, x, z, rot) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; const wm = mat('trestle', () => M({ map: woodTex('#8a6a48', 'trestle') }));
+    const bed = new THREE.Mesh(geo('bbed', () => new THREE.BoxGeometry(1.8, 0.12, 0.9)), wm); bed.position.y = 0.75; g.add(bed);
+    for (const sz of [-0.5, 0.5]) { const wh = new THREE.Mesh(geo('bwheel', () => new THREE.TorusGeometry(0.42, 0.04, 6, 16)), mat('lamppost', () => M({ color: 0x22201c }))); wh.position.set(0.2, 0.42, sz); g.add(wh); }
+    for (const sz of [-0.35, 0.35]) { const h = new THREE.Mesh(geo('bhandle', () => new THREE.BoxGeometry(1.0, 0.05, 0.05)), wm); h.position.set(-1.3, 0.78, sz); g.add(h); }
+    for (const bx of [-0.5, 0.1, 0.6]) { const b = basket(0.22, 0.16); b.position.set(bx, 0.89, 0); g.add(b); fillBasket(b, 0.22, 0.06, fruitCol(st)); }
+    scene.add(g); const pv = person(x - Math.cos(rot) * 1.9, z + Math.sin(rot) * 1.9, st, { kind: 'man', hat: 'bowler' }); pv.g.rotation.y = rot + Math.PI / 2; idlers.push(pv);
+    colliders.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.2, z1: z + 1.2 });
+  }
   function walker(st, path) { const p = person(path[0][0], path[0][1], st); npcs.push(Object.assign(p, { path, seg: 0, t: R(), speed: 0.9 + R() * 0.6, phase: R() * 6 })); }
   function venueMarker(x, y, z) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), M({ color: 0xc0281a, emissive: 0xc0281a, emissiveIntensity: 0.6 })); m.position.set(x, y, z); scene.add(m); tickers.push(t => { m.rotation.y = t * 2; m.position.y = y + Math.sin(t * 3) * 0.08; }); return m; }
 
@@ -960,6 +990,7 @@ const W3 = (() => {
     if (!station) for (let i = 0; i < 5; i++) { const zq = rr(-2.6, -1.0); const a = rr(-45, 45); porter(st, [[a, zq], [a + (R() < 0.5 ? -1 : 1) * rr(15, 35), zq + rr(-1, 1)], [a + rr(-4, 4), rr(4, 12)]]); }
     for (let i = 0; i < 3; i++) { const z1 = rr(4, 13); const a = rr(-45, 45); porter(st, [[a, z1], [a + rr(-30, 30), z1]]); }
     for (let i = 0; i < 6; i++) { const z1 = rr(4, 13); const a = rr(-45, 40); child(st, [[a, z1], [a + rr(6, 14), z1 + rr(-2, 2)], [a + rr(0, 6), z1 + rr(-3, 3)]]); }
+    if (!station) { const bazaar = ['egypt', 'aden', 'colonial', 'levant', 'straits', 'hongkong', 'japan'].includes(st.fam); if (bazaar) { for (let zz = 23; zz < 58; zz += 7) for (const side of [-1, 1]) if (R() < 0.8) stall(st, side * 4.4, zz + rr(-0.6, 0.6), side < 0 ? Math.PI / 2 : -Math.PI / 2); } else { barrow(st, -4.2, 26, Math.PI / 2); barrow(st, 4.2, 41, -Math.PI / 2); } }
     if (!station) for (let i = 0; i < 4; i++) { let vx = -44 + i * 26 + rr(-4, 4); if (Math.abs(vx + 30) < 5) vx += 8; vendor(st, vx, rr(13.2, 14.2), Math.PI); }
     // standing groups chatting by the shops and the quay
     for (let k = 0; k < 7; k++) { let cx = rr(-46, 46); const cz = R() < 0.5 ? rr(13, 15) : rr(2.5, 4); if (Math.abs(cx + 30) < 6) cx += 14; const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; const p = person(cx + Math.cos(a) * 0.7, cz + Math.sin(a) * 0.7, st); p.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); idlers.push(p); colliders.push({ x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1 }); } }
