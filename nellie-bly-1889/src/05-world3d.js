@@ -226,6 +226,12 @@ const W3 = (() => {
     const z = zFront + d / 2, faceZ = zFront; const wm = wallMat(st, col);
     const trim = st.trim || '#e4dccb', frameCol = st.frame || (st.tex === 'brick' ? '#efe9dc' : '#3b2a1c');
     box(w, h, d, wm, x, h / 2, z, true, true);
+    // pass 26: weathering: splash grime at the foot of the wall and rain streaks down the face
+    { const dusty = ['egypt', 'aden', 'levant', 'colonial'].includes(st.fam), gc = dusty ? '120,90,55' : '30,26,22', v = Math.floor(R() * 3);
+      const gm = mat('grime' + gc, () => M({ map: canvasTex('grimet' + gc, 64, 64, (g, W, Hh) => { const gr = g.createLinearGradient(0, Hh, 0, 0); gr.addColorStop(0, `rgba(${gc},0.75)`); gr.addColorStop(0.35, `rgba(${gc},0.35)`); gr.addColorStop(1, `rgba(${gc},0)`); g.fillStyle = gr; g.fillRect(0, 0, W, Hh); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${gc},${0.1 + Math.random() * 0.25})`; const yy = Hh - Math.random() * Hh * 0.6; g.beginPath(); g.arc(Math.random() * W, yy, 1 + Math.random() * 4, 0, 7); g.fill(); } }, [Math.max(1, Math.round(w / 3)), 1]), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 1 }));
+      const gp = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), gm); gp.rotation.y = Math.PI; gp.position.set(x, 0.75, faceZ - 0.02); gp.receiveShadow = true; add(gp);
+      const sm = mat('streak' + gc + v, () => M({ map: canvasTex('streakt' + gc + v, 128, 128, (g, W, Hh) => { g.clearRect(0, 0, W, Hh); for (let i = 0; i < 26; i++) { const sx = Math.random() * W, len = 20 + Math.random() * 90, y0 = Math.random() * 40; const gr = g.createLinearGradient(0, y0, 0, y0 + len); gr.addColorStop(0, `rgba(${gc},${0.16 + Math.random() * 0.2})`); gr.addColorStop(1, `rgba(${gc},0)`); g.fillStyle = gr; g.fillRect(sx, y0, 1 + Math.random() * 3, len); } }, [Math.max(1, Math.round(w / 4)), 1]), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 1 }));
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(w, h - 1.2), sm); sp.rotation.y = Math.PI; sp.position.set(x, 1.2 + (h - 1.2) / 2, faceZ - 0.02); sp.receiveShadow = true; add(sp); }
     // plinth, string courses, quoins
     if (!st.lattice) box(w + 0.08, 0.7, 0.1, trimMat(st.plinth || '#6a6058'), x, 0.35, faceZ - 0.04, false);
     if (!st.lattice && st.tex !== 'wood') for (let f = 1; f < floors; f++) box(w + 0.12, 0.16, 0.2, trimMat(trim), x, gf + (f - 1) * fh, faceZ - 0.08, false);
