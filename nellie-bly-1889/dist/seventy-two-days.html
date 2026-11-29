@@ -836,7 +836,7 @@ function drawMap(cv, opt = {}) {
 const W3 = (() => {
   let renderer, scene, camera, clock3, container, running = false, mode = null;
   let sun, hemi, sky, water, rainPts, starPts, lampLights = [];
-  let colliders = [], bounds = null, venues = [], npcs = [], movers = [], tickers = [];
+  let colliders = [], bounds = null, venues = [], npcs = [], movers = [], tickers = [], idlers = [];
   const keys = {}; let yaw = 0, pitch = 0, dragging = false, lastX = 0, lastY = 0, locked = false;
   const P = { x: 0, z: 10, y: 1.65, vy: 0 };
   let nearCb = () => { }, interactCb = () => { }, nearVenue = null, frameCb = () => { };
@@ -868,20 +868,20 @@ const W3 = (() => {
 
   // ---------- styles ----------
   const STY = {
-    american: { walls: ['#8a4b38', '#9b5a43', '#6e3f33', '#a86b4f'], tex: 'brick', roof: 'flat', floors: [3, 5], ground: 'cobble', fog: '#9d9a92', sky: ['#9fb0bd', '#d9d6cc'], tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b', '#1f2430'], hat: 'bowler', cornice: true },
-    english: { walls: ['#7d4a3a', '#8c5444', '#c9c0a8', '#b9ae95', '#6e4334'], tex: 'brick', roof: 'gable', roofCol: '#4b4f55', floors: [2, 4], ground: 'cobble', fog: '#8f969b', sky: ['#8e9aa3', '#c4c6c2'], fogDensity: 0.022, tree: null, cloth: ['#2b2b30', '#3a3226', '#262a33', '#3d2f2a'], hat: 'bowler', chimneys: true },
-    french: { walls: ['#d8ccb0', '#cbbd9c', '#e0d6bf', '#c4b393'], tex: 'stone', roof: 'mansard', roofCol: '#5b6670', floors: [3, 5], ground: 'cobble', fog: '#a3a7a6', sky: ['#9eadb6', '#d4d4cc'], tree: null, cloth: ['#2b2b30', '#384050', '#4a3b2b', '#203040'], hat: 'cap', shutters: '#58705a' },
-    italian: { walls: ['#e3c49a', '#d9a978', '#e8d6b5', '#c98f6a'], tex: 'plaster', roof: 'hip', roofCol: '#a5532e', floors: [2, 3], ground: 'cobble', fog: '#5b6a7a', sky: ['#1e2a44', '#4a5a78'], tree: null, cloth: ['#2b2b30', '#5a4030', '#303848'], hat: 'cap', shutters: '#3f6650' },
-    portsaid: { walls: ['#efe9dc', '#e6dcc6', '#f2efe6', '#e0d4b8'], tex: 'plaster', roof: 'flat', floors: [2, 4], ground: 'dirt', groundCol: '#cdb98f', fog: '#e4d6b4', sky: ['#7fa8cf', '#f0e2c0'], tree: 'palm', cloth: ['#f2efe6', '#d8d0c0', '#3a5a8a', '#2b2b30', '#9a4a30'], hat: 'fez', verandah: true },
-    aden: { walls: ['#e9e1cf', '#d9cdb5', '#cfc2a3'], tex: 'plaster', roof: 'flat', floors: [1, 2], ground: 'dirt', groundCol: '#a08a6a', fog: '#e7cfa2', sky: ['#78a6d0', '#f2dcb0'], tree: null, cloth: ['#f2efe6', '#d8c8a8', '#7a4a2a'], hat: 'turban', cliffs: '#4a3428' },
-    colonial: { walls: ['#f2eadb', '#e8d9bd', '#f0e0c8', '#efe2d0'], tex: 'plaster', roof: 'hip', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#b0784e', fog: '#d8d4b8', sky: ['#6aa0cf', '#e8e2c8'], tree: 'palm', cloth: ['#f4f1e8', '#e8e0c8', '#c25a2a', '#2a5a8a'], hat: 'topi', arcade: true },
-    straits: { walls: ['#e6c9a8', '#d8e0c0', '#e8b9a8', '#c9d8e0', '#f0e2b0'], tex: 'plaster', roof: 'gable', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#a87a52', fog: '#cfd8c4', sky: ['#6c9fca', '#e4e4cc'], tree: 'palm', cloth: ['#3a4a6a', '#f2efe6', '#2a2a2a', '#8a3a2a'], hat: 'conical', arcade: true, lanterns: true },
-    hongkong: { walls: ['#c9c3b5', '#d8d2c4', '#bfb6a6', '#d2c8b4'], tex: 'stone', roof: 'flat', floors: [3, 4], ground: 'cobble', fog: '#b8c0b8', sky: ['#7d9fbf', '#dcdcd0'], tree: 'palm', cloth: ['#2a3550', '#3a3a3a', '#f2efe6', '#5a4a3a'], hat: 'conical', verandah: true, peak: '#4f6b3e', junks: true },
-    japan: { walls: ['#5a3d2b', '#6b4a33', '#4a3326'], tex: 'wood', roof: 'curved', roofCol: '#383c42', floors: [1, 2], ground: 'dirt', groundCol: '#8a7a62', fog: '#b9c2c6', sky: ['#89a9c6', '#e4e2d8'], tree: 'pine', cloth: ['#2a3550', '#5a3a4a', '#3a4a3a', '#1a1a2a'], hat: 'none', lanterns: true, fuji: true },
-    sf: { walls: ['#d8c9a0', '#b8c4c8', '#e0d0b8', '#c8a888'], tex: 'wood', roof: 'flat', floors: [2, 3], ground: 'cobble', fog: '#b4bcc2', sky: ['#a9bccc', '#e0e0d8'], fogDensity: 0.016, tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b'], hat: 'bowler', cornice: true, hills: '#7a8a6a' },
-    wood: { walls: ['#a88b6a', '#b89b7a', '#8a6e52'], tex: 'wood', roof: 'gable', roofCol: '#4a4038', floors: [1, 2], ground: 'dirt', groundCol: '#6a5a48', fog: '#a9b4b6', sky: ['#8ea8b8', '#d8dcd8'], tree: 'pine', cloth: ['#2b2b30', '#4a3b2b'], hat: 'bowler', hills: '#3e5a44' },
-    stone: { walls: ['#9a968e', '#8a8680', '#a8a296'], tex: 'stone', roof: 'mansard', roofCol: '#4b5058', floors: [3, 4], ground: 'snow', fog: '#c4cad0', sky: ['#a4b2bf', '#e4e6e8'], tree: null, cloth: ['#2b2b30', '#3a3226', '#202020'], hat: 'fur', snow: true },
-    levant: { walls: ['#e8dcc0', '#ddd0b0', '#efe5cc'], tex: 'stone', roof: 'flat', floors: [1, 3], ground: 'dirt', groundCol: '#c8b48c', fog: '#e4dcc4', sky: ['#7aa6d2', '#efe4c8'], tree: 'olive', cloth: ['#f2efe6', '#5a4a3a', '#2a3a5a', '#7a2a2a'], hat: 'keffiyeh', domes: true },
+    american: { fam: 'western', walls: ['#8a4b38', '#9b5a43', '#6e3f33', '#a86b4f'], tex: 'brick', roof: 'flat', floors: [3, 5], ground: 'cobble', fog: '#9d9a92', sky: ['#9fb0bd', '#d9d6cc'], tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b', '#1f2430'], hat: 'bowler', cornice: true },
+    english: { fam: 'english', walls: ['#7d4a3a', '#8c5444', '#c9c0a8', '#b9ae95', '#6e4334'], tex: 'brick', roof: 'gable', roofCol: '#4b4f55', floors: [2, 4], ground: 'cobble', fog: '#8f969b', sky: ['#8e9aa3', '#c4c6c2'], fogDensity: 0.022, tree: null, cloth: ['#2b2b30', '#3a3226', '#262a33', '#3d2f2a'], hat: 'bowler', chimneys: true },
+    french: { fam: 'western', walls: ['#d8ccb0', '#cbbd9c', '#e0d6bf', '#c4b393'], tex: 'stone', roof: 'mansard', roofCol: '#5b6670', floors: [3, 5], ground: 'cobble', fog: '#a3a7a6', sky: ['#9eadb6', '#d4d4cc'], tree: null, cloth: ['#2b2b30', '#384050', '#4a3b2b', '#203040'], hat: 'cap', shutters: '#58705a' },
+    italian: { fam: 'italian', walls: ['#e3c49a', '#d9a978', '#e8d6b5', '#c98f6a'], tex: 'plaster', roof: 'hip', roofCol: '#a5532e', floors: [2, 3], ground: 'cobble', fog: '#5b6a7a', sky: ['#1e2a44', '#4a5a78'], tree: null, cloth: ['#2b2b30', '#5a4030', '#303848'], hat: 'cap', shutters: '#3f6650' },
+    portsaid: { fam: 'egypt', walls: ['#efe9dc', '#e6dcc6', '#f2efe6', '#e0d4b8'], tex: 'plaster', roof: 'flat', floors: [2, 4], ground: 'dirt', groundCol: '#cdb98f', fog: '#e4d6b4', sky: ['#7fa8cf', '#f0e2c0'], tree: 'palm', cloth: ['#f2efe6', '#d8d0c0', '#3a5a8a', '#2b2b30', '#9a4a30'], hat: 'fez', verandah: true },
+    aden: { fam: 'aden', walls: ['#e9e1cf', '#d9cdb5', '#cfc2a3'], tex: 'plaster', roof: 'flat', floors: [1, 2], ground: 'dirt', groundCol: '#a08a6a', fog: '#e7cfa2', sky: ['#78a6d0', '#f2dcb0'], tree: null, cloth: ['#f2efe6', '#d8c8a8', '#7a4a2a'], hat: 'turban', cliffs: '#4a3428' },
+    colonial: { fam: 'colonial', walls: ['#f2eadb', '#e8d9bd', '#f0e0c8', '#efe2d0'], tex: 'plaster', roof: 'hip', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#b0784e', fog: '#d8d4b8', sky: ['#6aa0cf', '#e8e2c8'], tree: 'palm', cloth: ['#f4f1e8', '#e8e0c8', '#c25a2a', '#2a5a8a'], hat: 'topi', arcade: true },
+    straits: { fam: 'straits', walls: ['#e6c9a8', '#d8e0c0', '#e8b9a8', '#c9d8e0', '#f0e2b0'], tex: 'plaster', roof: 'gable', roofCol: '#9c4a2c', floors: [2, 3], ground: 'dirt', groundCol: '#a87a52', fog: '#cfd8c4', sky: ['#6c9fca', '#e4e4cc'], tree: 'palm', cloth: ['#3a4a6a', '#f2efe6', '#2a2a2a', '#8a3a2a'], hat: 'conical', arcade: true, lanterns: true },
+    hongkong: { fam: 'hongkong', walls: ['#c9c3b5', '#d8d2c4', '#bfb6a6', '#d2c8b4'], tex: 'stone', roof: 'flat', floors: [3, 4], ground: 'cobble', fog: '#b8c0b8', sky: ['#7d9fbf', '#dcdcd0'], tree: 'palm', cloth: ['#2a3550', '#3a3a3a', '#f2efe6', '#5a4a3a'], hat: 'conical', verandah: true, peak: '#4f6b3e', junks: true },
+    japan: { fam: 'japan', walls: ['#5a3d2b', '#6b4a33', '#4a3326'], tex: 'wood', roof: 'curved', roofCol: '#383c42', floors: [1, 2], ground: 'dirt', groundCol: '#8a7a62', fog: '#b9c2c6', sky: ['#89a9c6', '#e4e2d8'], tree: 'pine', cloth: ['#2a3550', '#5a3a4a', '#3a4a3a', '#1a1a2a'], hat: 'none', lanterns: true, fuji: true },
+    sf: { fam: 'western', walls: ['#d8c9a0', '#b8c4c8', '#e0d0b8', '#c8a888'], tex: 'wood', roof: 'flat', floors: [2, 3], ground: 'cobble', fog: '#b4bcc2', sky: ['#a9bccc', '#e0e0d8'], fogDensity: 0.016, tree: null, cloth: ['#2b2b30', '#3a3226', '#4a3b2b'], hat: 'bowler', cornice: true, hills: '#7a8a6a' },
+    wood: { fam: 'western', walls: ['#a88b6a', '#b89b7a', '#8a6e52'], tex: 'wood', roof: 'gable', roofCol: '#4a4038', floors: [1, 2], ground: 'dirt', groundCol: '#6a5a48', fog: '#a9b4b6', sky: ['#8ea8b8', '#d8dcd8'], tree: 'pine', cloth: ['#2b2b30', '#4a3b2b'], hat: 'bowler', hills: '#3e5a44' },
+    stone: { fam: 'western', walls: ['#9a968e', '#8a8680', '#a8a296'], tex: 'stone', roof: 'mansard', roofCol: '#4b5058', floors: [3, 4], ground: 'snow', fog: '#c4cad0', sky: ['#a4b2bf', '#e4e6e8'], tree: null, cloth: ['#2b2b30', '#3a3226', '#202020'], hat: 'fur', snow: true },
+    levant: { fam: 'levant', walls: ['#e8dcc0', '#ddd0b0', '#efe5cc'], tex: 'stone', roof: 'flat', floors: [1, 3], ground: 'dirt', groundCol: '#c8b48c', fog: '#e4dcc4', sky: ['#7aa6d2', '#efe4c8'], tree: 'olive', cloth: ['#f2efe6', '#5a4a3a', '#2a3a5a', '#7a2a2a'], hat: 'keffiyeh', domes: true },
   };
 
   // ---------- init ----------
@@ -917,7 +917,7 @@ const W3 = (() => {
   function releaseLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
 
   function reset() {
-    scene = new THREE.Scene(); colliders = []; venues = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null;
+    scene = new THREE.Scene(); colliders = []; venues = []; idlers = []; npcs = []; movers = []; tickers = []; lampLights = []; nearVenue = null; rainPts = null; starPts = null; water = null;
     for (const k in keys) keys[k] = false;
   }
 
@@ -1101,29 +1101,115 @@ const W3 = (() => {
   }
   function rowboat(x, z, rot = 0) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 3, 3, 8), M({ color: 0x8a6a48 })); b.rotation.set(0, rot, Math.PI / 2); b.scale.set(1, 1, 0.45); b.position.set(x, -0.9, z); scene.add(b); movers.push({ o: b, bob: R() * 6 }); }
 
-  // ---------- people ----------
+  // ---------- people (pass 1: period dress by region) ----------
+  const G = {}; const geo = (k, f) => G[k] || (G[k] = f());
+  const lathe = (pts, seg = 14) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  const SKIN_W = ['#f0d2b4', '#e8c4a0', '#e2b892', '#f3dcc4'], SKIN_ALL = ['#e8c4a0', '#c99a6e', '#a8744c', '#8a5a38', '#6e4428', '#d8aa80'];
+  const HAIR = ['#2a1d14', '#3d2a1a', '#5a3d24', '#1a1410', '#7a5a3a', '#8a8070'];
+  const OUTFITS = {
+    western: [['man', 5], ['woman', 4], ['sailor', 1]],
+    english: [['man', 5], ['woman', 4], ['sailor', 1]],
+    italian: [['man', 5], ['woman', 3], ['sailor', 2]],
+    egypt: [['robe', 5], ['man', 3], ['woman', 1], ['sailor', 1]],
+    aden: [['robe', 6], ['man', 2], ['sailor', 1]],
+    colonial: [['wrap', 5], ['man', 3], ['woman', 2]],
+    straits: [['tunic', 5], ['wrap', 2], ['man', 2], ['woman', 1]],
+    hongkong: [['tunic', 6], ['man', 3], ['woman', 1]],
+    japan: [['kimono', 6], ['man', 2], ['woman', 1]],
+    levant: [['robe', 6], ['man', 2], ['woman', 1]],
+    deck: [['man', 5], ['woman', 5], ['officer', 1], ['sailor', 1]],
+  };
+  function wpick(list) { const t = list.reduce((a, x) => a + x[1], 0); let r = R() * t; for (const [k, w] of list) { if ((r -= w) <= 0) return k; } return list[0][0]; }
   function person(x, z, st, opts = {}) {
-    const g = new THREE.Group(); const cl = opts.color || pick(st.cloth); const skinTones = ['#e8c4a0', '#c99a6e', '#a0704a', '#7a4e30', '#f0d0b0'];
-    const skin = opts.skin || (st === STY.english || st === STY.french || st === STY.american || st === STY.stone ? pick(['#e8c4a0', '#f0d0b0', '#e0b890']) : pick(skinTones));
-    const dress = opts.dress != null ? opts.dress : R() < 0.35;
-    const cm = M({ color: cl }), sm = M({ color: skin }), dm = M({ color: 0x1e1a16 });
-    let legL, legR;
-    if (dress) { const sk = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 10), cm); sk.position.y = 0.5; g.add(sk); }
-    else { legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.18), dm); legL.geometry.translate(0, -0.42, 0); legL.position.set(-0.11, 0.86, 0); g.add(legL); legR = legL.clone(); legR.position.x = 0.11; g.add(legR); }
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.62, 10), cm); torso.position.y = 1.2; g.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), sm); head.position.y = 1.65; g.add(head);
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.58, 0.1), cm); armL.geometry.translate(0, -0.28, 0); armL.position.set(-0.27, 1.48, 0); g.add(armL); const armR = armL.clone(); armR.position.x = 0.27; g.add(armR);
-    const hat = opts.hat || st.hat;
-    if (hat === 'bowler') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, 6.3, 0, 1.6), dm); b.position.y = 1.72; g.add(b); const br = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 14), dm); br.position.y = 1.72; g.add(br); }
-    else if (hat === 'fez') { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.16, 10), M({ color: 0xa02018 })); f.position.y = 1.8; g.add(f); }
-    else if (hat === 'turban' || hat === 'keffiyeh') { const t = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 6, 0, 6.3, 0, 1.4), M({ color: hat === 'turban' ? 0xf2efe6 : 0xe8e0d0 })); t.position.y = 1.7; g.add(t); }
-    else if (hat === 'topi') { const t = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 6, 0, 6.3, 0, 1.3), M({ color: 0xece4cc })); t.position.y = 1.68; g.add(t); }
-    else if (hat === 'conical') { const t = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.18, 12), M({ color: 0xc8b078 })); t.position.y = 1.83; g.add(t); }
-    else if (hat === 'cap') { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 10), dm); t.position.y = 1.77; g.add(t); }
-    else if (hat === 'fur') { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.18, 10), M({ color: 0x3a2a1a })); t.position.y = 1.8; g.add(t); }
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    g.position.set(x, 0, z); scene.add(g);
-    return { g, legL, legR, armL, armR };
+    const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
+    const fam = opts.fam || st.fam || 'western';
+    const kind = opts.kind || wpick(OUTFITS[fam] || OUTFITS.western);
+    const western = ['man', 'woman', 'sailor', 'officer'].includes(kind);
+    const skin = opts.skin || (western && ['western', 'english', 'deck', 'italian'].includes(fam) ? pick(SKIN_W) : western ? pick(SKIN_W.concat(SKIN_ALL)) : pick(SKIN_ALL));
+    const cl = opts.color || pick(st.cloth || ['#2b2b30']);
+    const sm = M({ color: skin, roughness: 0.75 }), dark = M({ color: 0x1b1714, roughness: 0.6 }), hairM = M({ color: pick(HAIR) });
+    const coatCol = kind === 'officer' ? '#1a2238' : kind === 'sailor' ? pick(['#1e2a44', '#e8e4dc']) : cl;
+    const cm = M({ color: coatCol, roughness: 0.95 });
+    const add2 = (m, px, py, pz) => { m.position.set(px, py, pz); body.add(m); return m; };
+    let legL = null, legR = null, skirt = null;
+    const hScale = (kind === 'woman' ? 0.94 : 1) * (0.94 + R() * 0.12);
+    // legs or long garments
+    if (kind === 'man' || kind === 'sailor' || kind === 'officer' || kind === 'tunic') {
+      const trouser = M({ color: kind === 'tunic' ? pick(['#1e2230', '#2a2a2a', '#3a3a4a']) : kind === 'sailor' && coatCol === '#e8e4dc' ? '#e8e4dc' : pick(['#24211e', '#3a3530', '#2a2c34', '#4a4038']) });
+      const lg = geo('leg', () => { const q = new THREE.CylinderGeometry(0.065, 0.055, 0.84, 8); q.translate(0, -0.42, 0); return q; });
+      legL = new THREE.Group(); legL.position.set(-0.1, 0.88, 0); body.add(legL); legL.add(new THREE.Mesh(lg, trouser));
+      const shoe = new THREE.Mesh(geo('shoe', () => new THREE.BoxGeometry(0.1, 0.07, 0.24).translate(0, -0.86, 0.05)), dark); legL.add(shoe);
+      legR = legL.clone(); legR.position.x = 0.1; body.add(legR);
+    } else if (kind === 'woman') {
+      // bodice above a full skirt with a bustle (fashion of 1889)
+      skirt = new THREE.Mesh(geo('skirt', () => lathe([[0.001, 0], [0.38, 0], [0.37, 0.08], [0.33, 0.35], [0.26, 0.7], [0.17, 0.92], [0.13, 0.98], [0.001, 0.98]])), cm); add2(skirt, 0, 0, 0);
+      const bustle = new THREE.Mesh(geo('bustle', () => new THREE.SphereGeometry(0.2, 12, 8)), cm); bustle.scale.set(1.1, 0.8, 1); add2(bustle, 0, 0.82, -0.13);
+      const hem = new THREE.Mesh(geo('hem', () => new THREE.TorusGeometry(0.37, 0.025, 6, 20).rotateX(Math.PI / 2)), M({ color: new THREE.Color(coatCol).multiplyScalar(0.6) })); add2(hem, 0, 0.06, 0);
+    } else {
+      // robe, wrap, kimono: ankle-length garment
+      const robeCol = kind === 'robe' ? pick(['#f2efe6', '#e8e0cc', '#c8b898', '#5a6a8a', '#7a5a3a', '#efe8da']) : kind === 'wrap' ? pick(['#f4f1e8', '#d8402a', '#2a5a8a', '#e8c040', '#f0ece0']) : pick(['#2a3550', '#5a3a4a', '#3a4a3a', '#6a4a2a', '#2a2a3a']);
+      const rm = M({ color: robeCol, roughness: 1 });
+      skirt = new THREE.Mesh(geo('robe', () => lathe([[0.001, 0], [0.27, 0], [0.25, 0.4], [0.22, 0.95], [0.001, 0.95]])), rm); add2(skirt, 0, 0, 0);
+      if (kind === 'kimono') { const obi = new THREE.Mesh(geo('obi', () => new THREE.CylinderGeometry(0.205, 0.205, 0.14, 12)), M({ color: pick(['#c8a040', '#a02a2a', '#e8d8b0']) })); add2(obi, 0, 1.02, 0); }
+      const feet = new THREE.Mesh(geo('feet', () => new THREE.BoxGeometry(0.24, 0.05, 0.2)), kind === 'kimono' ? M({ color: 0xf0ece0 }) : dark); add2(feet, 0, 0.025, 0.06);
+      body.userData.robe = rm;
+    }
+    // torso
+    const torsoCol = kind === 'woman' ? coatCol : (['robe', 'wrap', 'kimono'].includes(kind) ? body.userData.robe.color.getStyle() : coatCol);
+    const tm = ['robe', 'wrap', 'kimono'].includes(kind) ? body.userData.robe : cm;
+    if (kind === 'woman') {
+      add2(new THREE.Mesh(geo('bodice', () => lathe([[0.13, 0], [0.12, 0.12], [0.16, 0.38], [0.15, 0.48], [0.07, 0.56], [0.001, 0.56]])), tm), 0, 0.96, 0);
+    } else {
+      add2(new THREE.Mesh(geo('chest', () => lathe([[0.17, 0], [0.18, 0.22], [0.21, 0.5], [0.18, 0.6], [0.07, 0.66], [0.001, 0.66]])), tm), 0, 0.86, 0);
+      if (kind === 'man' && R() < 0.6) { const tail = new THREE.Mesh(geo('frock', () => lathe([[0.19, 0], [0.22, -0.28], [0.25, -0.46], [0.001, -0.46]].reverse())), cm); add2(tail, 0, 0.86, 0); } // frock coat skirt
+      if (kind === 'man') { const shirt = new THREE.Mesh(geo('shirt', () => new THREE.BoxGeometry(0.12, 0.22, 0.02)), M({ color: 0xf2efe6 })); add2(shirt, 0, 1.33, 0.18); }
+      if (kind === 'tunic') { const tun = new THREE.Mesh(geo('tunicskirt', () => lathe([[0.2, 0], [0.24, -0.32], [0.001, -0.32]].reverse())), cm); add2(tun, 0, 0.88, 0); }
+    }
+    // neck and head with face and hair
+    add2(new THREE.Mesh(geo('neck', () => new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8)), sm), 0, 1.55, 0);
+    const head = new THREE.Group(); head.position.set(0, 1.68, 0); body.add(head);
+    const hm = new THREE.Mesh(geo('head', () => { const q = new THREE.SphereGeometry(0.115, 16, 12); q.scale(0.92, 1.08, 1); return q; }), sm); head.add(hm);
+    const eyeM = mat('eye', () => M({ color: 0x14100c, roughness: 0.3 }));
+    for (const sx of [-0.04, 0.04]) { const e = new THREE.Mesh(geo('eye', () => new THREE.SphereGeometry(0.014, 6, 6)), eyeM); e.position.set(sx, 0.015, 0.1); head.add(e); }
+    const nose = new THREE.Mesh(geo('nose', () => new THREE.ConeGeometry(0.018, 0.045, 6).rotateX(Math.PI / 2)), sm); nose.position.set(0, -0.01, 0.115); head.add(nose);
+    const hairCap = new THREE.Mesh(geo('hair', () => new THREE.SphereGeometry(0.122, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairM); hairCap.rotation.x = -0.25; head.add(hairCap);
+    if (kind === 'woman' || (kind === 'kimono' && R() < 0.5)) { const bun = new THREE.Mesh(geo('bun', () => new THREE.SphereGeometry(0.06, 10, 8)), hairM); bun.position.set(0, 0.07, -0.1); head.add(bun); }
+    if (kind === 'man' && R() < 0.45) { const mo = new THREE.Mesh(geo('moust', () => new THREE.BoxGeometry(0.07, 0.015, 0.02)), hairM); mo.position.set(0, -0.045, 0.108); head.add(mo); if (R() < 0.4) { const beard = new THREE.Mesh(geo('beard', () => new THREE.SphereGeometry(0.075, 10, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5)), hairM); beard.position.set(0, -0.04, 0.04); head.add(beard); } }
+    // arms with hands
+    const armG = geo('arm', () => { const q = new THREE.CylinderGeometry(0.05, 0.042, 0.56, 8); q.translate(0, -0.28, 0); return q; });
+    const handG = geo('hand', () => new THREE.SphereGeometry(0.04, 8, 6).translate(0, -0.6, 0));
+    const sleeveM = kind === 'kimono' ? tm : (['robe', 'wrap'].includes(kind) ? tm : cm);
+    const armL = new THREE.Group(); armL.position.set(-0.22, kind === 'woman' ? 1.46 : 1.47, 0); body.add(armL); armL.add(new THREE.Mesh(armG, sleeveM)); armL.add(new THREE.Mesh(handG, sm));
+    if (kind === 'kimono') { const sl = new THREE.Mesh(geo('ksleeve', () => new THREE.BoxGeometry(0.06, 0.3, 0.22).translate(0, -0.35, 0)), tm); armL.add(sl); }
+    const sh = new THREE.Mesh(geo('shoulder', () => new THREE.SphereGeometry(0.062, 10, 8)), sleeveM); armL.add(sh);
+    const armR = armL.clone(); armR.position.x = 0.22; body.add(armR);
+    armL.rotation.z = 0.08; armR.rotation.z = -0.08;
+    // hats
+    let hat = opts.hat || (kind === 'officer' || kind === 'sailor' ? 'navycap' : kind === 'woman' ? (R() < 0.75 ? 'ladyhat' : 'bonnet') : kind === 'kimono' ? (R() < 0.3 ? 'kasa' : 'none') : kind === 'tunic' ? (R() < 0.6 ? 'conical' : 'skullcap') : kind === 'wrap' ? (R() < 0.4 ? 'turban' : 'none') : kind === 'robe' ? (fam === 'egypt' ? (R() < 0.6 ? 'fez' : 'turban') : fam === 'levant' ? (R() < 0.5 ? 'keffiyeh' : 'fez') : 'turban') : (st.hat === 'topi' ? (R() < 0.6 ? 'topi' : 'boater') : st.hat === 'fez' ? (R() < 0.5 ? 'fez' : 'bowler') : st.hat === 'fur' ? 'fur' : R() < 0.25 ? 'tophat' : R() < 0.2 ? 'boater' : 'bowler'));
+    const hatAt = (m, y) => { m.position.y = y; head.add(m); };
+    const HM = (c) => M({ color: c, roughness: 0.7 });
+    if (hat === 'bowler') { hatAt(new THREE.Mesh(geo('bowler', () => lathe([[0.001, 0.13], [0.07, 0.125], [0.11, 0.08], [0.12, 0.02], [0.2, 0.0], [0.2, -0.01], [0.001, -0.01]])), dark), 0.07); }
+    else if (hat === 'tophat') { hatAt(new THREE.Mesh(geo('tophat', () => lathe([[0.001, 0.22], [0.11, 0.22], [0.1, 0.02], [0.19, 0.0], [0.19, -0.01], [0.001, -0.01]])), dark), 0.07); }
+    else if (hat === 'boater') { hatAt(new THREE.Mesh(geo('boater', () => lathe([[0.001, 0.07], [0.12, 0.07], [0.12, 0.01], [0.22, 0.0], [0.22, -0.01], [0.001, -0.01]])), HM('#d8c48a')), 0.08); }
+    else if (hat === 'navycap') { hatAt(new THREE.Mesh(geo('navycap', () => lathe([[0.001, 0.06], [0.14, 0.06], [0.12, 0.0], [0.001, 0.0]])), HM(kind === 'officer' ? '#1a2238' : '#f0ece4')), 0.08); }
+    else if (hat === 'ladyhat') { const m = new THREE.Mesh(geo('ladyhat', () => lathe([[0.001, 0.09], [0.08, 0.09], [0.09, 0.02], [0.17, 0.0], [0.001, 0.0]])), HM(pick(['#2a1d14', '#5a2a3a', '#2a3a5a', '#3a3a2a']))); hatAt(m, 0.1); m.rotation.x = -0.2; const fe = new THREE.Mesh(geo('feather', () => new THREE.ConeGeometry(0.025, 0.16, 6)), HM(pick(['#f0ece0', '#a02a2a', '#2a2a2a']))); fe.position.set(0.06, 0.2, -0.02); fe.rotation.z = -0.5; head.add(fe); }
+    else if (hat === 'bonnet') { const m = new THREE.Mesh(geo('bonnet', () => new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6)), HM(pick(['#2a1d14', '#4a3a5a']))); m.rotation.x = -0.5; hatAt(m, 0.02); }
+    else if (hat === 'fez') { hatAt(new THREE.Mesh(geo('fez', () => new THREE.CylinderGeometry(0.075, 0.1, 0.13, 12)), HM('#a01c16')), 0.13); }
+    else if (hat === 'turban') { const m = new THREE.Mesh(geo('turban', () => new THREE.TorusGeometry(0.1, 0.05, 8, 16).rotateX(Math.PI / 2)), HM(pick(['#f2efe6', '#e8d8b0', '#c84a2a', '#e8e0f0']))); hatAt(m, 0.07); const top = new THREE.Mesh(geo('turbtop', () => new THREE.SphereGeometry(0.1, 10, 6, 0, 6.3, 0, 1.4)), m.material); hatAt(top, 0.06); }
+    else if (hat === 'keffiyeh') { const m = new THREE.Mesh(geo('keff', () => new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62)), HM('#f0ece2')); m.scale.set(1, 1.1, 1.05); hatAt(m, 0.0); const band = new THREE.Mesh(geo('agal', () => new THREE.TorusGeometry(0.105, 0.015, 6, 16).rotateX(Math.PI / 2)), dark); hatAt(band, 0.08); }
+    else if (hat === 'topi') { hatAt(new THREE.Mesh(geo('topi', () => lathe([[0.001, 0.13], [0.09, 0.11], [0.13, 0.04], [0.21, -0.02], [0.2, -0.03], [0.001, -0.03]])), HM('#ece4cc')), 0.07); }
+    else if (hat === 'conical') { hatAt(new THREE.Mesh(geo('conical', () => new THREE.ConeGeometry(0.3, 0.16, 14)), HM('#c8b078')), 0.13); }
+    else if (hat === 'kasa') { hatAt(new THREE.Mesh(geo('kasa', () => new THREE.ConeGeometry(0.26, 0.1, 14)), HM('#b8a068')), 0.12); }
+    else if (hat === 'skullcap') { hatAt(new THREE.Mesh(geo('skull', () => new THREE.SphereGeometry(0.12, 10, 6, 0, 6.3, 0, 1.0)), dark), 0.02); }
+    else if (hat === 'fur') { hatAt(new THREE.Mesh(geo('fur', () => new THREE.CylinderGeometry(0.13, 0.12, 0.14, 12)), HM('#3a2a1a')), 0.12); }
+    // props in hand
+    if (kind === 'man' && R() < 0.3) { const cane = new THREE.Mesh(geo('cane', () => new THREE.CylinderGeometry(0.012, 0.012, 0.85, 5).translate(0, -0.55, 0.05)), dark); armR.add(cane); }
+    if (kind === 'woman' && R() < 0.35) { const par = new THREE.Mesh(geo('parasol', () => new THREE.ConeGeometry(0.42, 0.18, 12).translate(0, 0.25, 0)), HM(pick(['#f0e8e0', '#e8c8c8', '#d8e0e8']))); par.position.set(0, -0.15, 0); armR.add(par); armR.rotation.x = -1.2; }
+    if ((kind === 'robe' || kind === 'tunic') && R() < 0.2) { const load = new THREE.Mesh(geo('load', () => new THREE.BoxGeometry(0.36, 0.26, 0.3)), M({ color: 0x9a7a52 })); load.position.set(0, 0.32, 0); head.add(load); }
+    body.scale.setScalar(hScale);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+    g.position.set(x, 0, z); g.rotation.y = R() * Math.PI * 2; scene.add(g);
+    return { g, body, head, legL, legR, armL, armR, skirt, kind, idle: R() * 6 };
   }
   function walker(st, path) { const p = person(path[0][0], path[0][1], st); npcs.push(Object.assign(p, { path, seg: 0, t: R(), speed: 0.9 + R() * 0.6, phase: R() * 6 })); }
   function venueMarker(x, y, z) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), M({ color: 0xc0281a, emissive: 0xc0281a, emissiveIntensity: 0.6 })); m.position.set(x, y, z); scene.add(m); tickers.push(t => { m.rotation.y = t * 2; m.position.y = y + Math.sin(t * 3) * 0.08; }); return m; }
@@ -1209,14 +1295,16 @@ const W3 = (() => {
     // NPC walkers
     for (let i = 0; i < 22; i++) { const z1 = rr(3, 14); const a = rr(-50, 50), b = rr(-50, 50); walker(st, [[a, z1], [b, z1 + rr(-2, 2)]]); }
     for (let i = 0; i < 6; i++) { const xx = (R() < 0.5 ? -1 : 1) * rr(1.5, 4); walker(st, [[xx, 16], [xx, 58]]); }
+    // standing groups chatting by the shops and the quay
+    for (let k = 0; k < 7; k++) { const cx = rr(-46, 46), cz = R() < 0.5 ? rr(13, 15) : rr(2.5, 4); const n = 2 + Math.floor(R() * 3); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; const p = person(cx + Math.cos(a) * 0.7, cz + Math.sin(a) * 0.7, st); p.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); idlers.push(p); colliders.push({ x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1 }); } }
     // interactive people
-    (spec.people || []).forEach((pp, i) => { const px = -30 + i * 22 + rr(-3, 3), pz = 8 + rr(-1, 2); const p = person(px, pz, st, { hat: pp.hat }); p.g.rotation.y = R() * 6; venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, 2.3, pz); });
+    (spec.people || []).forEach((pp, i) => { const px = -16 + i * 21 + rr(-2, 2), pz = 9 + rr(-1, 2); const p = person(px, pz, st, { hat: pp.hat }); p.g.rotation.y = -Math.PI / 2 + R(); idlers.push(p); venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, 2.3, pz); });
     venuesAll.forEach(v => { if (v.x != null) venues.push({ key: v.key, label: v.label, x: v.x, z: v.z, r: 2.6 }); });
     // quay/board venue
     if (spec.boardLabel) { const bx = station ? 0 : 4, bz = station ? 1 : 0.4; venues.push({ key: 'board', label: spec.boardLabel, x: bx, z: bz, r: 3.0 }); venueMarker(bx, 2.6, bz + 0.6); }
     // player start
-    P.x = -24; P.z = 8; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; // looking along the street, facades on the left
-    setTime(spec.hour, st); scene.userData.st = st;
+    P.x = -30; P.z = 6.5; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; // looking along the street, facades on the left
+    setTime(spec.hour, st); scene.userData.st = st; scene.userData.styleKey = n.style;
     if (st.snow || spec.snow) addPrecip(true);
     if (weatherRain) addPrecip(false);
     running = true;
@@ -1243,9 +1331,9 @@ const W3 = (() => {
     bounds = { x0: -52, x1: 50, z0: -7.0, z1: 7.0, y: dy };
     // deck chairs and passengers
     for (let i = 0; i < 10; i++) { const cx = rr(-45, 40), cz = (R() < 0.5 ? -1 : 1) * rr(5, 6.2); const c = box(0.7, 0.5, 1.6, mat('chair', () => M({ map: woodTex('#a07a4a', 'chair') })), cx, dy + 0.3, cz, true, true); }
-    const pst = { cloth: ['#2b2b30', '#3a3226', '#f2efe6', '#5a3040', '#304060'], hat: 'bowler' };
+    const pst = { cloth: ['#2b2b30', '#3a3226', '#5a3040', '#304060', '#4a2a2a', '#2a4a3a'], hat: 'bowler', fam: 'deck' };
     for (let i = 0; i < 9; i++) { const z = (R() < 0.5 ? -1 : 1) * rr(4.6, 6.4); const a = rr(-45, -10), b = rr(5, 40); const p = person(a, z, pst); p.g.position.y = dy; npcs.push(Object.assign(p, { path: [[a, z], [b, z]], seg: 0, t: R(), speed: 0.6 + R() * 0.4, phase: R() * 6, y: dy })); }
-    (spec.people || []).forEach((pp, i) => { const px = -20 + i * 18, pz = i % 2 ? 5.6 : -5.6; const p = person(px, pz, pst, { hat: pp.hat }); p.g.position.y = dy; venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, dy + 2.3, pz); });
+    (spec.people || []).forEach((pp, i) => { const px = -20 + i * 18, pz = i % 2 ? 5.6 : -5.6; const p = person(px, pz, pst, { hat: pp.hat, kind: i % 2 ? 'officer' : undefined }); p.g.position.y = dy; idlers.push(p); venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, dy + 2.3, pz); });
     if (spec.landFar) { const lg = new THREE.PlaneGeometry(1400, 200, 100, 10); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 100) / 200) * (20 + Math.sin(x * 0.01) * 15 + Math.sin(x * 0.037) * 8)); } lg.computeVertexNormals(); const lm = new THREE.Mesh(lg, M({ color: spec.landFar, flatShading: true, roughness: 1 })); lm.rotation.x = -Math.PI / 2 + 1.25; lm.position.set(0, -10, spec.landSide === 'port' ? -700 : 700); if (spec.landSide !== 'port') lm.rotation.y = Math.PI; scene.add(lm); }
     if (spec.canal) { const bm = M({ color: 0xd8c08a, roughness: 1 }); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(3000, 4, 60), bm); b.position.set(0, -1.5, s * 50); scene.add(b); } seaSpeed = 1.2; }
     P.x = -30; P.z = 5.4; P.y = dy + 1.65; yaw = -Math.PI / 2 + 0.3; pitch = 0;
@@ -1321,8 +1409,9 @@ const W3 = (() => {
       const a = n.path[n.seg], b = n.path[(n.seg + 1) % n.path.length]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       n.t += n.speed * dt / len; if (n.t >= 1) { n.t = 0; n.seg = (n.seg + 1) % n.path.length; }
       const x = a[0] + (b[0] - a[0]) * n.t, z = a[1] + (b[1] - a[1]) * n.t; n.g.position.x = x; n.g.position.z = z; n.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
-      const sw = Math.sin(t * 6 * n.speed + n.phase) * 0.5; if (n.legL) { n.legL.rotation.x = sw; n.legR.rotation.x = -sw; } n.armL.rotation.x = -sw * 0.7; n.armR.rotation.x = sw * 0.7;
+      const sw = Math.sin(t * 6 * n.speed + n.phase) * 0.45; if (n.legL) { n.legL.rotation.x = sw; n.legR.rotation.x = -sw; } n.armL.rotation.x = -sw * 0.6; if (n.kind !== 'woman' || n.armR.rotation.x > -1) n.armR.rotation.x = sw * 0.6; if (n.skirt) n.skirt.rotation.z = sw * 0.06; n.body.position.y = Math.abs(Math.cos(t * 6 * n.speed + n.phase)) * 0.025;
     });
+    idlers.forEach(p => { p.head.rotation.y = Math.sin(t * 0.5 + p.idle) * 0.5; p.body.rotation.z = Math.sin(t * 1.3 + p.idle) * 0.015; p.armL.rotation.x = Math.sin(t * 0.9 + p.idle) * 0.15; });
     movers.forEach(m => { m.o.position.y = -0.8 + Math.sin(t + m.bob) * 0.12; m.o.rotation.z = Math.sin(t * 0.8 + m.bob) * 0.04; });
     tickers.forEach(f => f(t));
     if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 20; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
@@ -1347,6 +1436,8 @@ const W3 = (() => {
     setSea(s) { seaState = s; },
     onNear(f) { nearCb = f; }, onInteract(f) { interactCb = f; }, onFrame(f) { frameCb = f; },
     interactNear() { if (nearVenue) interactCb(nearVenue); },
+    debugLineup(fam) { const st = Object.assign({}, STY[scene.userData.styleKey] || STY.english, { fam }); const kinds = ['man', 'woman', 'robe', 'wrap', 'tunic', 'kimono', 'sailor', 'officer']; kinds.forEach((k, i) => { const p = person(P.x + 3.2, P.z - 2.8 + i * 0.8, st, { kind: k }); p.g.rotation.y = -Math.PI / 2; idlers.push(p); }); yaw = -Math.PI / 2; pitch = -0.12; },
+    debugCam(x, z, yw, pt, y) { P.x = x; P.z = z; yaw = yw; pitch = pt || 0; if (y != null) P.y = y; },
     get mode() { return mode; },
   };
 })();
@@ -1862,7 +1953,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; } };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f) };
   showTitle();
 }
 boot();
