@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let DEBUG_SNOW = null, DEBUG_RAIN = null, DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
+let DEBUG_SHIP = null, DEBUG_SNOW = null, DEBUG_RAIN = null, DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
 
 // ---------- views ----------
 function setView(v) {
@@ -306,7 +306,7 @@ function enterPort3D(opts) {
   const hour = localParts(S.clock, n.tz);
   setView('port3d');
   W3.buildPort(S.node, {
-    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), snow: DEBUG_SNOW != null ? DEBUG_SNOW : portSnow(), startAt: opts && opts.startAt,
+    venues, ship: station ? null : (DEBUG_SHIP || shipCarrier), station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), snow: DEBUG_SNOW != null ? DEBUG_SNOW : portSnow(), startAt: opts && opts.startAt,
     boardLabel: station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
     people: [{ key: 'npc_rumor', label: 'A talkative traveler' }, { key: 'npc_local', label: 'A local' }, { key: 'npc_porter', label: 'A porter' }],
   });
@@ -522,7 +522,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
