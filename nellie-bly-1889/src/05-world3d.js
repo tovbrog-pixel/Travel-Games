@@ -604,7 +604,7 @@ const W3 = (() => {
   }
   function cargo(st, x, z) {
     const k = R();
-    if (st.fam === 'egypt' || st.fam === 'aden') { if (k < 0.5) { const c = new THREE.Mesh(geo('coal', () => new THREE.ConeGeometry(2.4, 1.8, 10)), mat('coalm', () => M({ color: 0x18181a, roughness: 1, flatShading: true }))); c.position.set(x, 0.9, z); c.castShadow = true; add(c); colliders.push({ x0: x - 2, x1: x + 2, z0: z - 2, z1: z + 2 }); return; } }
+    if (st.fam === 'egypt' || st.fam === 'aden') { if (k < 0.5) { const c = new THREE.Mesh(geo('coal', () => { const g = new THREE.ConeGeometry(2.4, 1.8, 14, 4); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0.85) continue; const n = Math.sin(i * 12.9898) * 43758.5453; const r = 1 + ((n - Math.floor(n)) - 0.5) * 0.22; p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); p.setY(i, y + ((n * 7 - Math.floor(n * 7)) - 0.5) * 0.12); } g.computeVertexNormals(); return g; }), mat('coalm', () => M({ color: 0x34343a, roughness: 0.62, metalness: 0.25, flatShading: true }))); c.position.set(x, 0.9, z); c.castShadow = true; add(c); colliders.push({ x0: x - 2, x1: x + 2, z0: z - 2, z1: z + 2 }); return; } }
     if (k < 0.4) { // sacks
       const sm = mat('sack', () => M({ color: 0xb8a078, roughness: 1 })); for (let i = 0; i < 9; i++) { const s = new THREE.Mesh(geo('sackg', () => new THREE.CapsuleGeometry(0.28, 0.5, 4, 8).rotateZ(Math.PI / 2)), sm); s.position.set(x + (i % 3) * 0.75 - 0.75, 0.3 + Math.floor(i / 3) * 0.48, z + (Math.floor(i / 3) % 2) * 0.2); s.scale.set(1, 0.75, 1); s.castShadow = true; add(s); } colliders.push({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.6, z1: z + 0.8 });
     } else if (k < 0.75) { // bales or tea chests
