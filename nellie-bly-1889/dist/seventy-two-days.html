@@ -862,7 +862,7 @@ const W3 = (() => {
   function signTex(text, bg = '#2b1d10', fg = '#f3e3b5', w = 512, h = 96) {
     return canvasTex('sign' + text + bg, w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; let fs = 54; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; while (g.measureText(text).width > w - 40 && fs > 16) { fs -= 2; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
   }
-  let officeKind = null, chimneyPots = []; let QUALITY = 'high'; try { QUALITY = localStorage.getItem('bly-quality') || 'high'; } catch (e) { }
+  let SNOWY = false, officeKind = null, chimneyPots = []; let QUALITY = 'high'; try { QUALITY = localStorage.getItem('bly-quality') || 'high'; } catch (e) { }
   const LOW = () => QUALITY === 'low'; let tgt = null, FAR = 0; const add = (o) => { if (FAR && o.material) o.material = farOf(o.material, FAR); (tgt || cityRoot || scene).add(o); };
   // pass 21: distant landmarks take a thinner share of the scene fog, so the Eiffel Tower or Fuji reads through the haze
   const farCache = {};
@@ -1099,7 +1099,7 @@ const W3 = (() => {
     box(ww + t * 2, t, 0.1, fm, wx, wy + wh / 2, faceZ - 0.05, false); box(ww + t * 2, t, 0.1, fm, wx, wy - wh / 2, faceZ - 0.05, false);
     box(t, wh, 0.1, fm, wx - ww / 2, wy, faceZ - 0.05, false); box(t, wh, 0.1, fm, wx + ww / 2, wy, faceZ - 0.05, false);
     box(0.035, wh, 0.06, fm, wx, wy, faceZ - 0.04, false); box(ww, 0.035, 0.06, fm, wx, wy + (st.sash ? 0 : wh * 0.18), faceZ - 0.04, false);
-    box(ww + 0.3, 0.09, 0.22, trimMat(st.sill || '#ddd5c4'), wx, wy - wh / 2 - 0.06, faceZ - 0.11, false);
+    box(ww + 0.3, 0.09, 0.22, trimMat(st.sill || '#ddd5c4'), wx, wy - wh / 2 - 0.06, faceZ - 0.11, false); if (SNOWY) box(ww + 0.26, 0.06, 0.2, mat('snowcap', () => M({ color: 0xf4f6fa, roughness: 0.85 })), wx, wy - wh / 2 + 0.01, faceZ - 0.11, false);
     if (st.arched) { const a = new THREE.Mesh(geo('archtop' + ww, () => new THREE.CylinderGeometry(ww / 2 + 0.1, ww / 2 + 0.1, 0.12, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(0)), trimMat(st.sill || '#ddd5c4')); a.position.set(wx, wy + wh / 2, faceZ - 0.06); add(a); }
     else box(ww + 0.35, 0.18, 0.12, trimMat(st.sill || '#ddd5c4'), wx, wy + wh / 2 + 0.12, faceZ - 0.06, false);
     if (st.shutters && f > 0) { const sm = mat('shut' + st.shutters, () => M({ map: canvasTex('slat' + st.shutters, 32, 64, (g, w, h) => { g.fillStyle = st.shutters; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 2; y < h; y += 5) g.fillRect(2, y, w - 4, 1.5); }) })); box(ww * 0.52, wh, 0.05, sm, wx - ww * 0.78, wy, faceZ - 0.05, false); box(ww * 0.52, wh, 0.05, sm, wx + ww * 0.78, wy, faceZ - 0.05, false); }
@@ -1178,6 +1178,7 @@ const W3 = (() => {
     // cornice and roofs
     const rc = st.roofCol || '#555';
     if (st.roof === 'flat' || st.cornice) { box(w + 0.45, 0.4, d + 0.45, trimMat(trim), x, h + 0.2, z, true); box(w + 0.6, 0.12, 0.6, trimMat(trim), x, h - 0.05, faceZ - 0.15, false); }
+    if (st.roof === 'flat' && SNOWY) box(w - 0.1, 0.18, d - 0.1, mat('snowcap', () => M({ color: 0xf4f6fa, roughness: 0.85 })), x, h + 0.49, z, false);
     if (st.roof === 'flat') { box(w, 0.8, 0.22, wm, x, h + 0.8, faceZ + 0.1, true); if (st.balustrade && R() < 0.6) { box(w, 0.1, 0.25, trimMat(trim), x, h + 1.25, faceZ + 0.05, false); for (let b = 0; b < w / 0.4; b++) { const c = new THREE.Mesh(geo('bal', () => new THREE.CylinderGeometry(0.06, 0.08, 0.5, 6)), trimMat(trim)); c.position.set(x - w / 2 + 0.2 + b * 0.4, h + 0.95, faceZ + 0.05); add(c); } } }
     if (st.roof === 'gable' || st.roof === 'hip' || st.roof === 'curved') {
       const rh = st.roof === 'gable' ? Math.min(3.2, d * 0.35) : st.roof === 'curved' ? Math.min(2.8, d * 0.32) : Math.min(2.4, d * 0.28);
@@ -1186,10 +1187,11 @@ const W3 = (() => {
       const tile = mat('rooft' + rc, () => M({ color: 0xffffff, map: canvasTex('tile' + rc, 64, 64, (g, w2, h2) => { g.fillStyle = rc; g.fillRect(0, 0, w2, h2); for (let y = 0; y < h2; y += 8) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, y, w2, 2); for (let xx = (y / 8 % 2) * 4; xx < w2; xx += 8) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(xx, y, 1, 8); } } }, [w / 4, 2]), roughness: 0.85 }));
       const g2 = new THREE.ExtrudeGeometry(shape, { depth: w + (st.roof === 'curved' ? 1.4 : 0.7), bevelEnabled: false }); g2.rotateY(Math.PI / 2); g2.translate(-(w + (st.roof === 'curved' ? 1.4 : 0.7)) / 2, 0, 0);
       const rm = new THREE.Mesh(g2, tile); rm.position.set(x, h, z); rm.castShadow = true; add(rm);
+      if (SNOWY && st.roof !== 'curved') { const sm2 = new THREE.Mesh(g2, mat('snowcap', () => M({ color: 0xf4f6fa, roughness: 0.85 }))); sm2.position.set(x, h + 0.12, z); sm2.scale.set(1.0, 0.98, 0.99); add(sm2); } /* pass 67: snow lying on the roofs */
       box(w + 0.8, 0.22, 0.3, trimMat(new THREE.Color(rc).multiplyScalar(0.7).getStyle()), x, h + rh + 0.05, z, false);
       if (st.roof === 'curved') box(w + 1.4, 0.18, 0.18, trimMat('#2a2a2e'), x, h - 0.05, faceZ - ov + 0.1, false);
     } else if (st.roof === 'mansard') {
-      const g2 = new THREE.CylinderGeometry(0.1, 1, 1, 4, 1); g2.rotateY(Math.PI / 4); const rm = new THREE.Mesh(g2, mat('roof' + rc, () => M({ color: rc, roughness: 0.7 }))); rm.scale.set(w * 0.72, 2.8, d * 0.72); rm.position.set(x, h + 1.4, z); rm.castShadow = true; add(rm);
+      const g2 = new THREE.CylinderGeometry(0.1, 1, 1, 4, 1); g2.rotateY(Math.PI / 4); const rm = new THREE.Mesh(g2, mat('roof' + rc, () => M({ color: rc, roughness: 0.7 }))); rm.scale.set(w * 0.72, 2.8, d * 0.72); rm.position.set(x, h + 1.4, z); rm.castShadow = true; add(rm); if (SNOWY) { const sm3 = new THREE.Mesh(g2, mat('snowcap', () => M({ color: 0xf4f6fa, roughness: 0.85 }))); sm3.scale.set(w * 0.725, 2.82, d * 0.725); sm3.position.set(x, h + 1.48, z); add(sm3); }
       for (let i = 0; i < Math.floor(w / 3); i++) { const dx = x - w / 2 + 1.5 + i * 3; box(1.0, 1.2, 0.7, trimMat(trim), dx, h + 1.0, faceZ + 0.75, false); box(0.6, 0.75, 0.05, glassM(), dx, h + 1.0, faceZ + 0.39, false); const cap = new THREE.Mesh(geo('dormercap', () => new THREE.ConeGeometry(0.75, 0.5, 4).rotateY(Math.PI / 4)), mat('roof' + rc, () => M({ color: rc }))); cap.position.set(dx, h + 1.85, faceZ + 0.75); add(cap); }
     }
     if (st.chimneys || st.fam === 'western') for (let i = 0; i < 2; i++) { const cx = x + (i ? 1 : -1) * w * 0.3; if (!tgt) chimneyPots.push(new THREE.Vector3(cx, h + 3.9, z)); box(0.8, 1.9, 0.8, wm, cx, h + 2.4, z, true); box(0.95, 0.15, 0.95, trimMat(trim), cx, h + 3.35, z, false); for (let k = 0; k < 2; k++) { const pot = new THREE.Mesh(geo('pot', () => new THREE.CylinderGeometry(0.11, 0.14, 0.45, 8)), trimMat('#a0583a')); pot.position.set(cx + (k ? 0.18 : -0.18), h + 3.65, z); add(pot); } }
@@ -1847,6 +1849,10 @@ const W3 = (() => {
     if (wet) { const pm = mat('puddle', () => M({ color: 0x6a7880, roughness: 0.06, metalness: 0.15 })); for (let i = 0; i < 9; i++) { const pd = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(rr(0.6, 1.8), rr(0.4, 1.0), 1); pd.position.set(rr(-48, 48), 0.016, rr(5, 13)); add(pd); const gl2 = new THREE.Mesh(geo('puddle' + (i % 3), () => new THREE.CircleGeometry(1, 18)), nightMat('puddleglow', 0xffb060, 0.35 + weatherRain * 0.3)); gl2.rotation.x = -Math.PI / 2; gl2.scale.copy(pd.scale).multiplyScalar(0.8); gl2.position.set(pd.position.x, 0.02, pd.position.z); gl2.renderOrder = 2; scene.add(gl2); } } /* pass 66: puddles catch the lamplight after dark */
     if (!paved) { const pm2 = (k, c) => mat('patch' + k, () => new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasTex('patch' + k, 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
       for (let i = 0; i < 22; i++) decal(rr(3, 9), rr(2, 6), pm2(i % 2, i % 2 ? 'rgba(40,28,16,0.22)' : 'rgba(255,240,210,0.18)'), rr(-52, 52), rr(1, 16), R() * 3); }
+    // pass 67: snow banked against the walls and shovelled to the kerbs, trodden grey in the roadway
+    if (SNOWY) { const sm4 = mat('snowcap', () => M({ color: 0xf4f6fa, roughness: 0.85 })); for (let x = -52; x < 52; x += 2.4) { const dr = new THREE.Mesh(geo('drift', () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), sm4); dr.scale.set(rr(1.2, 1.8), rr(0.25, 0.5), rr(0.5, 0.8)); const pv = st.ground === 'cobble' ? 0.16 : 0.02; dr.scale.y *= 1.6; dr.position.set(x, pv, rowZ - (st.arcade ? 2.8 : 0.5)); add(dr); if (R() < 0.6) { const kb = dr.clone(); kb.scale.set(rr(1.0, 1.6), rr(0.45, 0.8), rr(0.5, 0.7)); kb.position.set(x + rr(-0.6, 0.6), 0.02, rowZ - 4.4); add(kb); } }
+      const patchy = mat('snowpatch', () => new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.9, map: canvasTex('snowp', 256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 22; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(244,246,250,0.85)'); gr.addColorStop(1, 'rgba(244,246,250,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } }, [4, 1]) })); decal(120, 10, patchy, 0, 8.5, 0, 0.017); if (!station) decal(10, 40, patchy, 0, 38, 0, 0.017);
+      const tr = mat('tread', () => new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasTex('treadt', 128, 32, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(90,86,80,${0.1 + Math.random() * 0.2})`; g.fillRect(Math.random() * w, h / 2 + (Math.random() - 0.5) * h * 0.8, 2 + Math.random() * 5, 1 + Math.random() * 2); } }, [8, 1]) })); decal(120, 4, tr, 0, 9, 0, 0.018); }
     // pass 54: contact shading where the walls meet the ground, along the main row, the side street and the far row
     { const ao = mat('aostrip', () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x000000, map: canvasTex('aot', 8, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
       const strip = (len, x, z, rot) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.4), ao); q.rotation.x = -Math.PI / 2; q.rotation.z = rot; q.position.set(x, 0.022, z); q.material.alphaMap = null; add(q); };
@@ -1981,7 +1987,7 @@ const W3 = (() => {
   // ---------- PORT ----------
   function buildPort(nid, spec) {
     reset(); mode = 'port'; R = mulberry32(hashStr(nid));
-    const n = NODES[nid], st = STY[n.style] || STY.english; weatherRain = spec.rain || 0;
+    const n = NODES[nid], st = STY[n.style] || STY.english; weatherRain = spec.rain || 0; SNOWY = !!(st.snow || spec.snow);
     addSky(st);
     cityRoot = new THREE.Group(); scene.add(cityRoot);
     const station = spec.station; // rail-only places
@@ -2456,7 +2462,7 @@ const W3 = (() => {
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let DEBUG_RAIN = null, DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
+let DEBUG_SNOW = null, DEBUG_RAIN = null, DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
 
 // ---------- views ----------
 function setView(v) {
@@ -2760,13 +2766,14 @@ function enterPort3D(opts) {
   const hour = localParts(S.clock, n.tz);
   setView('port3d');
   W3.buildPort(S.node, {
-    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), startAt: opts && opts.startAt,
+    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), snow: DEBUG_SNOW != null ? DEBUG_SNOW : portSnow(), startAt: opts && opts.startAt,
     boardLabel: station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
     people: [{ key: 'npc_rumor', label: 'A talkative traveler' }, { key: 'npc_local', label: 'A local' }, { key: 'npc_porter', label: 'A porter' }],
   });
   $('#portbar').innerHTML = `<span>${esc(n.name)}: walk with WASD, look with the mouse (click to lock), press <b>E</b> at a red marker.</span><button id="toboard">Sailing board (M)</button>`;
   $('#toboard').onclick = () => leavePort3D();
 }
+function portSnow() { const m = new Date(S.clock).getUTCMonth(); if (!['newyork', 'chicago'].includes(S.node) || !(m === 11 || m <= 1)) return false; const k = 'snow:' + S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.ks !== k) { portWx = Object.assign(portWx || {}, { ks: k, s: rand() < 0.5 }); } return portWx.s; } // design choice: winter snow in the northern American cities
 function portRain(n) { const k = S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.k !== k) portWx = { k, r: n.style === 'english' && rand() < 0.4 ? 0.6 : 0 }; return portWx.r; }
 function enterOffice(kind, v) { officeFrom = { x: v.x, z: v.z }; const n = node(); const hour = localParts(S.clock, n.tz); W3.buildOffice({ kind, node: S.node, style: n.style, hour: hour.h + hour.mi / 60 }); $('#portbar').innerHTML = `<span>${esc(kind === 'telegraph' ? 'The telegraph office' : 'The steamship booking hall')}, ${esc(n.name)}: press <b>E</b> at the counter, or at the door to go back out.</span><button id="toboard">Sailing board (M)</button>`; $('#toboard').onclick = () => leavePort3D(); }
 function leavePort3D() { W3.stop(); setView('map'); renderBoard(); }
@@ -2975,7 +2982,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
