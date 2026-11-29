@@ -1319,7 +1319,7 @@ const W3 = (() => {
     // Pullman car interior
     const Lc = 16, Wd = 2.9, Hc = 2.7;
     const wood = M({ map: canvasTex('pullman', 128, 128, (g, w, h) => { g.fillStyle = '#5a2e14'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a4420'; g.fillRect(8, 8, w - 16, h - 16); g.strokeStyle = '#c8a050'; g.lineWidth = 1.5; g.strokeRect(14, 14, w - 28, h - 28); g.beginPath(); g.ellipse(w / 2, h / 2, 22, 30, 0, 0, 7); g.stroke(); noise(g, w, h, 0.06); }) });
-    const plush = M({ color: spec.plush || 0x6a1e22, roughness: 1 }), brass = mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }));
+    const plush = M({ color: spec.plush || 0x8a2a2e, roughness: 1, map: canvasTex('tufted', 32, 32, (g, w, h) => { g.fillStyle = '#c8c0b8'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < w; x += 8) { const gr = g.createRadialGradient(x, y, 0.5, x, y, 5); gr.addColorStop(0, 'rgba(40,20,20,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0.06)'); g.fillStyle = gr; g.fillRect(x - 5, y - 5, 10, 10); } }, [3, 3]) }), brass = mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }));
     const carpet = M({ map: canvasTex('runner', 64, 64, (g, w, h) => { g.fillStyle = '#4a1a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a6a3a'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4); for (let i = 0; i < 4; i++) { g.fillStyle = '#6a2a3a'; g.fillRect(8 + i * 14, 18, 8, 28); } }) }); carpet.map.repeat.set(Lc / 1.5, 1);
     box(Lc, 0.1, Wd, M({ color: 0x3a2a20 }), 0, 0, 0, false); box(Lc, 0.02, 0.9, carpet, 0, 0.06, 0, false);
     box(Lc, 0.08, Wd, M({ color: 0xe8dcc0 }), 0, Hc, 0, false); box(Lc, 0.5, 1.2, M({ color: 0xece2c8 }), 0, Hc + 0.25, 0, false); // clerestory
@@ -1339,6 +1339,11 @@ const W3 = (() => {
     // lamps and a porter walking the aisle
     for (let x = -Lc / 2 + 2; x < Lc / 2; x += 4) { const l = new THREE.Mesh(geo('carlamp', () => new THREE.SphereGeometry(0.14, 10, 8)), glow('carlampm', 0xfff0c8, 0xffd090, 2.0)); l.position.set(x, Hc - 0.25, 0); scene.add(l); const lc = new THREE.PointLight(0xffd090, 0.0, 7, 1.5); lc.position.set(x, Hc - 0.35, 0); lc.userData.base = 3.2; scene.add(lc); lampLights.push(lc); }
     { const p = person(-6, 0, pst, { kind: 'officer', color: '#1a1a1a' }); npcs.push(Object.assign(p, { path: [[-7, 0], [7, 0]], seg: 0, t: 0.3, speed: 0.5, phase: 0 })); }
+    // pass 42: valises and hatboxes on the empty seats, brass cuspidors in the aisle, readers with their papers
+    { const leatherB = mat('valise', () => M({ color: 0x4a2a16, roughness: 0.55 })), hatbox = mat('hatbox', () => M({ color: 0xd8c8a8, roughness: 0.8 }));
+      for (let x = -Lc / 2 + 1; x < Lc / 2; x += 2) for (const sz of [-1, 1]) { if (R() < 0.5) continue; const zc = sz * 0.95, dx = R() < 0.5 ? -0.75 : 0.75; if (R() < 0.5) box(0.45, 0.28, 0.2, leatherB, x + dx, 0.82, zc, true); else { const hb = new THREE.Mesh(geo('hatboxg', () => new THREE.CylinderGeometry(0.17, 0.17, 0.22, 14)), hatbox); hb.position.set(x + dx, 0.79, zc); scene.add(hb); } }
+      for (const x of [-5, 3]) { const cu = new THREE.Mesh(geo('cuspidor', () => lathe([[0.001, 0], [0.14, 0], [0.16, 0.08], [0.1, 0.14], [0.13, 0.18], [0.001, 0.16]])), mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }))); cu.position.set(x, 0.07, 0.35); scene.add(cu); }
+      idlers.forEach(p => { if (R() < 0.45 && p.kind === 'man') { const pp = new THREE.Mesh(geo('paper', () => new THREE.PlaneGeometry(0.42, 0.52)), mat('paperm', () => M({ map: paperTex(), side: THREE.DoubleSide }))); pp.position.set(0, 1.25, 0.34); pp.rotation.x = -0.35; p.body.add(pp); p.armL.rotation.x = -1.1; p.armR.rotation.x = -1.1; p.busy = 'read'; } }); }
     bounds = { x0: -Lc / 2 + 0.4, x1: Lc / 2 - 0.4, z0: -1.3, z1: 1.3, y: 0 };
     P.x = -2.6; P.z = 0.0; P.y = 1.55; yaw = Math.PI - 0.6; pitch = -0.08;
   }
@@ -1360,6 +1365,10 @@ const W3 = (() => {
     const pst = { cloth: ['#2b2b30', '#3a3226', '#304060'], hat: 'bowler', fam: 'deck' };
     const p = person(L / 2 - 0.45, 0.7, pst, { kind: 'man' }); p.g.rotation.y = -Math.PI / 2; p.body.position.y = -0.42; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } p.armL.rotation.x = -0.8; p.armR.rotation.x = -0.8; idlers.push(p);
     const paper = box(0.02, 0.35, 0.5, M({ color: 0xece4d0 }), L / 2 - 0.85, 1.2, 0.7, false);
+    // pass 42: a valise and a hatbox in the nets, a lady passenger opposite with her muff, a travelling rug folded on the seat
+    { box(0.4, 0.22, 0.55, mat('valise', () => M({ color: 0x4a2a16, roughness: 0.55 })), L / 2 - 0.25, 2.05, -0.5, true); const hb = new THREE.Mesh(geo('hatboxg', () => new THREE.CylinderGeometry(0.17, 0.17, 0.22, 14)), mat('hatbox', () => M({ color: 0xd8c8a8, roughness: 0.8 }))); hb.position.set(-L / 2 + 0.25, 2.05, 0.4); scene.add(hb);
+      const lady = person(-L / 2 + 0.45, -0.6, { cloth: ['#3a2a4a', '#2a3a2a'], fam: 'deck' }, { kind: 'woman' }); lady.g.rotation.y = Math.PI / 2; lady.body.position.y = -0.42; lady.armL.rotation.x = -0.9; lady.armR.rotation.x = -0.9; idlers.push(lady); const muff = new THREE.Mesh(geo('muff', () => new THREE.CylinderGeometry(0.1, 0.1, 0.28, 10).rotateZ(Math.PI / 2)), mat('fur', () => M({ color: 0x3a2a1a, roughness: 1 }))); muff.position.set(0, 0.95, 0.3); lady.body.add(muff);
+      box(0.5, 0.08, 0.7, mat('plaid#2a4a3a', () => M({ color: 0x2a4a3a })), L / 2 - 0.4, 0.71, -0.6, false); }
     bounds = { x0: -0.6, x1: 0.6, z0: -1.0, z1: 1.0, y: 0 };
     P.x = -0.5; P.z = -0.5; P.y = 1.45; yaw = Math.PI - 0.3; pitch = -0.08;
   }
@@ -1374,6 +1383,11 @@ const W3 = (() => {
     const punkah = new THREE.Group(); const cloth = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.7), M({ color: 0xf0e8d4, side: THREE.DoubleSide })); cloth.position.y = -0.45; punkah.add(cloth); const bar = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.06, 0.06), wood); bar.position.y = -0.1; punkah.add(bar); punkah.position.set(0, Hc - 0.05, 0); scene.add(punkah); tickers.push(t => { punkah.rotation.x = Math.sin(t * 1.6) * 0.35; });
     const lampC = new THREE.Mesh(geo('carlamp', () => new THREE.SphereGeometry(0.14, 10, 8)), glow('carlampm', 0xfff0c8, 0xffd090, 2.0)); lampC.position.set(1.4, Hc - 0.2, 0); scene.add(lampC); const lc = new THREE.PointLight(0xffd090, 0, 6, 1.5); lc.position.set(1.4, Hc - 0.3, 0); lc.userData.base = 3; scene.add(lc); lampLights.push(lc);
     const p = person(L / 2 - 0.45, -0.6, { cloth: ['#ece4cc'], hat: 'topi', fam: 'colonial' }, { kind: 'man', hat: 'topi' }); p.g.rotation.y = -Math.PI / 2; p.body.position.y = -0.42; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } idlers.push(p);
+    // pass 42: a clay surahi of drinking water, a rolled bedding roll, a tiffin carrier and a tin trunk
+    { const clay = mat('clay', () => M({ color: 0xa8603a, roughness: 0.9 })); const su = new THREE.Mesh(geo('surahi', () => lathe([[0.001, 0], [0.09, 0], [0.16, 0.12], [0.14, 0.24], [0.04, 0.32], [0.035, 0.42], [0.05, 0.44], [0.001, 0.44]])), clay); su.position.set(-L / 2 + 0.3, 0.68, 1.0); scene.add(su);
+      const roll = new THREE.Mesh(geo('bedroll', () => new THREE.CylinderGeometry(0.2, 0.2, 1.0, 12).rotateX(Math.PI / 2)), mat('canvasroll', () => M({ color: 0x8a7a52, roughness: 1 }))); roll.position.set(-(L / 2 - 0.42), 0.88, -0.3); scene.add(roll); for (const dz of [-0.3, 0.3]) { const strap = new THREE.Mesh(geo('rollstrap', () => new THREE.TorusGeometry(0.205, 0.015, 4, 14)), mat('valise', () => M({ color: 0x4a2a16, roughness: 0.55 }))); strap.position.set(-(L / 2 - 0.42), 0.88, -0.3 + dz); scene.add(strap); }
+      const tif = new THREE.Group(); for (let k = 0; k < 3; k++) { const t2 = new THREE.Mesh(geo('tiffin', () => new THREE.CylinderGeometry(0.09, 0.09, 0.08, 12)), mat('silver', () => M({ color: 0xd8d8dc, metalness: 0.9, roughness: 0.2 }))); t2.position.y = k * 0.085; tif.add(t2); } tif.position.set(L / 2 - 0.5, 0.72, 0.6); scene.add(tif);
+      box(0.7, 0.35, 0.45, mat('tintrunk', () => M({ color: 0x2a4a5a, metalness: 0.4, roughness: 0.5 })), 0.3, 0.18, -1.05, true); }
     bounds = { x0: -1.4, x1: 1.4, z0: -1.1, z1: 1.1, y: 0 };
     P.x = -1.0; P.z = 0.2; P.y = 1.45; yaw = Math.PI - 0.5; pitch = -0.08;
   }
