@@ -366,7 +366,8 @@ function enterTravelScene() {
       people: [{ key: 'npc_rumor', label: 'A fellow passenger' }, { key: 'npc_local', label: 'A ship\'s officer' }] });
   } else {
     const mo = p.m; const winter = mo === 11 || mo <= 1;
-    W3.buildTrain({ carrier: L.carrier, hour, snow: winter && reg === 'us' && !/santafe|special/.test(L.id), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
+    const id = L.id; const terrain = /indianmail|parismail|w_mail/.test(id) ? 'alps' : id === 'indiarail' ? 'india' : /santafe|special/.test(id) ? 'desert' : /cprail/.test(id) ? 'canada' : /overland|fastmail/.test(id) ? 'prairie' : /jafjer|jerjaf/.test(id) ? 'levant' : 'farm'; const style = id === 'indiarail' ? 'india' : /ldnboul|ldncal|sotonldn|livldn|havparis|boulamiens|boulcal|amcal|w_dover|w_ldnsoton|w_ldnqtown|w_parishavre|jafjer|jerjaf/.test(id) ? 'euro' : 'pullman';
+    W3.buildTrain({ carrier: L.carrier, terrain, style, region: reg, hour, snow: winter && reg === 'us' && !/santafe|special/.test(L.id), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
   }
   $('#travelbar').hidden = false; updateTravelBar(); updateHUD();
 }
@@ -509,7 +510,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();

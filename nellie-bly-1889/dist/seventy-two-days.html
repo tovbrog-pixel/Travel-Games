@@ -926,7 +926,7 @@ const W3 = (() => {
     const geo = new THREE.SphereGeometry(1800, 32, 16);
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: new THREE.Color(st.sky[0]) }, bot: { value: new THREE.Color(st.sky[1]) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
-      fragmentShader: 'uniform vec3 top; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP; void main(){ float h = clamp(vP.y*1.4+0.15,0.0,1.0); vec3 c = mix(bot, top, pow(h,0.8)); float s = max(dot(normalize(vP), normalize(sunDir)),0.0); c += vec3(1.0,0.85,0.6)*pow(s,180.0)*1.6*(1.0-night) + vec3(1.0,0.7,0.4)*pow(s,8.0)*0.25*(1.0-night); c = mix(c, vec3(0.02,0.03,0.07)+c*0.08, night); gl_FragColor = vec4(c,1.0);} ' });
+      fragmentShader: 'uniform vec3 top; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = clamp(d.y*1.4+0.15,0.0,1.0); vec3 c = mix(bot, top, pow(h,0.8)); vec3 sd = normalize(sunDir); float s = max(dot(d, sd),0.0); float low = 1.0 - smoothstep(0.0, 0.45, sd.y); float haze = exp(-abs(d.y)*9.0); c = mix(c, bot*1.08, haze*0.55); c += vec3(1.0,0.55,0.25)*haze*low*pow(s,3.0)*0.9*(1.0-night); c += vec3(1.0,0.92,0.75)*smoothstep(0.9993,0.9997,s)*2.0*(1.0-night) + vec3(1.0,0.85,0.6)*pow(s,180.0)*1.2*(1.0-night) + vec3(1.0,0.7,0.4)*pow(s,8.0)*(0.25+low*0.35)*(1.0-night); c = mix(c, vec3(0.02,0.03,0.07)+c*0.08, night); gl_FragColor = vec4(c,1.0);} ' });
     sky = new THREE.Mesh(geo, m); scene.add(sky);
     const sp = []; for (let i = 0; i < 1400; i++) { const t = R() * Math.PI * 2, u = R() * 0.9 + 0.08; const r = 1500; sp.push(Math.cos(t) * Math.sqrt(1 - u * u) * r, u * r, Math.sin(t) * Math.sqrt(1 - u * u) * r); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
@@ -1813,25 +1813,46 @@ const W3 = (() => {
   }
   function buildTrain(spec) {
     reset(); mode = 'train'; R = mulberry32(hashStr(spec.carrier || 'train'));
-    const st = { sky: spec.sky || ['#8aa6c0', '#e0e0d6'], fog: spec.fog || (spec.snow ? '#d4dae0' : spec.desert ? '#e4d4b4' : '#c8c4b4'), fogDensity: 0.005 };
+    const ter = spec.terrain || (spec.desert ? 'desert' : 'farm');
+    const skyFog = { desert: '#e4d4b4', alps: '#c8d0d8', india: '#e0d8b8', prairie: '#d8d4c0', canada: '#d0d8e0', rockies: '#d0d4d8', levant: '#e8e0c8', farm: spec.snow ? '#d4dae0' : '#c8ccc0' };
+    const st = { sky: spec.sky || ['#8aa6c0', '#e0e0d6'], fog: skyFog[ter] || '#c8c4b4', fogDensity: ter === 'farm' ? 0.006 : 0.004 };
     weatherRain = 0; addSky(st);
-    const fieldTex = spec.snow ? dirtTex('#e4e8ec') : spec.desert ? dirtTex('#c8a878') : canvasTex('fields', 256, 256, (g, w, h) => { const cols = ['#7a7a42', '#8a7a4a', '#6a7a3a', '#9a8a5a', '#5a6a32']; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(0, i * h / 6, w, h / 6); g.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = i * h / 6; y < (i + 1) * h / 6; y += 4) g.fillRect(0, y, w, 1); } noise(g, w, h, 0.1); });
+    const fieldCols = { farm: ['#5a7a3a', '#6a8a42', '#7a7a42', '#4a6a32', '#8a8a5a'], prairie: ['#a89a62', '#b8a870', '#9a8a58', '#c0b07a'], india: ['#7a9a42', '#8aa84a', '#a89a5a', '#6a8a3a'], levant: ['#b8a878', '#a89868', '#9a9a6a'], canada: ['#e8ecf0'], alps: ['#e8ecf0', '#d8dce0'], rockies: ['#c8b890', '#d8ccb0'] };
+    const fieldTex = spec.snow || ter === 'alps' || ter === 'canada' ? dirtTex('#e4e8ec') : ter === 'desert' ? dirtTex('#c8a878') : canvasTex('fields' + ter, 256, 256, (g, w, h) => { const cols = fieldCols[ter] || fieldCols.farm; for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(0, i * h / 6, w, h / 6); g.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = i * h / 6; y < (i + 1) * h / 6; y += 4) g.fillRect(0, y, w, 1); if (ter === 'farm') { g.fillStyle = 'rgba(40,60,20,0.6)'; g.fillRect(0, (i + 1) * h / 6 - 2, w, 3); } } noise(g, w, h, 0.1); });
     fieldTex.repeat.set(30, 30);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), M({ map: fieldTex })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.2; ground.receiveShadow = true; scene.add(ground);
     const btex = dirtTex('#6a625a').clone(); btex.needsUpdate = true; btex.repeat.set(230, 1); const ballast = new THREE.Mesh(new THREE.PlaneGeometry(1400, 6), M({ map: btex })); ballast.rotation.x = -Math.PI / 2; ballast.position.y = -1.18; scene.add(ballast);
-    trainScroll = { tex: fieldTex, tex2: ballast.material.map, speed: spec.speed || 18, items: [], wires: null };
-    // telegraph poles both sides with wires
+    trainScroll = { tex: fieldTex, tex2: btex, speed: spec.speed || 18, items: [] };
     const pm = mat('pole', () => M({ color: 0x5a4632 }));
     for (const pz of [8, -9]) for (let i = 0; i < 24; i++) { const p = new THREE.Group(); const post = new THREE.Mesh(geo('polepost', () => new THREE.CylinderGeometry(0.1, 0.13, 7.5, 6)), pm); post.position.y = 3.4; p.add(post); const arm = new THREE.Mesh(geo('polearm', () => new THREE.BoxGeometry(0.12, 0.12, 1.6)), pm); arm.position.y = 6.6; p.add(arm); p.position.set(-216 + i * 18, -1.2, pz); scene.add(p); trainScroll.items.push({ o: p, span: 432 }); }
     const wl = []; for (const pz of [8, -9]) for (const dz of [-0.7, 0.7]) wl.push(-300, 5.35, pz + dz, 300, 5.35, pz + dz); const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wl, 3)); scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2a2a2a })));
+    terrainScenery(ter, spec);
+    // Interior by style
+    if (spec.style === 'euro') interiorEuro(spec); else if (spec.style === 'india') interiorIndia(spec); else interiorPullman(spec);
+    // locomotive smoke and steam drifting past the windows
+    const stex = smokeTex(); for (let i = 0; i < 18; i++) { const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: stex, color: 0xd8d8d8, transparent: true, depthWrite: false, opacity: 0.0 })); sm.position.set(rr(-60, 60), rr(3.2, 6.5), (R() < 0.5 ? -1 : 1) * rr(2, 6)); scene.add(sm); trainScroll.items.push({ o: sm, span: 120, par: 1.15, smoke: true }); }
+    if (spec.snow || ter === 'alps' || ter === 'canada') addPrecip(true);
+    setTime(spec.hour, st); scene.userData.st = st;
+    running = true;
+  }
+  function terrainScenery(ter, spec) {
+    const sp = Object.assign({}, spec, { snow: spec.snow || ter === 'alps' || ter === 'canada', desert: ter === 'desert' });
+    const treeKind = ter === 'india' ? 'palm' : ter === 'levant' ? 'olive' : 'tree';
     for (const sgn of [1, -1]) {
-      for (let i = 0; i < 60; i++) { const zz = sgn * rr(14, 240); const it = sceneryItem('tree', spec, rr(-320, 320), zz); trainScroll.items.push({ o: it, span: 640, par: Math.min(1, 14 / Math.abs(zz)) }); }
-      if (!spec.desert) for (let i = 0; i < 5; i++) { const zz = sgn * rr(40, 160); const it = sceneryItem('farm', spec, rr(-320, 320), zz); it.rotation.y = R() * 6; trainScroll.items.push({ o: it, span: 640, par: 14 / Math.abs(zz) }); }
-      for (let i = 0; i < 6; i++) { const zz = sgn * rr(18, 40); const it = sceneryItem('fence', spec, rr(-320, 320), zz); trainScroll.items.push({ o: it, span: 640, par: 14 / Math.abs(zz) }); }
+      const nT = ter === 'prairie' ? 12 : ter === 'desert' ? 40 : 60;
+      for (let i = 0; i < nT; i++) { const zz = sgn * rr(14, 240); let it; if (treeKind === 'palm' || treeKind === 'olive') { cityRoot = new THREE.Group(); scene.add(cityRoot); treeKind === 'palm' ? palm(0, 0, 0.9) : olive(0, 0); it = cityRoot; cityRoot = null; it.position.set(rr(-320, 320), -1.2, zz); } else it = sceneryItem('tree', sp, rr(-320, 320), zz); trainScroll.items.push({ o: it, span: 640, par: Math.min(1, 14 / Math.abs(zz)) }); }
+      if (ter === 'farm' || ter === 'prairie' || ter === 'canada') for (let i = 0; i < 5; i++) { const zz = sgn * rr(40, 160); const it = sceneryItem('farm', sp, rr(-320, 320), zz); it.rotation.y = R() * 6; trainScroll.items.push({ o: it, span: 640, par: 14 / Math.abs(zz) }); }
+      if (ter === 'india' || ter === 'levant') for (let i = 0; i < 7; i++) { const zz = sgn * rr(30, 140); const g = new THREE.Group(); for (let k = 0; k < 4; k++) { const hut = new THREE.Mesh(geo('hut', () => new THREE.BoxGeometry(3, 2.2, 3)), mat(ter === 'india' ? 'hutmud' : 'hutstone', () => M({ color: ter === 'india' ? 0xb8946a : 0xd8ccae }))); hut.position.set(k * 4.5, 1.1, (k % 2) * 3); g.add(hut); const rf = new THREE.Mesh(geo(ter === 'india' ? 'thatch' : 'flatroof', () => ter === 'india' ? new THREE.ConeGeometry(2.5, 1.6, 6) : new THREE.BoxGeometry(3.2, 0.2, 3.2)), mat(ter === 'india' ? 'thatchm' : 'hutstone', () => M({ color: ter === 'india' ? 0x9a8650 : 0xd8ccae }))); rf.position.set(k * 4.5, ter === 'india' ? 2.9 : 2.3, (k % 2) * 3); g.add(rf); } g.position.set(rr(-320, 320), -1.2, zz); g.traverse(o => o.castShadow = true); scene.add(g); trainScroll.items.push({ o: g, span: 640, par: 14 / Math.abs(zz) }); }
+      if (ter !== 'desert' && ter !== 'alps') for (let i = 0; i < 6; i++) { const zz = sgn * rr(18, 40); const it = sceneryItem('fence', sp, rr(-320, 320), zz); trainScroll.items.push({ o: it, span: 640, par: 14 / Math.abs(zz) }); }
+      if (ter === 'desert' || ter === 'rockies') for (let i = 0; i < 6; i++) { const zz = sgn * rr(120, 300); const mesa = new THREE.Mesh(geo('mesa', () => new THREE.CylinderGeometry(22, 30, 26, 7)), mat('mesam', () => M({ color: 0xa8704a, flatShading: true }))); mesa.position.set(rr(-320, 320), 11, zz); mesa.scale.set(rr(0.6, 1.6), rr(0.5, 1.3), rr(0.6, 1.2)); scene.add(mesa); trainScroll.items.push({ o: mesa, span: 640, par: 14 / Math.abs(zz) }); }
     }
-    { const it = sceneryItem('station', spec, 300, 9); trainScroll.items.push({ o: it, span: 1400 }); }
-    // mountains far, both sides
-    for (const sgn of [1, -1]) { const lg = new THREE.PlaneGeometry(2600, 300, 130, 12); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 150) / 300) * (spec.mountains ? 130 : 35) * (0.6 + 0.4 * Math.sin(x * 0.006 + sgn) + 0.2 * Math.sin(x * 0.021))); } lg.computeVertexNormals(); const mtn = new THREE.Mesh(lg, M({ color: spec.snow ? 0xc8d0dc : spec.desert ? 0xb08a62 : 0x6a7a62, flatShading: true, roughness: 1 })); mtn.rotation.x = -Math.PI / 2 + 1.3; if (sgn > 0) mtn.rotation.y = Math.PI; mtn.position.set(0, -20, sgn * 680); scene.add(mtn); }
+    { const it = sceneryItem('station', sp, 300, 9); trainScroll.items.push({ o: it, span: 1400 }); }
+    if (ter === 'alps' || ter === 'canada') { const tg = new THREE.Group(); const tm = mat('tunnel', () => M({ map: stoneTex('#5a5650') })); for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(90, 9, 1.5), tm); w.position.set(0, 3.3, sz * 3.6); w.castShadow = true; tg.add(w); } const roof = new THREE.Mesh(new THREE.BoxGeometry(90, 1.5, 9), tm); roof.position.set(0, 7.9, 0); roof.castShadow = true; tg.add(roof); const hill = new THREE.Mesh(new THREE.SphereGeometry(60, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('tunhill', () => M({ color: 0xd8dce0, flatShading: true }))); hill.position.set(0, -2, 0); hill.scale.set(1, 0.5, 1); tg.add(hill); tg.position.set(500, -1.2, 0); scene.add(tg); trainScroll.items.push({ o: tg, span: 1600 }); }
+    const hgt = { alps: 220, canada: 200, rockies: 170, india: 25, prairie: 18, desert: 60, levant: 60, farm: 40 }[ter] || 35;
+    const mcol = { alps: 0xd8dee8, canada: 0xc8d0dc, rockies: 0x8a7a6a, desert: 0xb08a62, india: 0x7a8a62, prairie: 0x9a9a72, levant: 0xb8a882, farm: 0x6a7a62 }[ter] || 0x6a7a62;
+    for (const sgn of [1, -1]) { const lg = new THREE.PlaneGeometry(2600, 300, 130, 12); const pa = lg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, ((y + 150) / 300) * hgt * (0.55 + 0.4 * Math.abs(Math.sin(x * 0.006 + sgn)) + 0.25 * Math.sin(x * 0.021) + 0.1 * Math.sin(x * 0.07))); } lg.computeVertexNormals(); const mtn = new THREE.Mesh(lg, M({ color: mcol, flatShading: true, roughness: 1 })); mtn.rotation.x = -Math.PI / 2 + 1.3; if (sgn > 0) mtn.rotation.y = Math.PI; mtn.position.set(0, -20, sgn * 680); scene.add(mtn); }
+  }
+  function interiorPullman(spec) {
     // Pullman car interior
     const Lc = 16, Wd = 2.9, Hc = 2.7;
     const wood = M({ map: canvasTex('pullman', 128, 128, (g, w, h) => { g.fillStyle = '#5a2e14'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a4420'; g.fillRect(8, 8, w - 16, h - 16); g.strokeStyle = '#c8a050'; g.lineWidth = 1.5; g.strokeRect(14, 14, w - 28, h - 28); g.beginPath(); g.ellipse(w / 2, h / 2, 22, 30, 0, 0, 7); g.stroke(); noise(g, w, h, 0.06); }) });
@@ -1857,9 +1878,41 @@ const W3 = (() => {
     { const p = person(-6, 0, pst, { kind: 'officer', color: '#1a1a1a' }); npcs.push(Object.assign(p, { path: [[-7, 0], [7, 0]], seg: 0, t: 0.3, speed: 0.5, phase: 0 })); }
     bounds = { x0: -Lc / 2 + 0.4, x1: Lc / 2 - 0.4, z0: -1.3, z1: 1.3, y: 0 };
     P.x = -2.6; P.z = 0.0; P.y = 1.55; yaw = Math.PI - 0.6; pitch = -0.08;
-    if (spec.snow) addPrecip(true);
-    setTime(spec.hour, st); scene.userData.st = st;
-    running = true;
+  }
+  function interiorEuro(spec) {
+    // a European first-class compartment: six seats, luggage nets, framed views, antimacassars
+    const wood = M({ map: canvasTex('eurowood', 128, 128, (g, w, h) => { g.fillStyle = '#6a3e22'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4a2a14'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20); noise(g, w, h, 0.06); }) });
+    const cloth = M({ map: canvasTex('eurocloth', 32, 32, (g, w, h) => { g.fillStyle = spec.region === 'europe' ? '#3a4a6a' : '#5a3a2a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < w; i += 4) g.fillRect(i, 0, 1, h); }) });
+    const L = 2.6, Wd = 2.8, Hc = 2.5;
+    box(L, 0.1, Wd, M({ color: 0x3a2a20 }), 0, 0, 0, false); box(L, 0.08, Wd, M({ color: 0xece2c8 }), 0, Hc, 0, false);
+    box(L, Hc, 0.1, wood, 0, Hc / 2, -Wd / 2, false);
+    const zw = Wd / 2; box(L, 0.95, 0.1, wood, 0, 0.475, zw, false); box(L, 0.5, 0.1, wood, 0, Hc - 0.25, zw, false); for (const x of [-L / 2 + 0.2, L / 2 - 0.2]) box(0.4, Hc, 0.1, wood, x, Hc / 2, zw, false);
+    box(0.06, 0.06, 0.1, wood, 0, 1.6, zw, false);
+    for (const sx of [-1, 1]) { box(0.1, Hc, Wd, wood, sx * L / 2, Hc / 2, 0, false);
+      box(0.6, 0.45, Wd - 0.4, cloth, sx * (L / 2 - 0.4), 0.45, 0, true); box(0.15, 0.85, Wd - 0.4, cloth, sx * (L / 2 - 0.12), 1.05, 0, true);
+      for (const dz of [-0.8, 0, 0.8]) box(0.02, 0.35, 0.4, M({ color: 0xf6f2ea }), sx * (L / 2 - 0.2), 1.25, dz, false);
+      const net = new THREE.Mesh(new THREE.PlaneGeometry(0.45, Wd - 0.4), mat('net', () => new THREE.MeshStandardMaterial({ map: canvasTex('netx', 32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#8a7a5a'; g.lineWidth = 1.5; for (let i = 0; i < w; i += 6) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, h); g.moveTo(i + 16, 0); g.lineTo(i, h); g.stroke(); } }, [6, 1]), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }))); net.rotation.set(-Math.PI / 2, 0, 0); net.position.set(sx * (L / 2 - 0.32), 2.05, 0); scene.add(net);
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4), M({ map: canvasTex('picture' + sx, 64, 44, (g, w, h) => { g.fillStyle = '#c8b890'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a8a9a'; g.fillRect(4, 4, w - 8, h * 0.5); g.fillStyle = '#5a7a4a'; g.beginPath(); g.moveTo(4, h - 4); g.lineTo(w * 0.4, h * 0.45); g.lineTo(w - 4, h - 4); g.fill(); g.strokeStyle = '#c8a050'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); }) })); pic.position.set(sx * (L / 2 - 0.06), 1.65, -0.6); pic.rotation.y = -sx * Math.PI / 2; scene.add(pic); }
+    const lampC = new THREE.Mesh(geo('carlamp', () => new THREE.SphereGeometry(0.14, 10, 8)), glow('carlampm', 0xfff0c8, 0xffd090, 2.0)); lampC.position.set(0, Hc - 0.18, 0); scene.add(lampC); const lc = new THREE.PointLight(0xffd090, 0, 6, 1.5); lc.position.set(0, Hc - 0.3, 0); lc.userData.base = 3; scene.add(lc); lampLights.push(lc);
+    const pst = { cloth: ['#2b2b30', '#3a3226', '#304060'], hat: 'bowler', fam: 'deck' };
+    const p = person(L / 2 - 0.45, 0.7, pst, { kind: 'man' }); p.g.rotation.y = -Math.PI / 2; p.body.position.y = -0.42; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } p.armL.rotation.x = -0.8; p.armR.rotation.x = -0.8; idlers.push(p);
+    const paper = box(0.02, 0.35, 0.5, M({ color: 0xece4d0 }), L / 2 - 0.85, 1.2, 0.7, false);
+    bounds = { x0: -0.6, x1: 0.6, z0: -1.0, z1: 1.0, y: 0 };
+    P.x = -0.5; P.z = -0.5; P.y = 1.45; yaw = Math.PI - 0.3; pitch = -0.08;
+  }
+  function interiorIndia(spec) {
+    // an Indian mail-train compartment: leather benches, louvred shutters, a swinging punkah
+    const wood = M({ map: woodTex('#8a6a42', 'teakcar') }), leather = M({ color: 0x5a3a22, roughness: 0.6 });
+    const L = 4.2, Wd = 2.9, Hc = 2.7;
+    box(L, 0.1, Wd, M({ color: 0x4a3a2a }), 0, 0, 0, false); box(L, 0.08, Wd, M({ color: 0xf0e8d4 }), 0, Hc, 0, false);
+    for (const sz of [-1, 1]) { const zw = sz * Wd / 2; box(L, 0.95, 0.1, wood, 0, 0.475, zw, false); box(L, 0.45, 0.1, wood, 0, Hc - 0.225, zw, false); for (const x of [-L / 2 + 0.15, 0, L / 2 - 0.15]) box(0.3, Hc, 0.1, wood, x, Hc / 2, zw, false);
+      for (const x of [-1.05, 1.05]) { const sh = mat('louvre', () => M({ map: canvasTex('louvre', 32, 64, (g, w, h) => { g.fillStyle = '#7a5a3a'; g.fillRect(0, 0, w, h); for (let y = 2; y < h; y += 5) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(2, y, w - 4, 2); } }), side: THREE.DoubleSide })); const s2 = box(0.9, 1.25, 0.03, sh, x, 1.6, zw - sz * 0.03, false); if (R() < 0.5) { s2.position.y = 2.2; s2.scale.y = 0.35; } } }
+    for (const sx of [-1, 1]) { box(0.1, Hc, Wd, wood, sx * L / 2, Hc / 2, 0, false); box(0.65, 0.45, Wd - 0.3, leather, sx * (L / 2 - 0.42), 0.45, 0, true); box(0.12, 0.7, Wd - 0.3, leather, sx * (L / 2 - 0.12), 1.0, 0, true); }
+    const punkah = new THREE.Group(); const cloth = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.7), M({ color: 0xf0e8d4, side: THREE.DoubleSide })); cloth.position.y = -0.45; punkah.add(cloth); const bar = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.06, 0.06), wood); bar.position.y = -0.1; punkah.add(bar); punkah.position.set(0, Hc - 0.05, 0); scene.add(punkah); tickers.push(t => { punkah.rotation.x = Math.sin(t * 1.6) * 0.35; });
+    const lampC = new THREE.Mesh(geo('carlamp', () => new THREE.SphereGeometry(0.14, 10, 8)), glow('carlampm', 0xfff0c8, 0xffd090, 2.0)); lampC.position.set(1.4, Hc - 0.2, 0); scene.add(lampC); const lc = new THREE.PointLight(0xffd090, 0, 6, 1.5); lc.position.set(1.4, Hc - 0.3, 0); lc.userData.base = 3; scene.add(lc); lampLights.push(lc);
+    const p = person(L / 2 - 0.45, -0.6, { cloth: ['#ece4cc'], hat: 'topi', fam: 'colonial' }, { kind: 'man', hat: 'topi' }); p.g.rotation.y = -Math.PI / 2; p.body.position.y = -0.42; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } idlers.push(p);
+    bounds = { x0: -1.4, x1: 1.4, z0: -1.1, z1: 1.1, y: 0 };
+    P.x = -1.0; P.z = 0.2; P.y = 1.45; yaw = Math.PI - 0.5; pitch = -0.08;
   }
   function stationTrain(region) {
     const us = region === 'us';
@@ -1915,7 +1968,7 @@ const W3 = (() => {
     if (vehicles.length) updateVehicles(dt, t);
     if (critters.length) updateCritters(dt, t);
     if (smoke.length) updateSmoke(dt);
-    if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 46; if (trainScroll.tex2) trainScroll.tex2.offset.x += trainScroll.speed * dt / 7; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; }); }
+    if (mode === 'train' && trainScroll) { trainScroll.tex.offset.x += trainScroll.speed * dt / 46; if (trainScroll.tex2) trainScroll.tex2.offset.x += trainScroll.speed * dt / 7; trainScroll.items.forEach(it => { it.o.position.x -= trainScroll.speed * dt * (it.par || 1); if (it.o.position.x < -it.span / 2) it.o.position.x += it.span; if (it.smoke) { const f = (it.o.position.x + it.span / 2) / it.span; it.o.material.opacity = Math.sin(f * Math.PI) * 0.4; const sc = 3 + (1 - f) * 5; it.o.scale.set(sc, sc, 1); } }); }
     // nearest venue
     let best = null, bd = 1e9; const fwdx = -Math.sin(yaw), fwdz = -Math.cos(yaw);
     venues.forEach(v => { const dx = v.x - P.x, dz = v.z - P.z, d = Math.hypot(dx, dz); if (d < v.r + 1.2) { const facing = (dx * fwdx + dz * fwdz) / (d || 1); const score = d - facing * 0.8; if (score < bd) { bd = score; best = v; } } });
@@ -2311,7 +2364,8 @@ function enterTravelScene() {
       people: [{ key: 'npc_rumor', label: 'A fellow passenger' }, { key: 'npc_local', label: 'A ship\'s officer' }] });
   } else {
     const mo = p.m; const winter = mo === 11 || mo <= 1;
-    W3.buildTrain({ carrier: L.carrier, hour, snow: winter && reg === 'us' && !/santafe|special/.test(L.id), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
+    const id = L.id; const terrain = /indianmail|parismail|w_mail/.test(id) ? 'alps' : id === 'indiarail' ? 'india' : /santafe|special/.test(id) ? 'desert' : /cprail/.test(id) ? 'canada' : /overland|fastmail/.test(id) ? 'prairie' : /jafjer|jerjaf/.test(id) ? 'levant' : 'farm'; const style = id === 'indiarail' ? 'india' : /ldnboul|ldncal|sotonldn|livldn|havparis|boulamiens|boulcal|amcal|w_dover|w_ldnsoton|w_ldnqtown|w_parishavre|jafjer|jerjaf/.test(id) ? 'euro' : 'pullman';
+    W3.buildTrain({ carrier: L.carrier, terrain, style, region: reg, hour, snow: winter && reg === 'us' && !/santafe|special/.test(L.id), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
   }
   $('#travelbar').hidden = false; updateTravelBar(); updateHUD();
 }
@@ -2454,7 +2508,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
