@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
+let DEBUG_RAIN = null, DEBUG_SPEED = 1; let view = 'title', paused = false, ff = null, hudTimer = 0, lightTimer = 0, timeScalePort = 60; // 1 real second = 60 game seconds in port
 
 // ---------- views ----------
 function setView(v) {
@@ -305,7 +305,7 @@ function enterPort3D() {
   const hour = localParts(S.clock, n.tz);
   setView('port3d');
   W3.buildPort(S.node, {
-    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: n.style === 'english' && rand() < 0.4 ? 0.6 : 0,
+    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : n.style === 'english' && rand() < 0.4 ? 0.6 : 0,
     boardLabel: station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
     people: [{ key: 'npc_rumor', label: 'A talkative traveler' }, { key: 'npc_local', label: 'A local' }, { key: 'npc_porter', label: 'A porter' }],
   });
@@ -361,7 +361,8 @@ function enterTravelScene() {
   setView('travel');
   if (t.mode === 'ship') {
     const warm = ['egypt', 'red', 'india', 'straits', 'china'].includes(reg) || ['red', 'india', 'straits'].includes(reg2);
-    W3.buildDeck({ carrier: L.carrier, sea: seaFor(L, p.m), hour, warm, canal: /canal|w_brit3/.test(L.id), storm: false, funnels: /av|oceanic|bothnia|britannia|victoria/.test(L.id) ? 2 : 1,
+    const wx = (t.events || []).find(e => e.done && /^(gale|storm|monsoon)$/.test(e.id) && S.clock - e.at < 30 * H); const sea0 = seaFor(L, p.m);
+    W3.buildDeck({ carrier: L.carrier, sea: wx ? Math.max(0.75, sea0) : sea0, hour, warm, canal: /canal|w_brit3/.test(L.id), storm: !!wx, funnels: /av|oceanic|bothnia|britannia|victoria/.test(L.id) ? 2 : 1,
       sky: warm ? ['#5f97c8', '#e8e4d0'] : ['#7f97ab', '#cfd4d2'], fog: warm ? '#d8dcd4' : '#b4bcc0', landFar: /redsea|w_brit2/.test(L.id) ? '#a8805a' : /canal/.test(L.id) ? null : null,
       people: [{ key: 'npc_rumor', label: 'A fellow passenger' }, { key: 'npc_local', label: 'A ship\'s officer' }] });
   } else {
@@ -510,7 +511,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
