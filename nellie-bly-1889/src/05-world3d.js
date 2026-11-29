@@ -390,6 +390,39 @@ const W3 = (() => {
     g.position.set(x0, 0, z0); if (opts.rotY) g.rotation.y = opts.rotY; scene.add(g);
     return { g, deckY, len, beam, houses, bridgeX: bx, funnelTops };
   }
+
+  // ---------- pass 14: your cabin ----------
+  function buildCabin(spec) {
+    reset(); mode = 'cabin'; R = mulberry32(hashStr('cabin'));
+    const st = { sky: ['#7a9ec4', '#dfe4e2'], fog: '#2a2018', fogDensity: 0.002 }; addSky(st); scene.fog = null;
+    const Lr = 3.4, Wr = 2.6, Hr = 2.4;
+    const panel = M({ map: canvasTex('cabinpanel', 128, 128, (g, w, h) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c8b898'; g.lineWidth = 2; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#6a4a2a'; g.fillRect(0, h - 18, w, 18); }) });
+    box(Lr, 0.08, Wr, M({ map: canvasTex('linoleum', 64, 64, (g, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#8a3a2a' : '#d8c8a8'; g.fillRect(x * 8, y * 8, 8, 8); } }) }), 0, -0.04, 0, false);
+    box(Lr, 0.08, Wr, M({ color: 0xf2ece0 }), 0, Hr, 0, false);
+    for (const sz of [-1, 1]) box(Lr, Hr, 0.1, panel, 0, Hr / 2, sz * Wr / 2, false);
+    for (const sx of [-1, 1]) box(0.1, Hr, Wr, panel, sx * Lr / 2, Hr / 2, 0, false);
+    const mah = mat('mahog', () => M({ map: woodTex('#5a2e14', 'mahog') })), linen = mat('linen', () => M({ color: 0xf6f2ea })), brass = mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }));
+    // two berths, lower made up with a blanket
+    box(2.0, 0.5, 0.8, mah, 0.6, 0.25, -0.85, true, true); box(1.9, 0.18, 0.72, linen, 0.6, 0.58, -0.85, false); box(1.3, 0.06, 0.74, M({ color: 0x8a2a2a }), 0.85, 0.7, -0.85, false); box(0.4, 0.15, 0.6, linen, -0.2, 0.72, -0.85, false);
+    box(2.0, 0.12, 0.8, mah, 0.6, 1.5, -0.85, true); box(1.9, 0.14, 0.72, linen, 0.6, 1.62, -0.85, false); box(2.0, 0.3, 0.06, mah, 0.6, 1.75, -0.47, false);
+    // washstand with basin and jug, mirror, a hook with an ulster, the hand-bag
+    box(0.7, 0.85, 0.5, mah, -1.25, 0.43, 0.95, true, true); const basin = new THREE.Mesh(geo('basin', () => new THREE.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)), M({ color: 0xf6f6f2 })); basin.position.set(-1.25, 0.95, 0.95); scene.add(basin);
+    const jug = new THREE.Mesh(geo('jug', () => lathe([[0.001, 0], [0.09, 0], [0.11, 0.12], [0.07, 0.24], [0.08, 0.3], [0.001, 0.3]])), M({ color: 0xf6f6f2 })); jug.position.set(-1.05, 0.86, 1.05); scene.add(jug);
+    box(0.5, 0.6, 0.03, M({ color: 0xb8c8d0, metalness: 0.9, roughness: 0.05 }), -1.25, 1.6, 1.24, false); box(0.56, 0.66, 0.02, brass, -1.25, 1.6, 1.25, false);
+    const coat = new THREE.Mesh(geo('ulster', () => lathe([[0.001, 0], [0.22, 0], [0.18, 0.7], [0.12, 1.0], [0.001, 1.0]])), M({ color: 0x4a3a2e })); coat.position.set(1.45, 0.9, 0.9); scene.add(coat);
+    const bag = box(0.45, 0.3, 0.22, M({ color: 0x3a2618, roughness: 0.6 }), 0.9, 0.15, 0.9, true); box(0.2, 0.05, 0.03, brass, 0.9, 0.33, 0.9, false);
+    // porthole with the sea beyond, a lamp
+    const ph = new THREE.Mesh(geo('cabinport', () => new THREE.CircleGeometry(0.22, 16)), M({ color: 0x9ac0d0, emissive: 0x7aa8c0, emissiveIntensity: 0.9 })); ph.position.set(Lr / 2 - 0.06, 1.55, -0.2); ph.rotation.y = -Math.PI / 2; scene.add(ph);
+    const ring = new THREE.Mesh(geo('pring', () => new THREE.TorusGeometry(0.24, 0.04, 6, 14)), brass); ring.position.copy(ph.position); ring.rotation.y = -Math.PI / 2; scene.add(ring);
+    const lampM = new THREE.Mesh(geo('slamp', () => new THREE.SphereGeometry(0.2, 12, 8)), M({ color: 0xfff0c8, emissive: 0xffd090, emissiveIntensity: 1.6 })); lampM.position.set(-0.3, Hr - 0.35, 0.3); lampM.scale.setScalar(0.6); scene.add(lampM);
+    const pl = new THREE.PointLight(0xffd8a0, 6, 6, 1.6); pl.position.set(-0.3, Hr - 0.5, 0.3); scene.add(pl); const pl2 = new THREE.PointLight(0xa8c8e0, 2.5, 4, 1.6); pl2.position.set(Lr / 2 - 0.4, 1.5, -0.2); scene.add(pl2);
+    box(0.08, 2.0, 0.8, mat('door', () => M({ color: 0x3b2616 })), -Lr / 2 + 0.06, 1.0, -0.3, false);
+    venues.push({ key: 'deckdoor', label: 'Door: back out on deck', x: -Lr / 2 + 0.5, z: -0.3, r: 1.0 }); venueMarker(-Lr / 2 + 0.25, 2.1, -0.3);
+    venues.push({ key: 'rest', label: 'Your berth: lie down and rest', x: 0.6, z: -0.2, r: 0.9 });
+    bounds = { x0: -Lr / 2 + 0.35, x1: Lr / 2 - 0.35, z0: -Wr / 2 + 0.35, z1: Wr / 2 - 0.35 };
+    P.x = -0.9; P.z = 0.5; P.y = 1.55; yaw = -Math.PI / 2 - 0.45; pitch = -0.12;
+    hemi.intensity = 0.45; sun.intensity = 0; scene.userData.st = st; seaState = spec.sea || 0.25; running = true;
+  }
   // ---------- SALOON (below decks) ----------
   function buildSaloon(spec) {
     reset(); mode = 'saloon'; R = mulberry32(hashStr('saloon' + (spec.carrier || '')));
@@ -910,8 +943,17 @@ const W3 = (() => {
     const pst = { cloth: ['#2b2b30', '#3a3226', '#5a3040', '#304060', '#4a2a2a', '#2a4a3a'], hat: 'bowler', fam: 'deck' };
     for (let i = 0; i < 9; i++) { const z = (R() < 0.5 ? -1 : 1) * rr(4.6, 6.4); const a = rr(-45, -10), b = rr(5, 40); const p = person(a, z, pst); p.g.position.y = dy; npcs.push(Object.assign(p, { path: [[a, z], [b, z]], seg: 0, t: R(), speed: 0.6 + R() * 0.4, phase: R() * 6, y: dy })); }
     (spec.people || []).forEach((pp, i) => { const px = -20 + i * 18, pz = i % 2 ? 5.6 : -5.6; const p = person(px, pz, pst, { hat: pp.hat, kind: i % 2 ? 'officer' : undefined }); p.g.position.y = dy; idlers.push(p); venues.push({ key: pp.key, label: pp.label, x: px, z: pz, r: 2.2, person: true }); venueMarker(px, dy + 2.3, pz); });
+    // pass 13: deck life: hatch and booms, rope coils, stewards, children, captain on the bridge wing
+    { const hx = 44; box(5, 0.7, 4, mat('hatch', () => M({ map: woodTex('#6a5238', 'hatch') })), hx, dy + 0.35, 0, true, true); box(5.2, 0.12, 4.2, mat('tarp', () => M({ color: 0x3a3a30 })), hx, dy + 0.72, 0, false);
+      const boom = box(0.2, 0.2, 9, mat('cranewood', () => M({ map: woodTex('#5a4630', 'crw') })), hx - 3, dy + 4, 0, true); boom.rotation.x = 0; boom.rotation.z = 0; boom.rotation.y = Math.PI / 2; boom.position.set(hx - 1, dy + 3.2, 0); boom.rotation.z = -0.35;
+      for (let i = 0; i < 6; i++) { const rc = new THREE.Mesh(geo('ropecoil', () => new THREE.TorusGeometry(0.32, 0.07, 6, 16).rotateX(Math.PI / 2)), mat('rope', () => M({ color: 0xb8a070 }))); rc.position.set(rr(30, 48), dy + 0.07, (R() < 0.5 ? -1 : 1) * rr(4.5, 6.5)); scene.add(rc); const rc2 = rc.clone(); rc2.position.y += 0.12; rc2.scale.setScalar(0.85); scene.add(rc2); } }
+    for (let i = 0; i < 2; i++) { const z = i ? 5.2 : -5.2; const p = person(-40, z, pst, { kind: 'sailor', color: '#f0ece4' }); p.g.position.y = dy; const tray = new THREE.Mesh(geo('tray', () => new THREE.CylinderGeometry(0.22, 0.22, 0.02, 14)), mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }))); tray.position.set(0, -0.55, 0.25); p.armR.add(tray); p.armR.rotation.x = -1.3; npcs.push(Object.assign(p, { path: [[-44, z], [30, z]], seg: 0, t: R(), speed: 0.8, phase: 1, y: dy })); }
+    for (let i = 0; i < 3; i++) { const z = (i % 2 ? 1 : -1) * 6.0; const p = person(rr(-10, 20), z, pst, { kind: i % 2 ? 'man' : 'woman', hat: 'none' }); p.g.position.y = dy; p.g.scale.setScalar(0.58); npcs.push(Object.assign(p, { path: [[-12 + i * 4, z], [8 + i * 4, z + (i % 2 ? -0.8 : 0.8)]], seg: 0, t: R(), speed: 1.6, phase: i, y: dy })); }
+    { const cap = person(shp.bridgeX, 7.4, pst, { kind: 'officer' }); cap.g.position.y = dy + 5.35; cap.g.rotation.y = Math.PI / 2; idlers.push(cap); }
     // door to the saloon below
     const hw0 = shp.houses[0][2]; box(1.1, 2.1, 0.08, mat('door', () => M({ color: 0x3b2616 })), -20, dy + 1.05, hw0 / 2 + 0.05, false);
+    box(1.1, 2.1, 0.08, mat('door', () => M({ color: 0x3b2616 })), -8, dy + 1.05, -hw0 / 2 - 0.05, false);
+    venues.push({ key: 'cabin', label: 'Your cabin', x: -8, z: -hw0 / 2 - 0.7, r: 1.6 }); venueMarker(-8, dy + 2.5, -hw0 / 2 - 0.6);
     venues.push({ key: 'saloon', label: 'Companionway: down to the dining saloon', x: -20, z: hw0 / 2 + 0.7, r: 1.6 }); venueMarker(-20, dy + 2.5, hw0 / 2 + 0.6);
     // canvas awnings in warm seas
     if (spec.warm) { const aw = mat('awning', () => M({ color: 0xf6f0e0, emissive: 0x5a5448, side: THREE.DoubleSide, roughness: 1 })); for (const sz of [-1, 1]) { const a2 = new THREE.Mesh(new THREE.PlaneGeometry(80, 3.2), aw); a2.rotation.x = -Math.PI / 2 + sz * 0.08; a2.position.set(-4, dy + 3.1, sz * 5.7); a2.castShadow = false; scene.add(a2); for (let x = -42; x <= 34; x += 6) box(0.06, 3.1, 0.06, mat('iron', () => M({ color: 0x1e1e1e })), x, dy + 1.55, sz * 7.1, false); } }
@@ -1054,7 +1096,7 @@ const W3 = (() => {
     P.x = nx; P.z = nz;
   }
   return {
-    init, buildPort, buildDeck, buildTrain, buildSaloon, releaseLock,
+    init, buildPort, buildDeck, buildTrain, buildSaloon, buildCabin, releaseLock,
     stop() { running = false; releaseLock(); },
     isRunning: () => running,
     setTime(h) { if (scene && sun) setTime(h, scene.userData.st); },
