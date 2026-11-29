@@ -498,7 +498,7 @@ function boot() {
   W3.init($('#view3d'));
   W3.onFrame(frame);
   W3.onNear(v => { const p = $('#prompt'); if (v && (view === 'port3d' || view === 'travel')) { p.hidden = false; p.innerHTML = `<b>E</b> ${esc(v.label)}`; } else p.hidden = true; });
-  W3.onInteract(v => { if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
+  W3.onInteract(v => { if (view === 'travel' && v.key === 'saloon') { W3.buildSaloon({ carrier: legById(S.trip.leg).carrier, sea: 0.2 }); return; } if (view === 'travel' && v.key === 'deckdoor') { enterTravelScene(); return; } if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
   $('#prompt').addEventListener('click', () => W3.interactNear());
   $('#b-map').onclick = toggleChart; $('#b-bag').onclick = bagPanel; $('#b-file').onclick = telegraphOffice; $('#b-help').onclick = helpPanel;
   $('#tb-ff').onclick = toggleFF; $('#tb-chart').onclick = toggleChart;
@@ -509,7 +509,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }) };
   showTitle();
 }
 boot();
