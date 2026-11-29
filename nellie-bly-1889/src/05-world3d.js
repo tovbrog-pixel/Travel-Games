@@ -28,7 +28,7 @@ const W3 = (() => {
   function signTex(text, bg = '#2b1d10', fg = '#f3e3b5', w = 512, h = 96) {
     return canvasTex('sign' + text + bg, w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = fg; let fs = 54; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; while (g.measureText(text).width > w - 40 && fs > 16) { fs -= 2; g.font = `bold ${fs}px "Old Standard TT", Georgia, serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
   }
-  let tgt = null, FAR = 0; const add = (o) => { if (FAR && o.material) o.material = farOf(o.material, FAR); (tgt || cityRoot || scene).add(o); };
+  let officeKind = null; let tgt = null, FAR = 0; const add = (o) => { if (FAR && o.material) o.material = farOf(o.material, FAR); (tgt || cityRoot || scene).add(o); };
   // pass 21: distant landmarks take a thinner share of the scene fog, so the Eiffel Tower or Fuji reads through the haze
   const farCache = {};
   function farOf(m, k) { if (!m || !m.isMeshStandardMaterial) return m; const key = m.uuid + k; if (farCache[key]) return farCache[key]; const f = m.clone(); f.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float farDz = vFogDepth * ' + k.toFixed(3) + ';\n #ifdef FOG_EXP2\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * farDz * farDz );\n #else\n float fogFactor = smoothstep( fogNear, fogFar, farDz );\n #endif\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif'); }; f.customProgramCacheKey = () => 'far' + k; return (farCache[key] = f); }
@@ -129,7 +129,7 @@ const W3 = (() => {
     if (scene.fog) { const fc = new THREE.Color(st.fog); const dc = new THREE.Color('#e0a070'); fc.lerp(dc, dusk * 0.35); fc.lerp(new THREE.Color('#0c1020'), night * 0.85); if (weatherRain) fc.lerp(new THREE.Color('#6a7076'), weatherRain * 0.5); scene.fog.color.copy(fc); }
     if (scene.fog && scene.userData.fogBase) { const misty = st.fam === 'english' || st.fam === 'western' || st.fam === 'italian' || st.fam === 'hongkong' || st.fam === 'japan' || mode === 'deck'; const dawn = misty ? Math.max(0, 1 - Math.abs(hour - 6.5) / 2.8) : 0; scene.fog.density = scene.userData.fogBase * (1 + dawn * 1.1 + weatherRain * 0.55 + night * 0.25); }
     renderer.toneMappingExposure = 1.0 + night * 0.4;
-    if (mode === 'saloon' || mode === 'cabin') { sun.intensity = 0; hemi.intensity = 0.45; renderer.toneMappingExposure = 1.05; }
+    if (mode === 'saloon' || mode === 'cabin' || mode === 'office') { sun.intensity = 0; hemi.intensity = 0.45; renderer.toneMappingExposure = 1.05; }
     lampLights.forEach(l => l.intensity = night > 0.3 ? l.userData.base : 0);
     glowMats.forEach(m => m.emissiveIntensity = night > 0.3 ? m.userData.on : 0.05);
     { const k = Math.max(0, Math.min(1, (night - 0.15) / 0.4)) * (1 + weatherRain * 0.5); nightMats.forEach(m => { m.opacity = m.userData.on * k; m.visible = k > 0.01; }); }
@@ -438,6 +438,59 @@ const W3 = (() => {
     hemi.intensity = 0.45; sun.intensity = 0; scene.userData.st = st; seaState = spec.sea || 0.25; running = true;
   }
   // ---------- SALOON (below decks) ----------
+  // pass 25: interiors of the telegraph office and the steamship booking hall
+  function buildOffice(spec) {
+    reset(); mode = 'office'; officeKind = spec.kind; R = mulberry32(hashStr('office' + spec.kind + spec.node));
+    const st = Object.assign({}, STY[spec.style] || STY.english); addSky({ sky: ['#7a9ec4', '#dfe4e2'], fog: '#2a2018', fogDensity: 0.002 }); scene.fog = null;
+    const L = 16, W = 10, H = 4.6, tele = spec.kind === 'telegraph';
+    const warm = ['egypt', 'aden', 'colonial', 'straits', 'hongkong', 'levant'].includes(st.fam);
+    const wallM = M({ map: canvasTex('offwall' + (warm ? 'w' : 'c'), 128, 128, (g, w, h) => { g.fillStyle = warm ? '#e8dcc0' : '#9a8a6a'; g.fillRect(0, 0, w, h); g.fillStyle = warm ? '#c8b896' : '#5a4630'; g.fillRect(0, h * 0.62, w, h * 0.38); g.fillStyle = warm ? '#a89070' : '#2a2016'; g.fillRect(0, h * 0.6, w, 4); noise(g, w, h, 0.08); }, [4, 1]) });
+    const floorM = M({ map: canvasTex('offfloor', 128, 128, (g, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#d8d0c0' : '#3a3430'; g.fillRect(x * 16, y * 16, 16, 16); } noise(g, w, h, 0.1); }, [6, 4]), roughness: 0.5 });
+    box(L, 0.1, W, floorM, 0, -0.05, 0, false); box(L, 0.1, W, M({ color: 0xf0eadc }), 0, H, 0, false);
+    for (const sz of [-1, 1]) box(L, H, 0.2, wallM, 0, H / 2, sz * W / 2, false); for (const sx of [-1, 1]) box(0.2, H, W, wallM, sx * L / 2, H / 2, 0, false);
+    const wood = mat('offwood', () => M({ map: woodTex('#5a3a20', 'offwood'), roughness: 0.55 })), brass = mat('brass', () => M({ color: 0xc8a050, metalness: 0.8, roughness: 0.35 }));
+    // tall street windows letting in the day, and the door
+    for (const x of [-5, 0, 5]) { box(1.6, 2.6, 0.06, M({ color: 0xe8f0f0, emissive: warm ? 0xf0e0b0 : 0xc8d4dc, emissiveIntensity: 0.9 }), x, 2.2, -W / 2 + 0.12, false); box(1.8, 0.12, 0.2, wood, x, 3.55, -W / 2 + 0.15, false); box(0.08, 2.6, 0.1, wood, x, 2.2, -W / 2 + 0.15, false); box(1.6, 0.08, 0.1, wood, x, 2.2, -W / 2 + 0.15, false); }
+    box(1.3, 2.5, 0.1, mat('door', () => M({ color: 0x3b2616 })), -L / 2 + 2.2, 1.25, -W / 2 + 0.12, false);
+    // the counter with a brass grille
+    const cz = 1.2; box(L - 3, 1.05, 0.7, wood, 0.8, 0.52, cz, true, true); box(L - 2.9, 0.06, 0.8, mat('offtop', () => M({ color: 0x2a1a10, roughness: 0.3 })), 0.8, 1.08, cz, false);
+    const wins = [-3.5, 1.5, 5.5]; for (let x = -5.5; x <= 7; x += 0.18) if (!wins.some(wx => Math.abs(x - wx) < 0.5)) box(0.025, 0.9, 0.025, brass, x, 1.55, cz - 0.2, false); box(L - 3, 0.05, 0.05, brass, 0.8, 2.0, cz - 0.2, false);
+    for (const wx of wins) { box(1.04, 0.05, 0.05, brass, wx, 1.75, cz - 0.2, false); for (const sx of [-0.52, 0.52]) box(0.05, 0.9, 0.05, brass, wx + sx, 1.55, cz - 0.2, false); box(0.9, 0.16, 0.03, M({ map: canvasTex('wsign' + spec.kind + wx, 64, 12, (g, w, h) => { g.fillStyle = '#1e1a14'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d8a8'; g.font = 'bold 9px serif'; g.fillText(tele ? ['RECEIVING', 'CABLES', 'PAYMENTS'][wins.indexOf(wx)] : ['TICKETS', 'SAILINGS', 'BAGGAGE'][wins.indexOf(wx)], 6, 9); }) }), wx, 2.12, cz - 0.21, false); }
+    const pst = { cloth: ['#2b2b30', '#3a3226', '#1e2230', '#4a4038'], fam: st.fam };
+    const clerk = person(1.5, cz + 0.9, { cloth: ['#1e1e22'], fam: 'western' }, { kind: 'man', hat: 'none' }); clerk.g.rotation.y = Math.PI; idlers.push(clerk);
+    venues.push({ key: 'officecounter', label: tele ? 'The clerk: write and send a cable' : 'The booking clerk: sailings and tickets', x: 1.5, z: cz - 1.1, r: 1.8, person: true }); venueMarker(1.5, 2.45, cz - 0.6);
+    // big wall clock with a swinging pendulum
+    { const cg = new THREE.Group(); cg.position.set(-1.5, 3.2, W / 2 - 0.15); const face = new THREE.Mesh(new THREE.CircleGeometry(0.55, 28), mat('clockm', () => M({ color: 0xf2ecd8 }))); face.rotation.y = Math.PI; cg.add(face); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.05, 6, 28), brass); rim.rotation.y = Math.PI; cg.add(rim); const cs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 0.15), wood); cs.position.set(0, -1.05, 0.05); cg.add(cs); const pend = new THREE.Group(); pend.position.set(0, -0.5, -0.05); const rod = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.02), brass); rod.position.y = -0.45; pend.add(rod); const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16).rotateX(Math.PI / 2), brass); bob.position.y = -0.9; pend.add(bob); cg.add(pend);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const tk = new THREE.Mesh(geo('ctick', () => new THREE.BoxGeometry(0.03, 0.08, 0.01)), mat('lamppost', () => M({ color: 0x22201c }))); tk.position.set(Math.sin(a) * 0.46, Math.cos(a) * 0.46, -0.01); tk.rotation.z = -a; cg.add(tk); }
+      const hh = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.01).translate(0, 0.14, 0), mat('lamppost', () => M({ color: 0x22201c }))); hh.position.z = -0.02; cg.add(hh); const mh = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.42, 0.01).translate(0, 0.21, 0), hh.material); mh.position.z = -0.025; cg.add(mh);
+      scene.add(cg); tickers.push(t => { pend.rotation.z = Math.sin(t * 3.1) * 0.18; const hr = timeHour; hh.rotation.z = (hr % 12) / 12 * Math.PI * 2; mh.rotation.z = (hr % 1) * Math.PI * 2; }); }
+    if (tele) {
+      // operators' table with sounders and keys along the back wall, wires running up to the insulators
+      box(9, 0.08, 1.0, wood, 2.5, 0.8, W / 2 - 1.0, true); for (const lx of [-1.8, 6.8]) box(0.08, 0.8, 0.9, wood, lx, 0.4, W / 2 - 1.0, false);
+      for (let i = 0; i < 4; i++) { const x = -1 + i * 2.1; box(0.32, 0.06, 0.2, wood, x, 0.87, W / 2 - 1.1, false); box(0.05, 0.12, 0.05, brass, x, 0.96, W / 2 - 1.1, false); box(0.28, 0.04, 0.03, brass, x, 1.03, W / 2 - 1.1, false); const snd = new THREE.Mesh(geo('sounder', () => new THREE.CylinderGeometry(0.06, 0.06, 0.14, 10)), brass); snd.position.set(x + 0.35, 0.92, W / 2 - 0.9); scene.add(snd); const key = box(0.04, 0.03, 0.18, brass, x - 0.3, 0.88, W / 2 - 1.2, false); tickers.push(t => { key.position.y = 0.88 - (Math.sin(t * 17 + i * 3) > 0.55 ? 0.012 : 0); });
+        const op = person(x, W / 2 - 1.9, { cloth: ['#e8e4dc', '#2b2b30'], fam: 'western' }, { kind: 'man', hat: 'none' }); op.g.rotation.y = 0; op.body.position.y = -0.42; if (op.legL) { op.legL.rotation.x = -1.4; op.legR.rotation.x = -1.4; } op.armR.rotation.x = -1.1; op.armL.rotation.x = -0.9; idlers.push(op); box(0.45, 0.45, 0.45, wood, x, 0.25, W / 2 - 2.0, false); }
+      for (let i = 0; i < 14; i++) { const x = -2 + i * 0.7; box(0.015, H - 1.2, 0.015, mat('wire', () => M({ color: 0x2a2a2a })), x, 1.0 + (H - 1.2) / 2, W / 2 - 0.12, false); const ins = new THREE.Mesh(geo('insul', () => new THREE.CylinderGeometry(0.04, 0.05, 0.1, 8)), mat('insulm', () => M({ color: 0x5a8a7a, roughness: 0.2 }))); ins.position.set(x, H - 0.2, W / 2 - 0.15); scene.add(ins); }
+      // message forms on a standing desk and a chalked tariff by the door
+      box(1.6, 0.06, 0.7, wood, -3.2, 1.15, -1.4, true, true); box(0.08, 1.15, 0.08, wood, -3.2, 0.57, -1.4, false); for (let i = 0; i < 6; i++) box(0.21, 0.005, 0.3, M({ color: 0xf6f0e0 }), -3.7 + i * 0.22, 1.19, -1.4 + (i % 2) * 0.05, false);
+      box(1.4, 1.1, 0.04, M({ map: canvasTex('tariff', 128, 100, (g, w, h) => { g.fillStyle = '#1e2a22'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8e0'; g.font = 'bold 13px serif'; g.fillText('TARIFF', 38, 18); g.font = '10px serif'; ['per word', 'to London', 'to New York', 'urgent: x3'].forEach((t, i) => { g.fillText(t, 10, 38 + i * 15); g.fillRect(84, 34 + i * 15, 30, 1); }); }) }), -L / 2 + 0.12, 2.2, -1.5, false).rotation.y = Math.PI / 2;
+    } else {
+      // the chalked sailing board, ship posters, piled luggage and a ship model in a glass case
+      box(5.2, 2.2, 0.06, M({ map: canvasTex('sailboard', 256, 110, (g, w, h) => { g.fillStyle = '#1a1e1a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a6a48'; g.lineWidth = 6; g.strokeRect(0, 0, w, h); g.fillStyle = '#ecece4'; g.font = 'bold 16px serif'; g.fillText('SAILINGS', 90, 22); g.font = '11px serif'; for (let i = 0; i < 6; i++) { g.fillRect(14, 34 + i * 12 + 4, 60 + (i * 37) % 70, 1); g.fillRect(150, 34 + i * 12 + 4, 26 + (i * 13) % 30, 1); g.fillRect(200, 34 + i * 12 + 4, 34, 1); } }) }), 2.5, 2.9, W / 2 - 0.13, false).rotation.y = Math.PI;
+      for (const [x, c1, c2] of [[-5, '#1e3a5a', '#c8301e'], [-3.2, '#2a2a2a', '#e8a83a']]) box(1.1, 1.5, 0.03, M({ map: canvasTex('poster' + c1, 64, 90, (g, w, h) => { g.fillStyle = '#efe6cc'; g.fillRect(0, 0, w, h); g.fillStyle = c1; g.fillRect(0, 50, w, 40); g.fillStyle = '#1a1a1a'; g.fillRect(10, 38, 44, 12); g.fillStyle = c2; g.fillRect(24, 22, 8, 16); g.fillRect(36, 24, 7, 14); g.fillStyle = '#ffffff'; g.fillRect(0, 50, w, 2); g.fillStyle = c1; g.font = 'bold 9px serif'; g.fillText('STEAMERS', 8, 12); }) }), x, 2.6, W / 2 - 0.13, false).rotation.y = Math.PI;
+      for (let i = 0; i < 6; i++) { const tr = box(rr(0.7, 1.0), rr(0.35, 0.55), rr(0.45, 0.6), mat('trunkm', () => M({ map: woodTex('#5a3a22', 'trunk') })), -6.2 + (i % 3) * 0.95, 0.25 + Math.floor(i / 3) * 0.5, 3.6, true); tr.rotation.y = rr(-0.2, 0.2); }
+      box(1.6, 0.9, 0.7, wood, -1.5, 0.45, -3.2, true, true); const glass = box(1.5, 0.7, 0.6, M({ color: 0xd8e8f0, transparent: true, opacity: 0.25, roughness: 0.05 }), -1.5, 1.27, -3.2, false); glass.castShadow = false;
+      const mdl = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 0.2), M({ color: 0x1a1a1a })); mdl.add(hull); const sup = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 0.14), M({ color: 0xf0ece0 })); sup.position.y = 0.11; mdl.add(sup); const fn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 10), M({ color: 0xc8701e })); fn.position.set(0.05, 0.24, 0); mdl.add(fn); for (const mx of [-0.4, 0.4]) { const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 5), wood); ms.position.set(mx, 0.3, 0); mdl.add(ms); } mdl.position.set(-1.5, 1.05, -3.2); scene.add(mdl);
+    }
+    // benches with waiting passengers, ceiling fans or gasoliers
+    for (const bx of [-0.5, 4.5]) { box(2.6, 0.08, 0.5, wood, bx, 0.48, -3.6, true, true); box(2.6, 0.5, 0.06, wood, bx, 0.78, -3.85, false); for (let k = 0; k < 2; k++) if (R() < 0.75) { const p = person(bx - 0.7 + k * 1.4, -3.55, pst); p.g.rotation.y = Math.PI; p.body.position.y = -0.42; if (p.legL) { p.legL.rotation.x = -1.4; p.legR.rotation.x = -1.4; } idlers.push(p); } }
+    for (const x of [-4, 3]) { if (warm) { const fan = new THREE.Group(); fan.position.set(x, H - 0.4, 0); for (let k = 0; k < 4; k++) { const bl = new THREE.Mesh(geo('fanbl', () => new THREE.BoxGeometry(1.1, 0.02, 0.18).translate(0.6, 0, 0)), wood); bl.rotation.y = k * Math.PI / 2; fan.add(bl); } scene.add(fan); tickers.push(t => { fan.rotation.y = t * 2.2; }); }
+      const gas = new THREE.Mesh(geo('gasol', () => new THREE.SphereGeometry(0.18, 12, 8)), M({ color: 0xfff0c8, emissive: 0xffd090, emissiveIntensity: 1.6 })); gas.position.set(x, H - 1.0, 0); scene.add(gas); box(0.03, 0.6, 0.03, brass, x, H - 0.6, 0, false); const pl = new THREE.PointLight(0xffd8a0, 10, 14, 1.6); pl.position.set(x, H - 1.1, 0); scene.add(pl); }
+    hemi.intensity = 0.55; sun.intensity = 0.0;
+    venues.push({ key: 'officedoor', label: 'Back to the street', x: -L / 2 + 2.2, z: -W / 2 + 1, r: 1.6 }); venueMarker(-L / 2 + 2.2, 2.7, -W / 2 + 0.7);
+    P.x = -L / 2 + 2.2; P.z = -W / 2 + 1.6; yaw = -Math.PI / 2 - 0.45; pitch = -0.05;
+    bounds = { x0: -L / 2 + 0.5, x1: L / 2 - 0.5, z0: -W / 2 + 0.5, z1: W / 2 - 0.5 };
+    setTime(spec.hour, st); running = true;
+  }
   function buildSaloon(spec) {
     reset(); mode = 'saloon'; R = mulberry32(hashStr('saloon' + (spec.carrier || '')));
     const st = { sky: ['#7a9ec4', '#dfe4e2'], fog: '#2a2018', fogDensity: 0.002 }; addSky(st); scene.fog = null;
@@ -1000,7 +1053,7 @@ const W3 = (() => {
     // quay/board venue
     if (spec.boardLabel) { const bx = station ? 0 : 4, bz = station ? 1 : 0.4; venues.push({ key: 'board', label: spec.boardLabel, x: bx, z: bz, r: 3.0 }); venueMarker(bx, 2.6, bz + 0.6); }
     // player start
-    P.x = -30; P.z = 6.5; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; // looking along the street, facades on the left
+    P.x = -30; P.z = 6.5; yaw = -Math.PI / 2 - 0.35; pitch = -0.02; if (spec.startAt) { P.x = spec.startAt.x; P.z = spec.startAt.z; yaw = spec.startAt.yaw; } // looking along the street, facades on the left
     setTime(spec.hour, st); scene.userData.st = st; scene.userData.styleKey = n.style;
     if (st.snow || spec.snow) addPrecip(true);
     if (weatherRain) addPrecip(false);
@@ -1280,6 +1333,7 @@ const W3 = (() => {
     debugNaN() { const out = []; scene.traverse(o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return; const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) if (!isFinite(a[i])) { out.push((o.type) + ":" + (g.type) + ":" + a.length + ":" + (o.material && o.material.map ? "map" : "") + ":" + (o.material && o.material.color ? o.material.color.getHexString() : "")); break; } }); return out; },
     debugLineup(fam) { const st = Object.assign({}, STY[scene.userData.styleKey] || STY.english, { fam }); const kinds = ['man', 'woman', 'robe', 'wrap', 'tunic', 'kimono', 'sailor', 'officer']; kinds.forEach((k, i) => { const p = person(P.x + 3.2, P.z - 2.8 + i * 0.8, st, { kind: k }); p.g.rotation.y = -Math.PI / 2; idlers.push(p); }); yaw = -Math.PI / 2; pitch = -0.12; },
     debugPorters() { const fams = ["straits", "egypt", "western", "japan"]; fams.forEach((f, i) => { const st = Object.assign({}, STY.english, { fam: f }); porter(st, [[P.x + 3.4, P.z - 2.4 + i * 1.6], [P.x + 3.4, P.z - 2.4 + i * 1.6 + 0.001]]); const n = npcs[npcs.length - 1]; n.speed = 0; child(st, [[P.x + 2.6, P.z - 1.6 + i * 1.6], [P.x + 2.6, P.z - 1.6 + i * 1.6 + 0.001]]); npcs[npcs.length - 1].speed = 0; }); yaw = -Math.PI / 2; pitch = -0.12; },
+    buildOffice, officeKind: () => officeKind,
     debugCam(x, z, yw, pt, y) { P.x = x; P.z = z; yaw = yw; pitch = pt || 0; if (y != null) P.y = y; },
     get mode() { return mode; },
   };

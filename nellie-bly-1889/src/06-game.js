@@ -296,7 +296,8 @@ const VENUE_SIGNS = {
   legation: () => 'AMERICAN LEGATION', casino: () => 'CASINO', donkeys: () => 'DONKEYS FOR HIRE', monkey: () => 'BIRDS & MONKEYS', excursion: () => 'EXCURSIONS', oo: () => 'OCCIDENTAL & ORIENTAL S.S. Co.', verne: () => 'MAISON VERNE', landmark: () => 'JAFFA GATE', station: () => 'RAILWAY STATION', quay: () => 'TO THE STEAMERS',
 };
 const VENUE_LABEL = { agency: 'Booking office: the sailing board', telegraph: 'Telegraph office', hotel: 'Hotel: rest', market: 'Market', legation: 'American Legation', casino: 'The casino', donkeys: 'Donkey stand', monkey: 'Monkey seller', excursion: 'Excursion office', oo: 'O&O steamship office', verne: 'Call on M. Verne', landmark: 'The Old City', station: 'Railway station', quay: 'Quay' };
-function enterPort3D() {
+let portWx = null, officeFrom = null;
+function enterPort3D(opts) {
   const n = node(); const pf = PORT_FEATURES[S.node] || { venues: ['agency', 'telegraph'] };
   const station = ['amiens', 'paris', 'chicago', 'montreal', 'jerusalem'].includes(S.node);
   const venues = pf.venues.filter(k => k !== 'quay' && k !== 'station').map(k => ({ key: k, sign: VENUE_SIGNS[k] ? VENUE_SIGNS[k](n) : k.toUpperCase(), label: VENUE_LABEL[k] || k }));
@@ -305,19 +306,24 @@ function enterPort3D() {
   const hour = localParts(S.clock, n.tz);
   setView('port3d');
   W3.buildPort(S.node, {
-    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : n.style === 'english' && rand() < 0.4 ? 0.6 : 0,
+    venues, ship: station ? null : shipCarrier, station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), startAt: opts && opts.startAt,
     boardLabel: station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
     people: [{ key: 'npc_rumor', label: 'A talkative traveler' }, { key: 'npc_local', label: 'A local' }, { key: 'npc_porter', label: 'A porter' }],
   });
   $('#portbar').innerHTML = `<span>${esc(n.name)}: walk with WASD, look with the mouse (click to lock), press <b>E</b> at a red marker.</span><button id="toboard">Sailing board (M)</button>`;
   $('#toboard').onclick = () => leavePort3D();
 }
+function portRain(n) { const k = S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.k !== k) portWx = { k, r: n.style === 'english' && rand() < 0.4 ? 0.6 : 0 }; return portWx.r; }
+function enterOffice(kind, v) { officeFrom = { x: v.x, z: v.z }; const n = node(); const hour = localParts(S.clock, n.tz); W3.buildOffice({ kind, node: S.node, style: n.style, hour: hour.h + hour.mi / 60 }); $('#portbar').innerHTML = `<span>${esc(kind === 'telegraph' ? 'The telegraph office' : 'The steamship booking hall')}, ${esc(n.name)}: press <b>E</b> at the counter, or at the door to go back out.</span><button id="toboard">Sailing board (M)</button>`; $('#toboard').onclick = () => leavePort3D(); }
 function leavePort3D() { W3.stop(); setView('map'); renderBoard(); }
 function onVenue(v) {
   if (paused) return;
   const k = v.key;
-  if (k === 'board' || k === 'agency' || k === 'station' || k === 'quay') { if (k === 'board' && S.ticket && S.ticket.leg && S.ticket.utc - S.clock < 3 * H) { W3.stop(); goAboard(); return; } leavePort3D(); return; }
-  if (k === 'telegraph') return telegraphOffice();
+  if (k === 'board' || k === 'station' || k === 'quay') { if (k === 'board' && S.ticket && S.ticket.leg && S.ticket.utc - S.clock < 3 * H) { W3.stop(); goAboard(); return; } leavePort3D(); return; }
+  if (k === 'officecounter') { if (W3.officeKind() === 'telegraph') return telegraphOffice(); leavePort3D(); return; }
+  if (k === 'officedoor') { const f = officeFrom; enterPort3D({ startAt: f ? { x: f.x, z: f.z - 2.2, yaw: 0 } : null }); return; }
+  if (k === 'telegraph') return enterOffice('telegraph', v);
+  if (k === 'agency') return enterOffice('agency', v);
   if (k === 'hotel') return choiceModal('The hotel', 'A room, a bath and a bed that does not roll.', [{ label: 'Rest six hours', run: () => { rest(6); } }, { label: 'Take tea and go on', fx: { health: 4 }, run: () => { pay(0.05, false); S.clock += 0.5 * H; } }], { kicker: VENUE_SIGNS.hotel(node()) });
   if (k === 'market') return market();
   if (k === 'excursion') return excursion();
@@ -511,7 +517,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
   showTitle();
 }
 boot();
