@@ -70,7 +70,7 @@ function drawMap(cv, opt = {}) {
   nodesShown.forEach(id => {
     const n = NODES[id], [x, y] = proj(n.lon, n.lat, W, Hh); const here = id === S.node && !S.trip;
     g.beginPath(); g.arc(x, y, here ? 4.5 : 2.8, 0, 7); g.fillStyle = S.visited[id] ? '#b0201a' : '#fdf6e3'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#3b2a1a'; g.stroke();
-    if (W > 520) { g.font = `${here ? 'bold ' : ''}${Math.max(9, W / 125)}px "Old Standard TT", Georgia, serif`; g.fillStyle = '#2b1d10'; const lx = id === 'calais' || id === 'boulogne' || id === 'havre' || id === 'paris' || id === 'amiens' ? (W > 900 ? x + 5 : null) : x + 5; if (lx !== null && !(['boulogne', 'amiens', 'havre', 'liverpool', 'queenstown', 'suez'].includes(id) && W < 1100)) g.fillText(n.name, lx, y - 4); }
+    if (W > 520) { g.font = `${here ? 'bold ' : ''}${Math.max(9, W / 125)}px "Old Standard TT", Georgia, serif`; g.fillStyle = '#2b1d10'; const lx = id === 'calais' || id === 'boulogne' || id === 'havre' || id === 'paris' || id === 'amiens' ? (W > 900 ? x + 5 : null) : x + 5; if (lx !== null && !(['boulogne', 'amiens', 'havre', 'liverpool', 'queenstown', 'suez'].includes(id) && W < 1100) && !(id === 'giza' && !here)) g.fillText(n.name, lx, y - 4); }
   });
   // pass 98: the night side of the world shaded on the chart, with the terminator moving as the clock runs
   { const d = new Date(S.clock), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, decl = -23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365) * Math.PI / 180, subLon = 180 - ((d.getUTCHours() + d.getUTCMinutes() / 60) / 24) * 360;

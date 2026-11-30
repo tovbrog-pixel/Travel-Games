@@ -133,3 +133,49 @@ Estimates and inferences (no source fetched): funnel counts for the Jubilee clas
 No game data changed. General knowledge, no source fetched: coaling by basket from lighters at Port Said, Aden, Colombo and Singapore; boys diving for coins thrown from ships at Aden and Port Said; deck quoits and shuffleboard on liners; dolphins and flying fish in warm seas; tea chests and casks on the quays; telegraph wires along streets; lamplighters at dusk; London police helmets; Sikh police in Hong Kong and the Straits; newsboys in Western cities; minarets, church spires, the dagoba, Chinese temple halls, pagodas and torii as skyline types; station name boards and enamel signs. The chart's night shading uses a standard approximation of the sun's declination and hour angle.
 
 Design choices (no source): the painted advertisement wording, the shop signboard texts, the wall map's simplified coastlines, the exact placement and number of crowds, police, newsboys and vehicles, and all light, haze, fog and rainbow effects.
+## Cairo, Giza and Alexandria (passes 101-102)
+
+Main source: Karl Baedeker, *Egypt, Part First: Lower Egypt*, 2nd ed. (Leipsic, 1885), read at the [Internet Archive](https://archive.org/stream/egypthand00karl/egypthand00karl_djvu.txt). Some figures in that scan are garbled by OCR; those are marked below.
+
+| Item in the game | Figure used | Source |
+| --- | --- | --- |
+| Port Said to Cairo | No railway: the Port Said-Ismailia line was endorsed in 1891 and opened in the early 1890s. Small canal steamers ran every evening, about 5 p.m. to midnight, 24½ fr. | [Port Said Railway, Wikipedia](https://en.wikipedia.org/wiki/Port_Said_Railway); [Cambridge core article](https://www.cambridge.org/core/product/9093426DFAE186278FCB63FFFB7A620E/core-reader); Baedeker R. 7 |
+| Ismailia to Cairo | 4½ h; 73 pias. 20 first class | Baedeker R. 5 |
+| Cairo to Suez | One through train daily, 11.30 a.m.; Zagazig 1.30 p.m., half-hour halt; Suez 6.30 p.m.; first-class fare garbled, read as 111 pias. 30 from the 2nd-class 74 pias. 20 (inference) | Baedeker R. 5 |
+| Suez to Cairo | 9.15 a.m., Ismailia 11.33, Zagazig 1.46 p.m., Cairo 4.15 p.m. (another passage gives 8.15 a.m.; the game uses 9.15) | Baedeker R. 5 |
+| Old desert line | Direct Cairo-Suez railway abandoned (water shortage, drifting sand); trains run round by Zagazig and Ismailia; Zagazig-Suez via Nefisheh completed 1868 | Baedeker R. 5; [Grace's Guide](https://www.gracesguide.co.uk/Egyptian_State_Railways) |
+| Alexandria to Cairo | 128 miles; express 6 p.m., about 4½ h, 117 pias. first class; ordinary trains 8 a.m., 10 a.m., 2.45 p.m., 10.30 p.m., 5½-6 h, 97 pias. | Baedeker R. 2 |
+| Brindisi to Alexandria | Mail steamers leave Brindisi every Monday, 4 a.m.; first class £12. Year of the directory not stated. | [Hong Kong Directory, Mediterranean Lines](https://hkintexts.histsyn.com/page/991185) |
+| Cairo to Giza | Carriage 20-25 fr. for the day; Kasr en-Nil iron bridge, a second bridge, the lebbek-shaded road; whole excursion about 5 h with at least 2 h at the Pyramids | Baedeker R. 4 |
+| Mena House | Khedive's lodge of 1869; opened as an hotel in 1886; Pyramids road built for the Empress Eugenie's visit in 1869, with trees along it | [Wikipedia](https://www.wikipedia.com/wiki/Mena_House); [egy.com](https://egy.com/giza/97-04-03.php); [famoushotels.org](https://famoushotels.org/hotels/106) |
+| Final ascent of the road | 26 ft wide, walls 6½ ft high, reaching the plateau 130 yds from the NW corner of the Great Pyramid | Baedeker R. 4 |
+| Bedouin guides | Crowd the carriages; pay nobody until the end; extra gratuity garbled | Baedeker R. 4 |
+| Ascent of the Great Pyramid | Two Bedouins at the hands, a third pushing; blocks mostly over 3 ft high; 10-15 min, nearly double in heat; dealers in sham antiquities at the top | Baedeker R. 4 |
+| Great Pyramid | Side now 750 ft, height now 451 ft (originally about 482 ft), sides at 51° 50'; entrance about 48 ft up the north face; Great Hall 28 ft high and about 155 ft long; granite King's Chamber with an empty, mutilated sarcophagus | Baedeker R. 4 |
+| Sphinx | Face about 13 ft 8 in across; sand usually hid all but the head, neck and part of the back; dug out by Maspero in 1886; granite tablet of Thutmose IV between the paws | Baedeker R. 4; [Papers Past, 1886](https://paperspast.natlib.govt.nz/newspapers/NZH18860522.2.45.8); [Griffith Institute photograph, probably 1886](https://portal.sds.ox.ac.uk/articles/figure/Gr_Inst_296A/22551166); [Egypt Through the Stereoscope](https://www.wisdomlib.org/egypt/book/egypt-through-the-stereoscope/d/doc6531.html) |
+| Granite Temple | Found by Mariette in 1853; granite and alabaster; hall about 79 ft by 23 ft with six monolithic granite pillars; Chephren statues from its well now at Bulak | Baedeker R. 4 |
+| Cairo hotels | New Hotel and Shepheard's, both in the Ezbekiyeh, 12-16s. a day | Baedeker R. 3 |
+| Donkeys | 1 fr. an hour; 2½ fr. a forenoon; say "Antikat" for the museum; shouts of "riglak" and "shemalak" | Baedeker R. 3 |
+| Khan el-Khalili prices | Light keffiyeh 12-14 fr.; copper ink-bottle (dawayeh) 4-10 fr. (Suk en-Nahhasin); fez 2-15 fr. (Muski); attar of roses sold by weight, price est. | Baedeker R. 3 |
+| Citadel | Begun 1166 by Salaheddin with stone said to come from the small pyramids; Alabaster Mosque partly completed 1857 under Sa'id; clock tower from Louis Philippe; view to the Pyramids from the parapet | Baedeker R. 3 |
+| Sultan Hasan | Begun 1356, finished in three years; south minaret about 280 ft; gateway about 66 ft; straw shoes, 1 piastre | Baedeker R. 3 |
+| Mosque visits | Permission through the consulate; the kawwas expects about 5 fr.; Fridays unsuitable | Baedeker R. 3 |
+| Bulak Museum | Free; closed Fridays; winter hours 8-12 and 1-4 | Baedeker R. 3 |
+| Fare conversion | About 97.5 tariff piastres to the pound, from a Napoleon at 154 current piastres (current piastres are half tariff piastres) | Baedeker R. 3 (inference) |
+
+**Design estimates (no source):** the evening hour of the Port Said steamer toward Ismailia (Baedeker gives the opposite direction); the Cairo departure hours toward Alexandria; the Brindisi-Alexandria passage time; the fares for joining the P&O at Port Said or Suez, and the rule that a through ticket lapses when you leave the ship; the weekly P&O joining times, set to match the *Victoria*; the bakshish amounts at Giza; the scarab and attar prices; the chance of fainting inside the pyramid.
+
+**Gameplay consequence (inference from the timetables):** Bly's *Victoria* reached Port Said at 3.30 p.m. on Nov 27 and left Suez about 9 p.m. on Nov 28. A player who leaves the ship for Cairo reaches Cairo on the afternoon of Nov 28 and can reach Suez no earlier than 6.30 p.m. on Nov 29, so the Cairo trip costs about a week while the next P&O mail comes through.
+
+**Fix in the same pass:** a player who returned to Port Said from Jaffa had no eastbound sailing on the board. The weekly P&O joining legs at Port Said and Suez now cover that case too.
+
+### Scenery (general knowledge, no source fetched)
+
+- Plateau layout from modern coordinates: Khafre about 330 m west and 345 m south of Khufu, Menkaure about 570 m west and 740 m south, the Sphinx about 330 m east and 430 m south; the three small pyramids east of Khufu; rows of mastaba tombs west and east; the causeway from Khafre toward the Sphinx.
+- Khafre: base about 215 m, height about 136 m, slope about 53°, with its casing still on the top part. Menkaure: base about 103 m, height about 61 m, with granite casing on its lowest courses.
+- Sphinx: about 73 m long and 20 m high; weathered horizontal beds on the body; the nose broken away; the nemes headcloth, ears, the tail curled on the right haunch; paws cased in later masonry; Sphinx sitting in a quarried hollow.
+- The forced passage below and west of the entrance of the Great Pyramid; the gable of great slabs over the entrance.
+- Photographers at the Pyramids (J. P. Sebah photographed the 1886 clearance, per the Griffith Institute record above); black kites over the plateau; the Nile valley fields, palm groves and mud villages at the desert edge.
+- Cairo: mashrabiya bays on the houses; the Citadel on its spur of the Mokattam; the Alabaster Mosque's lead domes and two slender Ottoman minarets. Alexandria: Pompey's Pillar on its hill; the fort on the Pharos point.
+
+Design choices (no source): walking on the plateau runs 2.4 times faster to keep the distances playable; Mena House sits about 650 m north-west of the Great Pyramid; Cairo on the Giza horizon is drawn larger than its true size so it reads from the summit.

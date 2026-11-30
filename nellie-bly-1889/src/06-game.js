@@ -148,7 +148,7 @@ function renderBoard() {
       ${booked ? '<em>Booked</em>' : `<button class="book" data-i="${i}">Book</button>`}</div></div>`;
   });
   html += `</div><h3>In port</h3><div class="acts">
-    <button id="walk" class="primary">Walk the ${n.style === 'american' || ['amiens', 'paris', 'chicago', 'montreal', 'jerusalem'].includes(S.node) ? 'streets' : 'port'} (3D)</button>
+    <button id="walk" class="primary">Walk the ${S.node === 'giza' ? 'plateau' : n.style === 'american' || STREET_TOWNS.includes(S.node) ? 'streets' : 'port'} (3D)</button>
     <button id="tele">Telegraph office</button><button id="rest">Rest at the hotel (6h)</button><button id="wait1">Wait an hour</button>
     ${pf.excursion ? `<button id="exc">${esc(pf.excursion.name)} (${pf.excursion.hours}h)</button>` : ''}
     ${S.node === 'amiens' && !S.flags.verne ? '<button id="verne" class="primary">Call on M. Verne</button>' : ''}
@@ -290,28 +290,77 @@ function npcTalk(v) {
 }
 
 // ---------- 3D port ----------
+const STREET_TOWNS = ['amiens', 'paris', 'chicago', 'montreal', 'jerusalem', 'cairo']; // inland places: a station platform in place of the quay
 const VENUE_SIGNS = {
   agency: (n) => n.region === 'us' ? 'RAILROAD & STEAMSHIP TICKETS' : n.region === 'europe' ? (S.node === 'london' ? 'P. & O. STEAM NAVIGATION Co.' : 'BUREAU DES VOYAGEURS') : 'STEAMSHIP AGENCY',
-  telegraph: () => 'TELEGRAPH', hotel: (n) => S.node === 'colombo' ? 'GRAND ORIENTAL HOTEL' : S.node === 'yokohama' ? 'GRAND HOTEL' : 'HOTEL', market: (n) => n.region === 'egypt' || n.region === 'red' || n.region === 'levant' ? 'BAZAAR' : 'MARKET',
+  telegraph: () => 'TELEGRAPH', hotel: (n) => S.node === 'colombo' ? 'GRAND ORIENTAL HOTEL' : S.node === 'yokohama' ? 'GRAND HOTEL' : S.node === 'cairo' ? 'SHEPHEARD\'S HOTEL' : S.node === 'giza' ? 'MENA HOUSE HOTEL' : 'HOTEL', market: (n) => S.node === 'cairo' ? 'KHAN EL-KHALILI' : S.node === 'giza' ? 'ANTIKAS' : n.region === 'egypt' || n.region === 'red' || n.region === 'levant' ? 'BAZAAR' : 'MARKET',
   legation: () => 'AMERICAN LEGATION', casino: () => 'CASINO', donkeys: () => 'DONKEYS FOR HIRE', monkey: () => 'BIRDS & MONKEYS', excursion: () => 'EXCURSIONS', oo: () => 'OCCIDENTAL & ORIENTAL S.S. Co.', verne: () => 'MAISON VERNE', landmark: () => 'JAFFA GATE', station: () => 'RAILWAY STATION', quay: () => 'TO THE STEAMERS',
+  citadel: () => 'TO THE CITADEL', museum: () => 'BULAK MUSEUM', mosque: () => 'SULTAN HASAN', climb: () => 'ASCENT', interior: () => 'ENTRANCE', sphinx: () => 'THE SPHINX', temple: () => 'GRANITE TEMPLE',
 };
-const VENUE_LABEL = { agency: 'Booking office: the sailing board', telegraph: 'Telegraph office', hotel: 'Hotel: rest', market: 'Market', legation: 'American Legation', casino: 'The casino', donkeys: 'Donkey stand', monkey: 'Monkey seller', excursion: 'Excursion office', oo: 'O&O steamship office', verne: 'Call on M. Verne', landmark: 'The Old City', station: 'Railway station', quay: 'Quay' };
+const VENUE_LABEL = { agency: 'Booking office: the sailing board', telegraph: 'Telegraph office', hotel: 'Hotel: rest', market: 'Market', legation: 'American Legation', casino: 'The casino', donkeys: 'Donkey stand', monkey: 'Monkey seller', excursion: 'Excursion office', oo: 'O&O steamship office', verne: 'Call on M. Verne', landmark: 'The Old City', station: 'Railway station', quay: 'Quay',
+  citadel: 'Ride up to the Citadel', museum: 'The Bulak Museum', mosque: 'Mosque of Sultan Hasan', climb: 'Climb the Great Pyramid', interior: 'Enter the Great Pyramid', sphinx: 'The Sphinx', temple: 'The Granite Temple', descend: 'Climb down', donkeys: 'Donkey stand' };
 let portWx = null, officeFrom = null;
 function enterPort3D(opts) {
   const n = node(); const pf = PORT_FEATURES[S.node] || { venues: ['agency', 'telegraph'] };
-  const station = ['amiens', 'paris', 'chicago', 'montreal', 'jerusalem'].includes(S.node);
+  const station = STREET_TOWNS.includes(S.node);
   const venues = pf.venues.filter(k => k !== 'quay' && k !== 'station').map(k => ({ key: k, sign: VENUE_SIGNS[k] ? VENUE_SIGNS[k](n) : k.toUpperCase(), label: VENUE_LABEL[k] || k }));
   if (pf.venues.includes('station') && !station) venues.push({ key: 'station', sign: 'RAILWAY STATION', label: 'Railway station: the board' });
   const shipCarrier = S.ticket && S.ticket.leg && legById(S.ticket.leg).mode === 'ship' ? legById(S.ticket.leg).carrier : (LEGS.find(l => l.from === S.node && l.mode === 'ship' && (l.dir === S.dir || l.dir === 'any')) || {}).carrier;
   const hour = localParts(S.clock, n.tz);
   setView('port3d');
   W3.buildPort(S.node, {
-    venues, ship: station ? null : (DEBUG_SHIP || shipCarrier), station, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), snow: DEBUG_SNOW != null ? DEBUG_SNOW : portSnow(), startAt: opts && opts.startAt,
-    boardLabel: station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
+    venues, ship: station ? null : (DEBUG_SHIP || shipCarrier), station, site: S.node === 'giza' ? 'giza' : null, hour: hour.h + hour.mi / 60, rain: DEBUG_RAIN != null ? DEBUG_RAIN : portRain(n), snow: DEBUG_SNOW != null ? DEBUG_SNOW : portSnow(), startAt: opts && opts.startAt,
+    boardLabel: S.node === 'giza' ? 'Carriage stand: back to Cairo' : station ? 'Platform: board your train' : (S.ticket && S.ticket.leg ? 'Gangway: go aboard' : 'Quay: the departures'),
     people: [{ key: 'npc_rumor', label: 'A talkative traveler' }, { key: 'npc_local', label: 'A local' }, { key: 'npc_porter', label: 'A porter' }],
   });
   $('#portbar').innerHTML = `<span>${esc(n.name)}: walk with WASD, look with the mouse (click to lock), press <b>E</b> at a red marker.</span><button id="toboard">Sailing board (M)</button>`;
   $('#toboard').onclick = () => leavePort3D();
+}
+// ---------- Cairo and Giza (Baedeker, Lower Egypt, 2nd ed. 1885, R. 3-4) ----------
+function siteTime(h) { S.clock += h * H; checkTicketMissed(); const p = localParts(S.clock, node().tz); W3.setTime(p.h + p.mi / 60); updateHUD(); }
+function portbarFor(extra) { const n = node(); $('#portbar').innerHTML = `<span>${esc(extra || (n.name + ': walk with WASD, look with the mouse (click to lock), press <b>E</b> at a red marker.'))}</span><button id="toboard">Sailing board (M)</button>`; $('#toboard').onclick = () => leavePort3D(); }
+function cairoNow() { return localParts(S.clock, node().tz); }
+const BAED = 'Baedeker, Lower Egypt, 2nd ed. (1885)';
+function cairoDonkeys() {
+  choiceModal('Donkeys for hire', 'The donkey boys crowd round, each praising his own animal. Tell one of them "Antikat" and he will take you to the museum. Drivers and runners shout "riglak!" (your foot) and "shemalak!" (your left) as they push through the Muski.',
+    [{ label: 'Hire a donkey for an hour (1 fr.)', fx: { health: 3, story: ['A donkey through the Muski', 1] }, run: () => { pay(0.04, false); siteTime(1); } },
+     { label: 'Take one for the forenoon (2½ fr.)', fx: { health: 5, story: ['A donkey through the Muski', 1] }, run: () => { pay(0.1, false); siteTime(4); } },
+     { label: 'Walk', fx: {} }], { kicker: 'Cairo', src: BAED + ', R. 3' });
+}
+function cairoCitadel() {
+  choiceModal('The Citadel', 'Salaheddin began the Citadel in 1166, with stone said to come from the small pyramids at Giza. Inside stands the Alabaster Mosque of Mohammed Ali, finished under Sa\'id Pasha in 1857, and a clock tower sent by Louis Philippe. From the parapet the whole city lies below, and far off to the west stand the Pyramids.',
+    [{ label: 'Ride up and look out from the parapet', fx: { story: ['From the Citadel: the city and the Pyramids', 3] }, run: () => { siteTime(2.5); if (hasItem('camera')) S.photos++; } },
+     { label: 'Not today', fx: {} }], { kicker: 'Cairo', src: BAED + ', R. 3' });
+}
+function bulakMuseum() {
+  const p = cairoNow(), h = p.h + p.mi / 60, open = p.dow !== 5 && ((h >= 8 && h < 12) || (h >= 13 && h < 16));
+  if (!open) return choiceModal('The Bulak Museum', p.dow === 5 ? 'The museum is shut on Fridays.' : 'The doors are shut. In winter the museum opens from 8 to 12 and from 1 to 4.', [{ label: 'Come back later', fx: {} }], { kicker: 'Cairo', src: BAED + ', R. 3' });
+  choiceModal('The Bulak Museum', 'Mariette\'s museum by the river at Bulak. Admission is free. Among the treasures are the statues of King Chephren found in a well beside the Sphinx.',
+    [{ label: 'Spend two hours in the galleries', fx: { story: ['The Bulak Museum', 2] }, run: () => { siteTime(2); } }, { label: 'Leave it', fx: {} }], { kicker: 'Cairo', src: BAED + ', R. 3-4' });
+}
+function sultanHasan() {
+  const p = cairoNow();
+  if (p.dow === 5) return choiceModal('Mosque of Sultan Hasan', 'Fridays are unsuitable for visiting the mosques.', [{ label: 'Come back another day', fx: {} }], { kicker: 'Cairo', src: BAED + ', R. 3' });
+  choiceModal('Mosque of Sultan Hasan', 'Begun in 1356 and finished in three years. Its southern minaret, about 280 feet, is the tallest in Cairo, and the gateway rises about 66 feet. Visitors need a permission through their consulate; the consular kawwas who escorts you expects about 5 fr. Straw shoes go over your boots at the door.',
+    [{ label: 'Go with the kawwas (5 fr. and 1 piastre for the shoes)', fx: { story: ['Mosque of Sultan Hasan', 2] }, run: () => { pay(0.21, false); siteTime(1.5); } }, { label: 'Not today', fx: {} }], { kicker: 'Cairo', src: BAED + ', R. 3' });
+}
+function pyramidClimb() {
+  choiceModal('The ascent of the Great Pyramid', 'Two Bedouins take your hands and a third pushes from behind. The blocks are mostly more than three feet high. The guides say ten to fifteen minutes to the top; in the heat it takes nearly twice that, with rests on the way. The Great Pyramid stands 451 feet high now, 31 feet short of its first height.',
+    [{ label: 'Climb with the Bedouins', fx: { story: ['From the top of the Great Pyramid', 3], health: -10 }, run: () => { pay(0.16, false); siteTime(1); if (hasItem('camera')) S.photos++; S.flags.summit = true; } },
+     { label: 'Stay on the sand', fx: {} }], { kicker: 'Giza', src: BAED + ', R. 4', after: (c) => { if (S.flags.summit) { S.flags.summit = false; W3.toSummit(); portbarFor('The summit of the Great Pyramid: look around with the mouse; dealers in sham antiquities follow you even here. Press E at the marker to climb down.'); } } });
+}
+function pyramidInterior() {
+  choiceModal('Inside the Great Pyramid', 'The entrance is about 48 feet up the north face. One guide goes with each visitor. The passages are low, narrow and slippery, and the air is stifling. The Great Hall climbs 155 feet and is 28 feet high. In the King\'s Chamber, lined with granite, stands an empty and broken granite sarcophagus.',
+    [{ label: 'Go in with a candle and a guide', run: () => { pay(0.06, false); siteTime(1); const faint = S.health < 30 && rand() < 0.5; if (faint) { siteTime(1); return { text: 'Halfway up the Great Hall the air turns your head. The guide gets you out to the light, and you sit an hour before you can stand.', fx: { story: ['Inside the Great Pyramid', 2], health: -8 } }; } return { text: 'You come out blinking, covered in dust, with notes on the King\'s Chamber.', fx: { story: ['Inside the Great Pyramid', 3], health: -6 } }; } },
+     { label: 'Not for me', fx: {} }], { kicker: 'Giza', src: BAED + ', R. 4' });
+}
+function sphinxVisit() {
+  choiceModal('The Sphinx', 'Maspero\'s workmen dug the Sphinx out in 1886, and the desert wind is already filling the trench again. Most visitors before then saw only the head, the neck and a little of the back. The face measures 13 feet 8 inches across. Between the paws stands the granite tablet of Thutmose IV.',
+    [{ label: 'Walk round it with a guide', fx: { story: ['The Sphinx, dug out of the sand', 3] }, run: () => { pay(0.06, false); siteTime(1); if (hasItem('camera')) S.photos++; } }, { label: 'Look from here', fx: {} }], { kicker: 'Giza', src: BAED + ', R. 4; Renan in the press, 1886' });
+}
+function graniteTemple() {
+  choiceModal('The Granite Temple', 'Mariette found this temple south-east of the Sphinx in 1853. It is built of granite and alabaster. The main hall runs 79 feet, with six granite pillars cut in one piece. The statues of Chephren found in its well are now at Bulak.',
+    [{ label: 'Go down into the hall', fx: { story: ['The Granite Temple', 2] }, run: () => { siteTime(0.75); } }, { label: 'Not now', fx: {} }], { kicker: 'Giza', src: BAED + ', R. 4' });
 }
 function portSnow() { const m = new Date(S.clock).getUTCMonth(); if (!['newyork', 'chicago'].includes(S.node) || !(m === 11 || m <= 1)) return false; const k = 'snow:' + S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.ks !== k) { portWx = Object.assign(portWx || {}, { ks: k, s: rand() < 0.5 }); } return portWx.s; } // design choice: winter snow in the northern American cities
 function portRain(n) { const k = S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.k !== k) portWx = { k, r: n.style === 'english' && rand() < 0.4 ? 0.6 : 0 }; return portWx.r; }
@@ -331,6 +380,15 @@ function onVenue(v) {
   if (k === 'verne') return verneVisit();
   if (k === 'legation') return choiceModal('The American Legation', 'The secretary issues your passport on the spot. He records your eyes as green; you do not argue.', [{ label: 'Thank him', fx: { story: ['A passport in a hurry: eyes recorded as green', 2] }, run: () => { S.clock += 0.75 * H; } }], { kicker: 'London', src: 'Bly, ch. III' });
   if (k === 'casino') return choiceModal('The casino at Port Said', 'Passengers crowd the tables while the ship coals.', [{ label: 'Stake a pound', roll: { p: 0.45, ok: { text: 'You win two.', fx: { gbp: 2, story: ['A night at the casino', 1] } }, bad: { text: 'The house keeps it.', fx: { gbp: -1, story: ['A night at the casino', 1] } } } }, { label: 'Watch the gamblers', fx: { story: ['Gamblers at Port Said', 1] } }], { kicker: 'Port Said', src: 'Bly, Port Said chapter' });
+  if (k === 'donkeys' && S.node === 'cairo') return cairoDonkeys();
+  if (k === 'citadel') return cairoCitadel();
+  if (k === 'museum') return bulakMuseum();
+  if (k === 'mosque') return sultanHasan();
+  if (k === 'climb') return pyramidClimb();
+  if (k === 'interior') return pyramidInterior();
+  if (k === 'sphinx') return sphinxVisit();
+  if (k === 'temple') return graniteTemple();
+  if (k === 'descend') { W3.fromSummit(); portbarFor(); return; }
   if (k === 'donkeys') return choiceModal('Donkeys for hire', 'The donkey boys have named their animals for politicians. Bly\'s favorite was a donkey named Gladstone.', [{ label: 'Ride Gladstone through the town', fx: { story: ['Donkeys named for politicians', 2], health: 3 }, run: () => { pay(0.1, false); S.clock += 1 * H; } }, { label: 'Walk', fx: {} }], { kicker: 'Port Said', src: 'Bly; Mental Floss' });
   if (k === 'monkey') return market();
   if (k === 'oo') { if (!S.revealed && S.dir === 'east') return revealRival(); leavePort3D(); return; }
@@ -374,11 +432,12 @@ function enterTravelScene() {
       people: [{ key: 'npc_rumor', label: 'A fellow passenger' }, { key: 'npc_local', label: 'A ship\'s officer' }] });
   } else {
     const mo = p.m; const winter = mo === 11 || mo <= 1;
-    const id = L.id; const terrain = /indianmail|parismail|w_mail/.test(id) ? 'alps' : id === 'indiarail' ? 'india' : /santafe|special/.test(id) ? 'desert' : /cprail/.test(id) ? 'canada' : /overland|fastmail/.test(id) ? 'prairie' : /jafjer|jerjaf/.test(id) ? 'levant' : 'farm'; const style = id === 'indiarail' ? 'india' : /ldnboul|ldncal|sotonldn|livldn|havparis|boulamiens|boulcal|amcal|w_dover|w_ldnsoton|w_ldnqtown|w_parishavre|jafjer|jerjaf/.test(id) ? 'euro' : 'pullman';
+    const id = L.id; const terrain = /indianmail|parismail|w_mail/.test(id) ? 'alps' : id === 'indiarail' ? 'india' : /santafe|special/.test(id) ? 'desert' : /cprail/.test(id) ? 'canada' : /overland|fastmail/.test(id) ? 'prairie' : /jafjer|jerjaf/.test(id) ? 'levant' : EGYPT_RAIL.test(id) ? 'delta' : 'farm'; const style = id === 'indiarail' ? 'india' : /ldnboul|ldncal|sotonldn|livldn|havparis|boulamiens|boulcal|amcal|w_dover|w_ldnsoton|w_ldnqtown|w_parishavre|jafjer|jerjaf/.test(id) || EGYPT_RAIL.test(id) ? 'euro' : 'pullman';
     W3.buildTrain({ carrier: L.carrier, terrain, style, region: reg, hour, snow: winter && reg === 'us' && !/santafe|special/.test(L.id), desert: /santafe|special/.test(L.id), mountains: /indianmail|parismail|w_mail|cprail|overland|w_cprail|w_fastmail/.test(L.id), speed: /special/.test(L.id) ? 30 : 18, plush: /special/.test(L.id) ? 0x2a3a5a : 0x6a1e22 });
   }
   $('#travelbar').hidden = false; updateTravelBar(); updateHUD();
 }
+const EGYPT_RAIL = /^(pscairo|cairops|cairosuez|suezcairo|alexcairo_x|alexcairo|cairoalex|cairogiza|gizacairo)$/;
 function toggleFF() {
   if (!S.trip) return;
   if (ff) { ff = null; updateTravelBar(); return; }
@@ -468,7 +527,7 @@ function endScreen(score) {
 
 // ---------- bag & stories panels ----------
 function bagPanel() {
-  const all = [...S.bag, ...S.extra]; const extraNames = { monkey: 'A monkey from Singapore', pugaree: 'Sun hat with pugaree', kimono: 'Kimono', oysters: 'Basket of oysters', feathers: 'Ostrich feathers', rabbitfoot: 'Left hind foot of a rabbit', olivewood: 'Olive-wood box', chocolate: 'Chocolate', shawl: 'Bombay shawl', tea: 'Tea sample', guidebook: 'Exposition guidebook', photo: 'Photograph proof', fan: 'Silk fan' };
+  const all = [...S.bag, ...S.extra]; const extraNames = { monkey: 'A monkey from Singapore', pugaree: 'Sun hat with pugaree', kimono: 'Kimono', oysters: 'Basket of oysters', feathers: 'Ostrich feathers', rabbitfoot: 'Left hind foot of a rabbit', olivewood: 'Olive-wood box', chocolate: 'Chocolate', shawl: 'Bombay shawl', tea: 'Tea sample', guidebook: 'Exposition guidebook', photo: 'Photograph proof', fan: 'Silk fan', keffiyeh: 'Silk keffiyeh', dawayeh: 'Copper ink-bottle', fez: 'Red fez', attar: 'Attar of roses', scarab: 'Scarab (probably made last week)', alexphoto: 'Photographs of Alexandria' };
   modal(`<div class="kicker">Your hand-bag</div><h2>What you carry</h2><ul class="bag">${all.map(k => `<li><b>${esc(ITEMS[k] ? ITEMS[k].name : extraNames[k] || k)}</b>${ITEMS[k] ? `<span>${esc(ITEMS[k].desc)}</span>` : ''}</li>`).join('')}</ul><p>English money: ${fmtGBP(S.cashGBP)} · American money: $${S.cashUSD.toFixed(2)} · World letter of credit: ${fmtGBP(S.credit)}${S.photos ? ' · photographs: ' + S.photos : ''}</p><button class="primary" data-close>Close</button>`);
 }
 function helpPanel() {
@@ -522,7 +581,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), police: () => W3.debugPolice(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), police: () => W3.debugPolice(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)), summit: () => W3.toSummit(), descend: () => W3.fromSummit(), venue: (k) => onVenue({ key: k }) };
   showTitle();
 }
 boot();

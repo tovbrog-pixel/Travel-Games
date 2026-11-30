@@ -62,6 +62,8 @@ function legsFrom(nid) {
 function jitterH(key) { return S.mode === 'mail' ? 0 : (seeded(key) - 0.5) * 3; } // small shifts, +/-1.5h
 function departures(leg, fromUTC, horizonH) {
   const tz = NODES[leg.from].tz, out = [], to = fromUTC + horizonH * H, sc = leg.sched;
+  // joining legs stay off the board while the player's own ship of that line is still in port
+  if (leg.join && S.lastArrival && S.lastArrival.node === leg.from && S.lastArrival.ship === leg.ship && fromUTC - S.lastArrival.utc < 72 * H) return out;
   const push = (u, tag) => { if (u >= fromUTC - 60000 && u <= to) out.push({ utc: u, leg: leg.id, tag }); };
   if (sc.fixed) sc.fixed.forEach((iso, i) => push(localToUTC(iso, tz) + (i ? jitterH(leg.id + i) : jitterH(leg.id + 'f')) * H, 'scheduled'));
   if (sc.every) { let u = localToUTC(sc.every.start, tz); while (u < fromUTC - 60000) u += sc.every.days * 24 * H; let k = 0; while (u <= to && k < 20) { push(u + jitterH(leg.id + 'e' + k) * H, 'scheduled'); u += sc.every.days * 24 * H; k++; } }

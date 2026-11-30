@@ -12,6 +12,7 @@ Open `dist/seventy-two-days.html` in Chrome. It loads three.js and fonts from pu
 - **Telegraph office and booking hall:** walk in from the street; E at the counter to file a cable or see the sailings, E at the door to go back out.
 - **M** switches between the chart and the 3D view. The game saves itself in the browser.
 - **G** switches graphics between High and Low (Low halves the crowds and the shadow detail).
+- **Egypt:** leave the ship at Port Said, or take the Alexandria steamer from Brindisi, to reach Cairo by train. A carriage takes you to Giza, where you can climb the Great Pyramid, go inside, and walk the rim of the Sphinx's hollow. The P&O can be rejoined at Port Said or Suez.
 
 ## Modes
 
@@ -20,7 +21,7 @@ Open `dist/seventy-two-days.html` in Chrome. It loads three.js and fonts from pu
 | Mail Route | East | Bly's route, alternatives priced, reliable information |
 | Globe Circler | East | Set your own pledge; rumors and agents can be wrong |
 | Bisland Westbound | West | Elizabeth Bisland's campaign; beat Bly's 72 days |
-| Grand Tour | East | No deadline; side trips including Jaffa and Jerusalem |
+| Grand Tour | East | No deadline; side trips including Jaffa and Jerusalem, Cairo and the Pyramids |
 
 ## Build
 
