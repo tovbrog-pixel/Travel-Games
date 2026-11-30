@@ -72,6 +72,11 @@ function drawMap(cv, opt = {}) {
     g.beginPath(); g.arc(x, y, here ? 4.5 : 2.8, 0, 7); g.fillStyle = S.visited[id] ? '#b0201a' : '#fdf6e3'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#3b2a1a'; g.stroke();
     if (W > 520) { g.font = `${here ? 'bold ' : ''}${Math.max(9, W / 125)}px "Old Standard TT", Georgia, serif`; g.fillStyle = '#2b1d10'; const lx = id === 'calais' || id === 'boulogne' || id === 'havre' || id === 'paris' || id === 'amiens' ? (W > 900 ? x + 5 : null) : x + 5; if (lx !== null && !(['boulogne', 'amiens', 'havre', 'liverpool', 'queenstown', 'suez'].includes(id) && W < 1100)) g.fillText(n.name, lx, y - 4); }
   });
+  // pass 98: the night side of the world shaded on the chart, with the terminator moving as the clock runs
+  { const d = new Date(S.clock), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, decl = -23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365) * Math.PI / 180, subLon = 180 - ((d.getUTCHours() + d.getUTCMinutes() / 60) / 24) * 360;
+    g.save(); g.beginPath(); const stepPx = 4; let first = true; for (let px = 0; px <= W; px += stepPx) { const lon = px / W * 360 + LON0, H2 = (lon - subLon) * Math.PI / 180; const lat = Math.atan(-Math.cos(H2) / Math.tan(decl)) * 180 / Math.PI; const y = (LAT_T - lat) / (LAT_T - LAT_B) * Hh; first ? g.moveTo(px, y) : g.lineTo(px, y); first = false; }
+    const darkTop = decl < 0; g.lineTo(W, darkTop ? 0 : Hh); g.lineTo(0, darkTop ? 0 : Hh); g.closePath(); g.fillStyle = 'rgba(20,30,60,0.16)'; g.fill(); g.strokeStyle = 'rgba(20,30,60,0.25)'; g.lineWidth = 1; g.stroke(); g.restore();
+    const [sx, sy] = proj(((subLon + 540) % 360) - 180, decl * 180 / Math.PI, W, Hh); g.save(); g.translate(sx, sy); g.fillStyle = 'rgba(230,170,40,0.85)'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill(); g.strokeStyle = 'rgba(200,140,30,0.8)'; g.lineWidth = 1; for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(6, 0); g.lineTo(9, 0); g.stroke(); } g.restore(); }
   // rival
   if (S.revealed) {
     const r = rivalAt(S.clock), [x, y] = proj(r.lon, r.lat, W, Hh);
@@ -81,6 +86,7 @@ function drawMap(cv, opt = {}) {
   // player
   let pl = NODES[S.node];
   if (S.trip) { const f = Math.max(0, Math.min(1, (S.clock - S.trip.dep) / (S.trip.arrive - S.trip.dep))); const a = NODES[S.trip.from], b = NODES[S.trip.to]; let dl = b.lon - a.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; pl = { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + dl * f }; }
+  if (S.trip) { const a = NODES[S.trip.from]; let dl = pl.lon - a.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360; const [x, y] = proj(pl.lon, pl.lat, W, Hh); g.save(); g.strokeStyle = 'rgba(176,32,26,0.55)'; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); for (let k = 0; k <= 12; k++) { const f = k / 12; const [qx, qy] = proj(a.lon + dl * f, a.lat + (pl.lat - a.lat) * f, W, Hh); if (Math.abs(qx - x) > W / 2) continue; k ? g.lineTo(qx, qy) : g.moveTo(qx, qy); } g.stroke(); g.restore(); const pulse = 7 + (performance.now() / 120 % 8); g.beginPath(); g.arc(x, y, pulse, 0, 7); g.strokeStyle = `rgba(176,32,26,${0.5 - (pulse - 7) / 16})`; g.lineWidth = 1.2; g.stroke(); } // pass 98: the track so far on this leg, and a pulse ring on the moving ship
   { const [x, y] = proj(pl.lon, pl.lat, W, Hh); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = 'rgba(176,32,26,0.25)'; g.fill(); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fillStyle = '#b0201a'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
   // cartouche
   if (W > 420) {
