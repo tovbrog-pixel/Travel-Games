@@ -2,6 +2,7 @@
 // when: sea | rail | port. where: list of regions, node ids or leg ids (empty = anywhere).
 // fx: hours, gbp, read, pledge, health, story:[title,q], item:'+id'/'-id', flag
 // roll: { p, ok:{text,fx}, bad:{text,fx} }. Historical basis noted in src.
+// pos: fixed fraction of the trip (place-bound events). fixAt: 'newyear' pins the event to New Year's Eve when the trip spans it.
 const EVENTS = [
   { id: 'seasick', when: 'sea', where: [], chance: 0.35, once: false,
     title: 'Mal de mer', text: 'The ship rolls and your stomach rolls with it. Bly herself was seasick on the Augusta Victoria before she found her sea legs.',
@@ -145,4 +146,152 @@ const EVENTS = [
       { label: 'Believe him and go on to Calais', fx: { flag: 'believedcook' } },
       { label: 'Telegraph Havre to confirm', fx: { gbp: -0.3, hours: 1, flag: 'havrewaits' } },
     ] },
+  // ---------- place events added with the daily-routine and stops work (Bly, Around the World in Seventy-Two Days) ----------
+  { id: 'searchlight', when: 'sea', where: ['canal', 'canal2', 'w_brit3'], chance: 0.8, once: true,
+    title: 'A light at the bow', text: 'After dark the ship carries an electric light hung at her bow. A man swings it from bank to bank, and the desert jumps out of the night and vanishes again.',
+    src: 'Bly, ch. VII',
+    choices: [
+      { label: 'Stay up at the rail and watch', fx: { health: -2, story: ['The searchlight in the Suez Canal', 2] } },
+      { label: 'Go below and sleep', fx: { health: 3 } },
+    ] },
+  { id: 'concert', when: 'sea', where: ['victoria1', 'arabian', 'arabian2'], chance: 0.6, once: true,
+    title: 'Cricket by day, songs by night', text: 'The young men set up cricket on the deck under the awnings. In the evening the second-class passengers give a concert, and the saloon walks forward to listen.',
+    src: 'Bly, ch. VII-X',
+    choices: [
+      { label: 'Go forward for the concert', fx: { read: 1, story: ['A concert on the second-class deck', 2] } },
+      { label: 'Keep score at the cricket', fx: { health: 3 } },
+    ] },
+  { id: 'deckchair', when: 'sea', where: ['victoria1'], chance: 0.7, once: true,
+    title: 'The battle of the deck chairs', text: 'There are no deck stewards. Every passenger hauls a chair up under the awning and guards it, and the late risers find every shady place taken.',
+    src: 'Bly, ch. VI',
+    choices: [
+      { label: 'Rise early and stake your claim', fx: { health: 3 } },
+      { label: 'Sit on a coil of rope and take notes', fx: { health: -1, story: ['No stewards and no chairs on the Victoria', 1] } },
+    ] },
+  { id: 'seconddinner', when: 'sea', where: ['victoria1'], chance: 0.7, once: true,
+    title: 'The second dinner', text: 'The passengers who boarded at Brindisi learn that the London passengers dine first. Yours is a second sitting with what is left, and a row over seats breaks out at the table.',
+    src: 'Bly, ch. VI',
+    choices: [
+      { label: 'Protest to the purser', roll: { p: 0.45, ok: { text: 'The purser finds you a place at the first sitting.', fx: { health: 3 } }, bad: { text: 'The purser regrets that the rule is the rule.', fx: { health: -1 } } } },
+      { label: 'Eat what comes and write it up', fx: { story: ['Second dinner on the Victoria', 2] } },
+    ] },
+  { id: 'malaccafog', when: 'sea', where: ['oriental2', 'lloyd2', 'coaster'], chance: 0.5, once: true,
+    title: 'Fog in the Straits', text: 'The air in the Straits of Malacca turns damp and thick. The ship slows and sounds her whistle, and the deck runs with wet.',
+    src: 'Bly, ch. X (fog); the delay is a design estimate',
+    choices: [
+      { label: 'Wait it out below', fx: { hours: 2, health: 1 } },
+      { label: 'Stand with the lookout', fx: { hours: 2, health: -1, story: ['Fog in the Straits of Malacca', 1] } },
+    ] },
+  { id: 'floodedcabin', when: 'sea', where: ['oriental3', 'lloyd3', 'sghk'], chance: 0.55, once: true,
+    title: 'Water in the cabin', text: 'A sea comes through a port that someone left open. Your cabin floods, your things float, and down the passage a man has broken his nose in a fall.',
+    src: 'Bly, ch. XI',
+    choices: [
+      { label: 'Bail out and dry your things', fx: { health: -4 } },
+      { label: 'Sleep in the saloon and write it up', fx: { health: -6, story: ['A flooded cabin in the monsoon', 2] } },
+    ] },
+  { id: 'newyear', when: 'sea', where: ['oceanic1', 'cpr1'], chance: 1, once: true, fixAt: 'newyear',
+    title: 'New Year\'s Eve at sea', text: 'The saloon plays word games and sneezing games until midnight. Then come punch, champagne and oysters, and the whole table toasts 1890.',
+    src: 'Bly, ch. XIV',
+    choices: [
+      { label: 'Join the games and see the year in', fx: { health: 2, read: 1, story: ['New Year\'s Eve on the Oceanic', 2] } },
+      { label: 'Turn in early', fx: { health: 4 } },
+    ] },
+  { id: 'monkeybite', when: 'sea', where: ['oceanic1', 'cpr1'], chance: 0.7, once: true, req: s => hasItem('monkey'),
+    title: 'The monkey bites', text: 'Your monkey takes a dislike to the stewardess and bites her. She wants it locked up; the other passengers want the story.',
+    src: 'Bly, ch. XIV',
+    choices: [
+      { label: 'Apologize and pay for the doctor', fx: { gbp: -0.5 } },
+      { label: 'Tell the story at dinner', fx: { read: 1, story: ['My monkey and the stewardess', 1] } },
+    ] },
+  { id: 'walter', when: 'sea', where: ['oceanic2'], chance: 0.8, once: true,
+    title: 'Walter\'s tricks', text: 'Walter, the steward, entertains the table: a trick with a bottle, an egg that disappears, and a joke with the mustard that goes wrong.',
+    src: 'Bly, ch. XVI',
+    choices: [
+      { label: 'Ask him how the egg trick works', fx: { story: ['The steward\'s tricks on the Oceanic', 1], health: 2 } },
+      { label: 'Laugh and go up on deck', fx: { health: 2 } },
+    ] },
+  { id: 'kansascity', when: 'rail', where: ['special', 'santafe'], chance: 0.8, once: true, pos: 0.78, // pos: fraction of the run by rail distance (estimate)
+    title: 'Outside Kansas City', text: 'To save half an hour the railroad proposes to stop outside the Kansas City limits and change engines there. A crowd is waiting at the depot.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Stop outside the limits', fx: { hours: -0.5 } },
+      { label: 'Run into the depot for the crowd', fx: { hours: 0.5, read: 3, story: ['The crowd at Kansas City', 1] } },
+    ] },
+  { id: 'dodgecity', when: 'rail', where: ['special', 'santafe'], chance: 0.8, once: true, pos: 0.64, // pos: fraction of the run by rail distance (estimate)
+    title: 'Resolutions at Dodge City', text: 'The mayor of Dodge City climbs aboard with resolutions of welcome from the town. A cornet band plays at Hutchinson down the line.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Receive the mayor on the platform', fx: { hours: 0.25, read: 2, story: ['The mayor of Dodge City', 2] } },
+      { label: 'Wave from the window', fx: { read: 1 } },
+    ] },
+  { id: 'joliet', when: 'rail', where: ['special', 'santafe'], chance: 0.9, once: true, pos: 0.98, // pos: fraction of the run by rail distance (estimate)
+    title: 'The Press Club at Joliet', text: 'Members of the Chicago Press Club board at Joliet to escort you into the city. They promise breakfast at Kinsley\'s.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Ride in with the newspapermen', fx: { read: 2, health: 2, story: ['Breakfast with the Chicago Press Club', 2] } },
+      { label: 'Ask for an hour to write first', fx: { health: -1, read: 1 } },
+    ] },
 ];
+
+// ===== STOPS INSIDE A LEG =====
+// Card stops play as one choice. Shore stops build a walkable port; sights and cafe cost game time,
+// and the ship sails at the posted hour whether or not the player is aboard. Time costs are design estimates.
+const STOP_INFO = {
+  ismailia: { name: 'Ismailia', title: 'A halt at Ismailia', kicker: 'Suez Canal',
+    text: 'The ship anchors at Ismailia to take on passengers. Across the water the Khedive\'s palace stands in a green forest, the only green for miles.',
+    src: 'Bly, ch. VII (the halt and the palace); going ashore is a game choice',
+    choices: [
+      { label: 'Watch from the rail', fx: { story: ['The Khedive\'s palace at Ismailia', 1] } },
+      { label: 'Take a boat ashore for an hour', roll: { p: 0.75, ok: { text: 'You walk under the trees by the palace and are back before the anchor comes up.', fx: { gbp: -0.2, health: 2, story: ['Under the trees at Ismailia', 2] } }, bad: { text: 'The anchor is coming up as you return. The boatman rows hard and charges double.', fx: { gbp: -0.4, health: -3 } } } },
+    ] },
+  ogden: { name: 'Ogden', title: 'Ogden: change cars', kicker: 'On the line',
+    text: 'At Ogden the Central Pacific hands its passengers to the Union Pacific. Everyone changes cars, and there is a meal in the depot dining room if you are quick.',
+    src: 'General knowledge: Ogden, Utah, junction of the Central Pacific and Union Pacific; the halt length is a design estimate',
+    choices: [
+      { label: 'Eat in the depot dining room', roll: { p: 0.85, ok: { text: 'Hot soup, beefsteak and pie, and five minutes to spare.', fx: { gbp: -0.15, health: 5 } }, bad: { text: 'The conductor calls "All aboard" before the pie arrives. You run for it.', fx: { gbp: -0.15, health: 2 } } } },
+      { label: 'Buy a basket from the vendors and stay with your bag', fx: { gbp: -0.05, health: 2 } },
+    ] },
+  winnipeg: { name: 'Winnipeg', title: 'Winnipeg: engines and crews', kicker: 'On the line',
+    text: 'The Pacific Express stops at Winnipeg to change engines and crews. The platform is bitter cold, and the station lunch room is warm.',
+    src: 'General knowledge: Winnipeg, division point on the Canadian Pacific main line; the halt length is a design estimate',
+    choices: [
+      { label: 'A hot meal in the lunch room', fx: { gbp: -0.2, health: 5 } },
+      { label: 'Walk up Main Street to see the town', roll: { p: 0.7, ok: { text: 'You see the town and swing aboard with a minute to spare.', fx: { story: ['A winter halt at Winnipeg', 1] } }, bad: { text: 'The express pulls out as you reach the platform. You follow on the next train.', fx: { hours: 24, health: -2 } } } },
+    ] },
+  merced: { name: 'Merced', title: 'A band at Merced', kicker: 'On the line',
+    text: 'A crowd and a band meet the train at Merced. A newsboy pushes through and hands up a tray of fruit and candy. At Fresno there will be more fruit, wine and flowers.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Step out to the band', fx: { read: 2, health: 2, story: ['A newsboy\'s gift at Merced', 1] } },
+      { label: 'Wave from the window', fx: { read: 1, health: 1 } },
+    ] },
+  logansport: { name: 'Logansport', title: 'Dinner at Logansport', kicker: 'On the line',
+    text: 'You dine at Logansport while a crowd presses against the windows to watch you eat. The dishes are inscribed for the occasion.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Dine as they watch', fx: { health: 4, story: ['Dinner at Logansport, with an audience', 2] } },
+      { label: 'Ask for the curtains', fx: { health: 4, read: -1 } },
+    ] },
+  gibraltar: { name: 'Gibraltar', kicker: 'Port of call',
+    venues: [
+      { key: 'shore_sight', sign: 'TO THE GALLERIES', label: 'The road up the Rock', title: 'Up the Rock',
+        text: 'Soldiers guard the road up the Rock. A pass lets visitors ride up to the galleries, tunnels the garrison cut through the limestone during the Great Siege.',
+        src: 'General knowledge: the Great Siege tunnels, cut 1782-83',
+        choices: [
+          { label: 'Ride up to the galleries (2 h 30 m)', fx: { gbp: -0.25, story: ['Inside the galleries of the Rock', 2] }, hours: 2.5 },
+          { label: 'Walk Main Street (1 h)', fx: { story: ['Main Street, Gibraltar', 1] }, hours: 1 },
+        ] },
+      { key: 'shore_cafe', sign: 'CAFÉ', label: 'A café on Main Street' },
+    ] },
+  malta: { name: 'Valletta', kicker: 'Port of call',
+    venues: [
+      { key: 'shore_sight', sign: 'STRADA REALE', label: 'Up the steps to the Strada Reale', title: 'The city of the Knights',
+        text: 'Steep streets of steps climb from the harbour to the Strada Reale. The church of the Knights of St John stands plain outside and gilded within.',
+        src: 'General knowledge: Valletta and St John\'s Co-Cathedral',
+        choices: [
+          { label: 'See the church of the Knights (2 h)', fx: { story: ['The Knights\' church at Valletta', 2] }, hours: 2 },
+          { label: 'The view from the Upper Barrakka (1 h)', fx: { health: 2, story: ['The Grand Harbour from the Barrakka', 1] }, hours: 1 },
+        ] },
+      { key: 'shore_cafe', sign: 'CAFFÈ', label: 'A café on the Strada Reale' },
+    ] },
+};

@@ -60,6 +60,9 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 #tb-eta{grid-column:2;font-size:13px;font-style:italic;margin-top:-6px}
 #travelbar{grid-template-areas:"leg prog ff ch" "leg eta ff ch"}#tb-leg{grid-area:leg}.tbp{grid-area:prog}#tb-eta{grid-area:eta}#tb-ff{grid-area:ff}#tb-chart{grid-area:ch}
 body[data-view=chart] #travelbar{left:0;right:auto;width:calc(100% - 430px)}
+#tb-rt{position:absolute;right:12px;top:-34px;font-size:12px;padding:4px 10px;background:rgba(243,234,211,.94);border:1px solid var(--rule)}
+.card .keepday{display:block;font-size:13px;margin:6px 0 10px;color:var(--ink2)}.card .keepday input{vertical-align:-2px;margin-right:6px}
+#shoretxt.urgent b{color:#b0201a}
 #title{position:fixed;inset:0;overflow-y:auto;background:var(--paper);padding:clamp(18px,4vw,56px) max(5vw,16px);z-index:20}
 .tmast{text-align:center;max-width:1000px;margin:0 auto}.tmast .rule{border-top:3px double var(--rule);margin:6px 0}
 .tw{font-size:clamp(40px,7vw,86px);font-weight:700;letter-spacing:.08em;line-height:1}.tsub{font-size:13px;letter-spacing:.12em}
@@ -120,7 +123,7 @@ body[data-view=chart] #travelbar{left:0;right:auto;width:calc(100% - 430px)}
   <div id="mapview" hidden><canvas id="mapcv"></canvas><aside id="board"></aside></div>
   <div id="prompt" hidden></div>
   <div id="portbar" hidden></div>
-  <div id="travelbar" hidden><div id="tb-leg"></div><div class="tbp"><div id="tb-fill"></div></div><div id="tb-eta"></div><button id="tb-ff" class="primary">Steam ahead</button><button id="tb-chart">Chart</button></div>
+  <div id="travelbar" hidden><div id="tb-leg"></div><div class="tbp"><div id="tb-fill"></div></div><div id="tb-eta"></div><button id="tb-ff" class="primary">Steam ahead</button><button id="tb-chart">Chart</button><button id="tb-rt" hidden title="Cancel the daily routine"></button></div>
 </main>
 </div>
 <div id="title" hidden></div>

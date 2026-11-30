@@ -60,6 +60,9 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 #tb-eta{grid-column:2;font-size:13px;font-style:italic;margin-top:-6px}
 #travelbar{grid-template-areas:"leg prog ff ch" "leg eta ff ch"}#tb-leg{grid-area:leg}.tbp{grid-area:prog}#tb-eta{grid-area:eta}#tb-ff{grid-area:ff}#tb-chart{grid-area:ch}
 body[data-view=chart] #travelbar{left:0;right:auto;width:calc(100% - 430px)}
+#tb-rt{position:absolute;right:12px;top:-34px;font-size:12px;padding:4px 10px;background:rgba(243,234,211,.94);border:1px solid var(--rule)}
+.card .keepday{display:block;font-size:13px;margin:6px 0 10px;color:var(--ink2)}.card .keepday input{vertical-align:-2px;margin-right:6px}
+#shoretxt.urgent b{color:#b0201a}
 #title{position:fixed;inset:0;overflow-y:auto;background:var(--paper);padding:clamp(18px,4vw,56px) max(5vw,16px);z-index:20}
 .tmast{text-align:center;max-width:1000px;margin:0 auto}.tmast .rule{border-top:3px double var(--rule);margin:6px 0}
 .tw{font-size:clamp(40px,7vw,86px);font-weight:700;letter-spacing:.08em;line-height:1}.tsub{font-size:13px;letter-spacing:.12em}
@@ -120,7 +123,7 @@ body[data-view=chart] #travelbar{left:0;right:auto;width:calc(100% - 430px)}
   <div id="mapview" hidden><canvas id="mapcv"></canvas><aside id="board"></aside></div>
   <div id="prompt" hidden></div>
   <div id="portbar" hidden></div>
-  <div id="travelbar" hidden><div id="tb-leg"></div><div class="tbp"><div id="tb-fill"></div></div><div id="tb-eta"></div><button id="tb-ff" class="primary">Steam ahead</button><button id="tb-chart">Chart</button></div>
+  <div id="travelbar" hidden><div id="tb-leg"></div><div class="tbp"><div id="tb-fill"></div></div><div id="tb-eta"></div><button id="tb-ff" class="primary">Steam ahead</button><button id="tb-chart">Chart</button><button id="tb-rt" hidden title="Cancel the daily routine"></button></div>
 </main>
 </div>
 <div id="title" hidden></div>
@@ -146,6 +149,9 @@ const NODES = {
   paris:       { name: 'Paris', lat: 48.86, lon: 2.35, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
   havre:       { name: 'Havre', lat: 49.49, lon: 0.10, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
   brindisi:    { name: 'Brindisi', lat: 40.64, lon: 17.94, tz: 1, style: 'italian', cur: 'lira', cable: 0.065, region: 'europe' },
+  // ports of call inside a leg: these appear only as shore visits, never on the chart (the chart draws nodes from LEGS)
+  gibraltar:   { name: 'Gibraltar', lat: 36.14, lon: -5.35, tz: 0, style: 'italian', cur: 'gbp', cable: 0.05, region: 'europe', stopOnly: true },
+  malta:       { name: 'Valletta, Malta', lat: 35.90, lon: 14.51, tz: 1, style: 'italian', cur: 'gbp', cable: 0.06, region: 'europe', stopOnly: true },
   portsaid:    { name: 'Port Said', lat: 31.26, lon: 32.30, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
   suez:        { name: 'Suez', lat: 29.97, lon: 32.55, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
   alexandria:  { name: 'Alexandria', lat: 31.20, lon: 29.92, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
@@ -497,10 +503,41 @@ const MARKET = {
   hongkong: [['Silk fan', 0.4, 'fan']],
 };
 
+// ----- Stops inside a leg -----
+// at: fraction of the leg's running time when the stop begins. stay: hours in port.
+// The fractions follow sailing distance; the stay hours are design estimates.
+// kind 'shore': the player may walk ashore in 3D and must be back before the ship sails.
+// kind 'card': a short halt played as a single choice.
+const STOPS = {
+  ldnsea: [
+    { id: 'gibraltar', kind: 'shore', at: 0.43, stay: 4, src: 'P&O mail route London-Gibraltar-Malta-Brindisi (leg source); stay is a design estimate',
+      text: 'The steamer anchors under the Rock to coal and land the mails. A launch runs passengers to the Waterport.' },
+    { id: 'malta', kind: 'shore', at: 0.83, stay: 6, src: 'P&O mail route London-Gibraltar-Malta-Brindisi (leg source); stay is a design estimate',
+      text: 'The steamer enters the Grand Harbour between the forts and moors to coal. Boatmen crowd the ladder.' },
+  ],
+  w_brit5: [
+    { id: 'malta', kind: 'shore', at: 0.17, stay: 6, src: 'P&O homeward route via Malta and Gibraltar (general knowledge); stay is a design estimate',
+      text: 'The Britannia enters the Grand Harbour between the forts and moors to coal. Boatmen crowd the ladder.' },
+    { id: 'gibraltar', kind: 'shore', at: 0.57, stay: 4, src: 'P&O homeward route via Malta and Gibraltar (general knowledge); stay is a design estimate',
+      text: 'The Britannia anchors under the Rock to coal and land the mails. A launch runs passengers to the Waterport.' },
+  ],
+  canal: [{ id: 'ismailia', kind: 'card', at: 0.45, stay: 1 }],
+  canal2: [{ id: 'ismailia', kind: 'card', at: 0.45, stay: 1 }],
+  w_brit3: [{ id: 'ismailia', kind: 'card', at: 0.55, stay: 1 }],
+  overland: [{ id: 'ogden', kind: 'card', at: 0.42, stay: 1 }],
+  w_fastmail: [{ id: 'ogden', kind: 'card', at: 0.66, stay: 1 }],
+  cprail: [{ id: 'winnipeg', kind: 'card', at: 0.62, stay: 0.75 }],
+  w_cprail: [{ id: 'winnipeg', kind: 'card', at: 0.38, stay: 0.75 }],
+  santafe: [{ id: 'merced', kind: 'card', at: 0.05, stay: 0.25 }],
+  special: [{ id: 'merced', kind: 'card', at: 0.05, stay: 0.25 }],
+  pennsy: [{ id: 'logansport', kind: 'card', at: 0.3, stay: 0.5 }],
+};
+
 // ===== EVENTS =====
 // when: sea | rail | port. where: list of regions, node ids or leg ids (empty = anywhere).
 // fx: hours, gbp, read, pledge, health, story:[title,q], item:'+id'/'-id', flag
 // roll: { p, ok:{text,fx}, bad:{text,fx} }. Historical basis noted in src.
+// pos: fixed fraction of the trip (place-bound events). fixAt: 'newyear' pins the event to New Year's Eve when the trip spans it.
 const EVENTS = [
   { id: 'seasick', when: 'sea', where: [], chance: 0.35, once: false,
     title: 'Mal de mer', text: 'The ship rolls and your stomach rolls with it. Bly herself was seasick on the Augusta Victoria before she found her sea legs.',
@@ -644,7 +681,155 @@ const EVENTS = [
       { label: 'Believe him and go on to Calais', fx: { flag: 'believedcook' } },
       { label: 'Telegraph Havre to confirm', fx: { gbp: -0.3, hours: 1, flag: 'havrewaits' } },
     ] },
+  // ---------- place events added with the daily-routine and stops work (Bly, Around the World in Seventy-Two Days) ----------
+  { id: 'searchlight', when: 'sea', where: ['canal', 'canal2', 'w_brit3'], chance: 0.8, once: true,
+    title: 'A light at the bow', text: 'After dark the ship carries an electric light hung at her bow. A man swings it from bank to bank, and the desert jumps out of the night and vanishes again.',
+    src: 'Bly, ch. VII',
+    choices: [
+      { label: 'Stay up at the rail and watch', fx: { health: -2, story: ['The searchlight in the Suez Canal', 2] } },
+      { label: 'Go below and sleep', fx: { health: 3 } },
+    ] },
+  { id: 'concert', when: 'sea', where: ['victoria1', 'arabian', 'arabian2'], chance: 0.6, once: true,
+    title: 'Cricket by day, songs by night', text: 'The young men set up cricket on the deck under the awnings. In the evening the second-class passengers give a concert, and the saloon walks forward to listen.',
+    src: 'Bly, ch. VII-X',
+    choices: [
+      { label: 'Go forward for the concert', fx: { read: 1, story: ['A concert on the second-class deck', 2] } },
+      { label: 'Keep score at the cricket', fx: { health: 3 } },
+    ] },
+  { id: 'deckchair', when: 'sea', where: ['victoria1'], chance: 0.7, once: true,
+    title: 'The battle of the deck chairs', text: 'There are no deck stewards. Every passenger hauls a chair up under the awning and guards it, and the late risers find every shady place taken.',
+    src: 'Bly, ch. VI',
+    choices: [
+      { label: 'Rise early and stake your claim', fx: { health: 3 } },
+      { label: 'Sit on a coil of rope and take notes', fx: { health: -1, story: ['No stewards and no chairs on the Victoria', 1] } },
+    ] },
+  { id: 'seconddinner', when: 'sea', where: ['victoria1'], chance: 0.7, once: true,
+    title: 'The second dinner', text: 'The passengers who boarded at Brindisi learn that the London passengers dine first. Yours is a second sitting with what is left, and a row over seats breaks out at the table.',
+    src: 'Bly, ch. VI',
+    choices: [
+      { label: 'Protest to the purser', roll: { p: 0.45, ok: { text: 'The purser finds you a place at the first sitting.', fx: { health: 3 } }, bad: { text: 'The purser regrets that the rule is the rule.', fx: { health: -1 } } } },
+      { label: 'Eat what comes and write it up', fx: { story: ['Second dinner on the Victoria', 2] } },
+    ] },
+  { id: 'malaccafog', when: 'sea', where: ['oriental2', 'lloyd2', 'coaster'], chance: 0.5, once: true,
+    title: 'Fog in the Straits', text: 'The air in the Straits of Malacca turns damp and thick. The ship slows and sounds her whistle, and the deck runs with wet.',
+    src: 'Bly, ch. X (fog); the delay is a design estimate',
+    choices: [
+      { label: 'Wait it out below', fx: { hours: 2, health: 1 } },
+      { label: 'Stand with the lookout', fx: { hours: 2, health: -1, story: ['Fog in the Straits of Malacca', 1] } },
+    ] },
+  { id: 'floodedcabin', when: 'sea', where: ['oriental3', 'lloyd3', 'sghk'], chance: 0.55, once: true,
+    title: 'Water in the cabin', text: 'A sea comes through a port that someone left open. Your cabin floods, your things float, and down the passage a man has broken his nose in a fall.',
+    src: 'Bly, ch. XI',
+    choices: [
+      { label: 'Bail out and dry your things', fx: { health: -4 } },
+      { label: 'Sleep in the saloon and write it up', fx: { health: -6, story: ['A flooded cabin in the monsoon', 2] } },
+    ] },
+  { id: 'newyear', when: 'sea', where: ['oceanic1', 'cpr1'], chance: 1, once: true, fixAt: 'newyear',
+    title: 'New Year\'s Eve at sea', text: 'The saloon plays word games and sneezing games until midnight. Then come punch, champagne and oysters, and the whole table toasts 1890.',
+    src: 'Bly, ch. XIV',
+    choices: [
+      { label: 'Join the games and see the year in', fx: { health: 2, read: 1, story: ['New Year\'s Eve on the Oceanic', 2] } },
+      { label: 'Turn in early', fx: { health: 4 } },
+    ] },
+  { id: 'monkeybite', when: 'sea', where: ['oceanic1', 'cpr1'], chance: 0.7, once: true, req: s => hasItem('monkey'),
+    title: 'The monkey bites', text: 'Your monkey takes a dislike to the stewardess and bites her. She wants it locked up; the other passengers want the story.',
+    src: 'Bly, ch. XIV',
+    choices: [
+      { label: 'Apologize and pay for the doctor', fx: { gbp: -0.5 } },
+      { label: 'Tell the story at dinner', fx: { read: 1, story: ['My monkey and the stewardess', 1] } },
+    ] },
+  { id: 'walter', when: 'sea', where: ['oceanic2'], chance: 0.8, once: true,
+    title: 'Walter\'s tricks', text: 'Walter, the steward, entertains the table: a trick with a bottle, an egg that disappears, and a joke with the mustard that goes wrong.',
+    src: 'Bly, ch. XVI',
+    choices: [
+      { label: 'Ask him how the egg trick works', fx: { story: ['The steward\'s tricks on the Oceanic', 1], health: 2 } },
+      { label: 'Laugh and go up on deck', fx: { health: 2 } },
+    ] },
+  { id: 'kansascity', when: 'rail', where: ['special', 'santafe'], chance: 0.8, once: true, pos: 0.78, // pos: fraction of the run by rail distance (estimate)
+    title: 'Outside Kansas City', text: 'To save half an hour the railroad proposes to stop outside the Kansas City limits and change engines there. A crowd is waiting at the depot.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Stop outside the limits', fx: { hours: -0.5 } },
+      { label: 'Run into the depot for the crowd', fx: { hours: 0.5, read: 3, story: ['The crowd at Kansas City', 1] } },
+    ] },
+  { id: 'dodgecity', when: 'rail', where: ['special', 'santafe'], chance: 0.8, once: true, pos: 0.64, // pos: fraction of the run by rail distance (estimate)
+    title: 'Resolutions at Dodge City', text: 'The mayor of Dodge City climbs aboard with resolutions of welcome from the town. A cornet band plays at Hutchinson down the line.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Receive the mayor on the platform', fx: { hours: 0.25, read: 2, story: ['The mayor of Dodge City', 2] } },
+      { label: 'Wave from the window', fx: { read: 1 } },
+    ] },
+  { id: 'joliet', when: 'rail', where: ['special', 'santafe'], chance: 0.9, once: true, pos: 0.98, // pos: fraction of the run by rail distance (estimate)
+    title: 'The Press Club at Joliet', text: 'Members of the Chicago Press Club board at Joliet to escort you into the city. They promise breakfast at Kinsley\'s.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Ride in with the newspapermen', fx: { read: 2, health: 2, story: ['Breakfast with the Chicago Press Club', 2] } },
+      { label: 'Ask for an hour to write first', fx: { health: -1, read: 1 } },
+    ] },
 ];
+
+// ===== STOPS INSIDE A LEG =====
+// Card stops play as one choice. Shore stops build a walkable port; sights and cafe cost game time,
+// and the ship sails at the posted hour whether or not the player is aboard. Time costs are design estimates.
+const STOP_INFO = {
+  ismailia: { name: 'Ismailia', title: 'A halt at Ismailia', kicker: 'Suez Canal',
+    text: 'The ship anchors at Ismailia to take on passengers. Across the water the Khedive\'s palace stands in a green forest, the only green for miles.',
+    src: 'Bly, ch. VII (the halt and the palace); going ashore is a game choice',
+    choices: [
+      { label: 'Watch from the rail', fx: { story: ['The Khedive\'s palace at Ismailia', 1] } },
+      { label: 'Take a boat ashore for an hour', roll: { p: 0.75, ok: { text: 'You walk under the trees by the palace and are back before the anchor comes up.', fx: { gbp: -0.2, health: 2, story: ['Under the trees at Ismailia', 2] } }, bad: { text: 'The anchor is coming up as you return. The boatman rows hard and charges double.', fx: { gbp: -0.4, health: -3 } } } },
+    ] },
+  ogden: { name: 'Ogden', title: 'Ogden: change cars', kicker: 'On the line',
+    text: 'At Ogden the Central Pacific hands its passengers to the Union Pacific. Everyone changes cars, and there is a meal in the depot dining room if you are quick.',
+    src: 'General knowledge: Ogden, Utah, junction of the Central Pacific and Union Pacific; the halt length is a design estimate',
+    choices: [
+      { label: 'Eat in the depot dining room', roll: { p: 0.85, ok: { text: 'Hot soup, beefsteak and pie, and five minutes to spare.', fx: { gbp: -0.15, health: 5 } }, bad: { text: 'The conductor calls "All aboard" before the pie arrives. You run for it.', fx: { gbp: -0.15, health: 2 } } } },
+      { label: 'Buy a basket from the vendors and stay with your bag', fx: { gbp: -0.05, health: 2 } },
+    ] },
+  winnipeg: { name: 'Winnipeg', title: 'Winnipeg: engines and crews', kicker: 'On the line',
+    text: 'The Pacific Express stops at Winnipeg to change engines and crews. The platform is bitter cold, and the station lunch room is warm.',
+    src: 'General knowledge: Winnipeg, division point on the Canadian Pacific main line; the halt length is a design estimate',
+    choices: [
+      { label: 'A hot meal in the lunch room', fx: { gbp: -0.2, health: 5 } },
+      { label: 'Walk up Main Street to see the town', roll: { p: 0.7, ok: { text: 'You see the town and swing aboard with a minute to spare.', fx: { story: ['A winter halt at Winnipeg', 1] } }, bad: { text: 'The express pulls out as you reach the platform. You follow on the next train.', fx: { hours: 24, health: -2 } } } },
+    ] },
+  merced: { name: 'Merced', title: 'A band at Merced', kicker: 'On the line',
+    text: 'A crowd and a band meet the train at Merced. A newsboy pushes through and hands up a tray of fruit and candy. At Fresno there will be more fruit, wine and flowers.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Step out to the band', fx: { read: 2, health: 2, story: ['A newsboy\'s gift at Merced', 1] } },
+      { label: 'Wave from the window', fx: { read: 1, health: 1 } },
+    ] },
+  logansport: { name: 'Logansport', title: 'Dinner at Logansport', kicker: 'On the line',
+    text: 'You dine at Logansport while a crowd presses against the windows to watch you eat. The dishes are inscribed for the occasion.',
+    src: 'Bly, ch. XVII',
+    choices: [
+      { label: 'Dine as they watch', fx: { health: 4, story: ['Dinner at Logansport, with an audience', 2] } },
+      { label: 'Ask for the curtains', fx: { health: 4, read: -1 } },
+    ] },
+  gibraltar: { name: 'Gibraltar', kicker: 'Port of call',
+    venues: [
+      { key: 'shore_sight', sign: 'TO THE GALLERIES', label: 'The road up the Rock', title: 'Up the Rock',
+        text: 'Soldiers guard the road up the Rock. A pass lets visitors ride up to the galleries, tunnels the garrison cut through the limestone during the Great Siege.',
+        src: 'General knowledge: the Great Siege tunnels, cut 1782-83',
+        choices: [
+          { label: 'Ride up to the galleries (2 h 30 m)', fx: { gbp: -0.25, story: ['Inside the galleries of the Rock', 2] }, hours: 2.5 },
+          { label: 'Walk Main Street (1 h)', fx: { story: ['Main Street, Gibraltar', 1] }, hours: 1 },
+        ] },
+      { key: 'shore_cafe', sign: 'CAFÉ', label: 'A café on Main Street' },
+    ] },
+  malta: { name: 'Valletta', kicker: 'Port of call',
+    venues: [
+      { key: 'shore_sight', sign: 'STRADA REALE', label: 'Up the steps to the Strada Reale', title: 'The city of the Knights',
+        text: 'Steep streets of steps climb from the harbour to the Strada Reale. The church of the Knights of St John stands plain outside and gilded within.',
+        src: 'General knowledge: Valletta and St John\'s Co-Cathedral',
+        choices: [
+          { label: 'See the church of the Knights (2 h)', fx: { story: ['The Knights\' church at Valletta', 2] }, hours: 2 },
+          { label: 'The view from the Upper Barrakka (1 h)', fx: { health: 2, story: ['The Grand Harbour from the Barrakka', 1] }, hours: 1 },
+        ] },
+      { key: 'shore_cafe', sign: 'CAFFÈ', label: 'A café on the Strada Reale' },
+    ] },
+};
 
 // ===== STATE, CLOCK, MONEY =====
 const H = 3600e3;
@@ -1959,6 +2144,20 @@ const W3 = (() => {
         const fm = mat('qaitbay', () => M({ map: stoneTex('#c8b48e') })); box(60, 14, 40, fm, -220, 7, -300, false); for (const [fx, fz] of [[-250, -320], [-190, -320], [-250, -280], [-190, -280]]) { const t2 = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.5, 18, 10), fm); t2.position.set(fx, 9, fz); add(t2); } box(18, 24, 18, fm, -220, 12, -300, false);
         break; }
       case 'jaffa': { const hill = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('jhill', () => M({ color: 0xb09870, roughness: 1 }))); hill.scale.set(0.9, 0.45, 1.1); hill.position.set(-230, -2, 40); add(hill); for (let i = 0; i < 40; i++) { const a = R() * Math.PI * 2, rr2 = R() * 70; const hx = -230 + Math.cos(a) * rr2 * 0.8, hz = 40 + Math.sin(a) * rr2 * 1.0; const hy = 40 * Math.sqrt(Math.max(0, 1 - (rr2 / 90) ** 2)) - 2; box(rr(6, 10), rr(5, 9), rr(6, 10), mat('jh' + (i % 3), () => M({ map: stoneTex(['#d8ccb0', '#c8b898', '#e0d4bc'][i % 3]) })), hx, hy + 2, hz, false); } tower(-200, -30, 4, 18, white, 'lantern'); for (let i = 0; i < 9; i++) { const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rr(2, 5), 0), mat('reef', () => M({ color: 0x3a3430, flatShading: true }))); rk.position.set(rr(-90, 40), -0.5, rr(-110, -80)); rk.scale.y = 0.6; add(rk); } break; } // old Jaffa on its hill, the lighthouse of 1865, the reef that kept steamers offshore
+      case 'gibraltar': { // the Rock rises east of the town; the Moorish Castle tower on its lower slope
+        scene.userData.ridge = true; // west face of the Rock seen from the bay: sheer at the north end (left), a long crest, a slope down to Europa Point
+        const pr = [[-500, 0], [-470, 330], [-430, 405], [-360, 418], [-280, 400], [-190, 420], [-100, 395], [-10, 380], [90, 330], [200, 250], [310, 160], [430, 60], [520, 0]]; // u = metres south of the north face
+        const prof = (u) => { for (let k = 1; k < pr.length; k++) if (u <= pr[k][0]) { const [u0, h0] = pr[k - 1], [u1, h1] = pr[k]; return h0 + (h1 - h0) * (u - u0) / (u1 - u0); } return 0; };
+        const rg = new THREE.PlaneGeometry(1040, 320, 70, 18).rotateX(-Math.PI / 2); const rp = rg.attributes.position; const rn = mulberry32(17);
+        for (let i = 0; i < rp.count; i++) { const px = rp.getX(i), pz = rp.getZ(i); const u = -px - 10; const c = Math.max(0, 1 - Math.pow(Math.abs(pz) / 160, 1.7)); rp.setY(i, Math.max(-2, prof(u) * c * (0.94 + rn() * 0.1))); }
+        rg.computeVertexNormals(); const rock = new THREE.Mesh(rg, mat('rockgib', () => M({ color: 0xb4ae9a, roughness: 1, flatShading: true }))); rock.position.set(-40, -2, 520); add(rock);
+        tower(-60, 150, 11, 17, stone, 'crenel'); break; }
+      case 'malta': { // Valletta's bastions above the Grand Harbour, a spire and a church dome; Fort St Angelo across the water
+        const ms = mat('lmmalta', () => M({ map: stoneTex('#d6c08e') }));
+        for (const [bx, bw] of [[-80, 100], [50, 120]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(bw, 38, 14), ms); w.position.set(bx, 19, 150); w.rotation.x = -0.14; w.castShadow = true; add(w); box(bw, 1.6, 2.4, ms, bx, 38.6, 145, true); }
+        for (let i = 0; i < 18; i++) { const hh = rr(8, 14); box(rr(10, 18), hh, rr(10, 16), ms, rr(-120, 120), 38 + hh / 2, rr(166, 200), false); }
+        tower(-30, 196, 15, 62, ms, 'dome'); tower(46, 190, 6, 60, ms, 'spire');
+        box(70, 14, 40, ms, -170, 6, -230, false); tower(-160, -240, 12, 22, ms, 'crenel'); break; }
       default: break;
     }
   }
@@ -2277,7 +2476,7 @@ const W3 = (() => {
       { const ropeM = mat('hawser', () => M({ color: 0x8a7650, roughness: 1 })), dy0 = -3 + shp.deckY + 0.9;
         const bowX = 14 + shp.len / 2 - 4, sternX = 14 - shp.len / 2 + 4; for (const [sx, bx] of [[bowX, bowX + 9], [bowX - 3, bowX - 9], [sternX, sternX - 10], [sternX + 3, sternX + 8]]) { const a3 = new THREE.Vector3(sx, dy0, -4.9), b3 = new THREE.Vector3(bx, 0.8, -3.3), mid = a3.clone().lerp(b3, 0.5); mid.y -= 1.6; const cv = new THREE.QuadraticBezierCurve3(a3, mid, b3); const tb = new THREE.Mesh(new THREE.TubeGeometry(cv, 16, 0.05, 5, false), ropeM); scene.add(tb); } }
       // pass 72: coaling at the coaling stations: lighters heaped with coal lie off the far side, and coolies carry baskets up the planks in a slow chain under a haze of coal dust
-      if (['portsaid', 'aden', 'colombo', 'singapore'].includes(nid)) { const lz = -4.6 - shp.beam - 4.2, cm = mat('coalm', () => M({ color: 0x34343a, roughness: 0.62, metalness: 0.25, flatShading: true })), wood = mat('lighterwood', () => M({ map: woodTex('#3a2a1e', 'lighter') })), deckW = shp.deckY - 3;
+      if (['portsaid', 'aden', 'colombo', 'singapore', 'gibraltar', 'malta'].includes(nid)) { const lz = -4.6 - shp.beam - 4.2, cm = mat('coalm', () => M({ color: 0x34343a, roughness: 0.62, metalness: 0.25, flatShading: true })), wood = mat('lighterwood', () => M({ map: woodTex('#3a2a1e', 'lighter') })), deckW = shp.deckY - 3;
         for (const lx of [-8, 22]) { const lg = new THREE.Group(); const hull2 = new THREE.Mesh(geo('lighter', () => new THREE.BoxGeometry(18, 2.2, 6)), wood); lg.add(hull2); const heap = new THREE.Mesh(geo('coalheap', () => { const q = new THREE.ConeGeometry(4, 2.4, 9, 2); q.scale(2.0, 1, 0.7); return q; }), cm); heap.position.y = 2.0; lg.add(heap); lg.position.set(lx, -1.0, lz); scene.add(lg); movers.push({ o: lg, bob: R() * 6, base: -1.0 });
           for (let k = 0; k < 2; k++) { const px = lx - 4 + k * 8; const plank = new THREE.Mesh(geo('cplank', () => new THREE.BoxGeometry(0.5, 0.1, 1)), wood); const dzp = 4.2 - 0.3, rise = deckW - 0.6; plank.scale.z = Math.hypot(dzp, rise); plank.position.set(px, 0.6 + rise / 2, lz + dzp / 2 + 0.3); plank.rotation.x = Math.atan2(rise, dzp); scene.add(plank);
             const carriers = []; for (let j = 0; j < 3; j++) { const p = person(px, lz, { fam: nid === 'colombo' || nid === 'singapore' ? 'colonial' : 'egypt', cloth: ['#3a3430', '#2a2420'] }, { kind: nid === 'colombo' || nid === 'singapore' ? 'wrap' : 'robe', hat: 'none' }); const b = basket(0.22, 0.2); b.position.set(0, 0.24, 0); p.head.add(b); const coal = new THREE.Mesh(geo('coalfill', () => new THREE.SphereGeometry(0.2, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2)), cm); coal.position.y = 0.06; b.add(coal); p.armL.rotation.x = -2.9; p.g.rotation.y = Math.PI; carriers.push({ p, coal, t: j / 3 }); }
@@ -3022,14 +3221,18 @@ function setView(v) {
 
 // ---------- HUD ----------
 function curTZ() {
+  if (shore) return NODES[shore.id].tz;
   if (!S.trip) return node().tz;
-  const a = NODES[S.trip.from].tz, b = NODES[S.trip.to].tz; let d = b - a; if (d > 12) d -= 24; if (d < -12) d += 24;
-  const f = Math.max(0, Math.min(1, (S.clock - S.trip.dep) / (S.trip.arrive - S.trip.dep))); let z = a + d * f; if (z > 12) z -= 24; if (z < -12) z += 24; return z;
+  return tripTZ(S.trip, S.clock);
+}
+function tripTZ(t, utc) {
+  const a = NODES[t.from].tz, b = NODES[t.to].tz; let d = b - a; if (d > 12) d -= 24; if (d < -12) d += 24;
+  const f = Math.max(0, Math.min(1, (utc - t.dep) / (t.arrive - t.dep))); let z = a + d * f; if (z > 12) z -= 24; if (z < -12) z += 24; return z;
 }
 function updateHUD() {
   if (!S) return;
   const tz = curTZ();
-  $('#h-place').textContent = S.trip ? (S.trip.mode === 'ship' ? 'At sea' : 'By rail') + ', for ' + NODES[S.trip.to].name : node().name;
+  $('#h-place').textContent = shore ? 'Ashore at ' + NODES[shore.id].name : S.trip ? (S.trip.mode === 'ship' ? 'At sea' : 'By rail') + ', for ' + NODES[S.trip.to].name : node().name;
   $('#h-time').textContent = fmtDateTime(S.clock, tz) + (S.trip ? ' (local)' : '');
   $('#h-elapsed').textContent = 'Day ' + (Math.floor(elapsed() / (24 * H)) + 1) + ' · ' + fmtDur(elapsed());
   $('#m-purse').textContent = fmtGBP(S.cashGBP) + ' + $' + S.cashUSD.toFixed(0);
@@ -3041,7 +3244,7 @@ function updateHUD() {
   const tk = $('#h-ticket');
   if (S.ticket && S.ticket.leg && !S.trip) { const L = legById(S.ticket.leg); const left = S.ticket.utc - S.clock; tk.hidden = false; tk.innerHTML = `<b>${esc(L.carrier)}</b> to ${esc(NODES[L.to].name)} · ${left > 0 ? 'sails in ' + fmtDur(left) : 'sailing now'}`; tk.classList.toggle('urgent', left < 1.5 * H); }
   else tk.hidden = true;
-  if (S.trip) updateTravelBar();
+  if (shore) shoreBar(); else if (S.trip) updateTravelBar();
 }
 function updateTravelBar() {
   const t = S.trip, L = legById(t.leg); const f = Math.max(0, Math.min(1, (S.clock - t.dep) / (t.arrive - t.dep)));
@@ -3049,6 +3252,7 @@ function updateTravelBar() {
   $('#tb-fill').style.width = (f * 100).toFixed(1) + '%';
   $('#tb-eta').textContent = 'Arrives ' + fmtDateTime(t.arrive, NODES[t.to].tz) + ' · ' + fmtDur(t.arrive - S.clock) + ' to go';
   $('#tb-ff').textContent = ff ? 'Stop' : (L.mode === 'ship' ? 'Steam ahead' : 'Run ahead');
+  const rk = S.routine && S.routine[t.mode]; const rb = $('#tb-rt'); rb.hidden = !rk; if (rk) rb.textContent = 'Daily routine: ' + NOON_LABEL[rk] + ' ✕';
 }
 
 // ---------- modal ----------
@@ -3367,9 +3571,10 @@ function graniteTemple() {
 function portSnow() { const m = new Date(S.clock).getUTCMonth(); if (!['newyork', 'chicago'].includes(S.node) || !(m === 11 || m <= 1)) return false; const k = 'snow:' + S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.ks !== k) { portWx = Object.assign(portWx || {}, { ks: k, s: rand() < 0.5 }); } return portWx.s; } // design choice: winter snow in the northern American cities
 function portRain(n) { const k = S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.k !== k) portWx = { k, r: n.style === 'english' && rand() < 0.4 ? 0.6 : 0 }; return portWx.r; }
 function enterOffice(kind, v) { officeFrom = { x: v.x, z: v.z }; const n = node(); const hour = localParts(S.clock, n.tz); W3.buildOffice({ kind, node: S.node, style: n.style, hour: hour.h + hour.mi / 60 }); $('#portbar').innerHTML = `<span>${esc(kind === 'telegraph' ? 'The telegraph office' : 'The steamship booking hall')}, ${esc(n.name)}: press <b>E</b> at the counter, or at the door to go back out.</span><button id="toboard">Sailing board (M)</button>`; $('#toboard').onclick = () => leavePort3D(); }
-function leavePort3D() { W3.stop(); setView('map'); renderBoard(); }
+function leavePort3D() { if (shore) return shoreReboard(); W3.stop(); setView('map'); renderBoard(); }
 function onVenue(v) {
   if (paused) return;
+  if (shore) return shoreVenue(v);
   const k = v.key;
   if (k === 'board' || k === 'station' || k === 'quay') { if (k === 'board' && S.ticket && S.ticket.leg && S.ticket.utc - S.clock < 3 * H) { W3.stop(); goAboard(); return; } leavePort3D(); return; }
   if (k === 'officecounter') { if (W3.officeKind() === 'telegraph') return telegraphOffice(); leavePort3D(); return; }
@@ -3414,12 +3619,19 @@ function startTrip(leg, dep) {
   S.ticket = null;
   // choose events
   const when = leg.mode === 'ship' ? 'sea' : 'rail'; const region = NODES[leg.from].region;
-  const pool = EVENTS.filter(e => e.when === when && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S)) && (e.where.length === 0 || e.where.includes(leg.id) || e.where.includes(region)));
+  const pool = EVENTS.filter(e => !e.fixAt && e.when === when && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S)) && (e.where.length === 0 || e.where.includes(leg.id) || e.where.includes(region)));
   const maxN = dur > 200 ? 4 : dur > 60 ? 3 : dur > 20 ? 2 : 1; const chosen = [];
   pool.sort(() => rand() - 0.5).forEach(e => { if (chosen.length < maxN && rand() < e.chance * (e.where.length ? 1 : 0.7)) chosen.push(e.id); });
   if (leg.winterRisk === 'sierra') { const mo = localParts(dep, NODES[leg.from].tz).m; if ((mo === 0 || mo === 11 || mo === 1) && rand() < 0.75) chosen.unshift('_sierra'); }
-  chosen.forEach((id, i) => S.trip.events.push({ id, at: dep + dur * H * ((i + 1) / (chosen.length + 1)) * (0.75 + rand() * 0.4), done: false }));
+  chosen.forEach((id, i) => { const E = EVENTS.find(e => e.id === id); S.trip.events.push({ id, at: E && E.pos != null ? dep + dur * H * E.pos : dep + dur * H * ((i + 1) / (chosen.length + 1)) * (0.75 + rand() * 0.4), done: false }); });
+  // New Year's Eve aboard: pinned to 11 p.m. on December 31, local time at the port of departure
+  EVENTS.filter(e => e.fixAt === 'newyear' && e.when === when && e.where.includes(leg.id) && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S))).forEach(e => {
+    const tz = NODES[leg.from].tz, p = localParts(dep, tz); const ny = Date.UTC(p.y + 1, 0, 1) - tz * H - H;
+    if (ny > dep + H && ny < dep + dur * H - H) S.trip.events.push({ id: e.id, at: ny, done: false });
+  });
   S.trip.events.sort((a, b) => a.at - b.at);
+  S.trip.stops = (STOPS[leg.id] || []).map(st => ({ id: st.id, at: dep + dur * H * st.at, done: false }));
+  S.trip.noon = dur >= 20 ? noonAfter(S.trip, dep + 2 * H) : null; // the noon run card: trips of a day or more
   logEv(`Departed on the ${leg.carrier}`);
   enterTravelScene(); save();
 }
@@ -3443,14 +3655,27 @@ const EGYPT_RAIL = /^(pscairo|cairops|cairosuez|suezcairo|alexcairo_x|alexcairo|
 function toggleFF() {
   if (!S.trip) return;
   if (ff) { ff = null; updateTravelBar(); return; }
-  const next = S.trip.events.find(e => !e.done); ff = { target: Math.min(next ? next.at : Infinity, S.trip.arrive) };
+  ff = { target: nextInterrupt(S.trip, true) };
   updateTravelBar();
+}
+// the next moment the voyage stops for the player: an event, a port of call or the noon card
+function nextInterrupt(t, skipRoutine) {
+  const ev = t.events.find(e => !e.done), st = (t.stops || []).find(x => !x.done);
+  let m = Math.min(ev ? ev.at : Infinity, st ? st.at : Infinity, t.arrive);
+  if (t.noon != null && t.noon < t.arrive - 8 * H && !(skipRoutine && S.routine && S.routine[t.mode])) m = Math.min(m, t.noon);
+  return m;
 }
 function travelTick(dt) {
   const t = S.trip; if (!t) return;
   const rate = (ff ? 8 * H : 4 * 60000) * DEBUG_SPEED; // fast: 8 game hours per second; walking: 4 game minutes per second
-  let nc = S.clock + dt * rate; const next = t.events.find(e => !e.done);
-  if (next && nc >= next.at) { nc = next.at; S.clock = nc; ff = null; fireTripEvent(next); return; }
+  let nc = S.clock + dt * rate; const next = t.events.find(e => !e.done), st = (t.stops || []).find(x => !x.done);
+  if (t.noon != null && t.noon < S.clock - 0.5 * H) t.noon = noonAfter(t, S.clock); // slept or went ashore through noon: wait for tomorrow's
+  const due = [];
+  if (next) due.push([next.at, () => fireTripEvent(next)]);
+  if (st) due.push([st.at, () => fireStop(st)]);
+  if (t.noon != null && t.noon < t.arrive - 8 * H) due.push([t.noon, () => fireNoon()]);
+  due.sort((a, b) => a[0] - b[0]);
+  if (due.length && nc >= due[0][0] && due[0][0] < t.arrive) { S.clock = Math.max(S.clock, due[0][0]); const keep = ff; ff = null; if (due[0][1]() === 'keep' && keep) ff = keep; return; }
   if (nc >= t.arrive) { S.clock = t.arrive; ff = null; arrive(); return; }
   if (ff && nc >= ff.target) ff = null;
   S.clock = nc;
@@ -3460,6 +3685,108 @@ function fireTripEvent(ev) {
   if (ev.id === '_sierra') return sierraEvent();
   const E = EVENTS.find(e => e.id === ev.id); if (!E) return;
   choiceModal(E.title, E.text, E.choices, { kicker: S.trip.mode === 'ship' ? 'At sea' : 'On the line', src: E.src, after: () => { updateTravelBar(); } });
+}
+// ---------- the daily noon card ----------
+// Bly checked the ship's noon run every day on the Pacific (ch. XVI). The card shows the day's run and asks how to spend the day.
+// Miles are computed: great-circle distance between the ports, times a route factor, spread over the leg's running time.
+const NOON_LABEL = { write: 'Write up notes', rest: 'Rest', mix: 'Mix with passengers', sport: 'Deck games and concerts', sleep: 'Sleep', talk: 'Talk with passengers', steno: 'Dictate to the stenographer' };
+function noonAfter(t, utc) { const tz = tripTZ(t, utc); const loc = utc + tz * H; let n = Math.floor(loc / (24 * H)) * 24 * H + 12 * H; if (n <= loc) n += 24 * H; return n - tz * H; }
+function legMiles(t) {
+  const a = NODES[t.from], b = NODES[t.to], r = Math.PI / 180;
+  const c = Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
+  const gc = Math.acos(Math.max(-1, Math.min(1, c))) * 3440; // nautical miles
+  return t.mode === 'ship' ? gc * 1.08 : gc * 1.151 * 1.3; // ships: nautical miles by the sea road; rail: statute miles by the line (route factors are estimates)
+}
+function noonOptions(t) {
+  const L = legById(t.leg);
+  if (t.mode === 'ship') return ['write', 'rest', 'mix', 'sport'];
+  return /special/.test(L.id) ? ['steno', 'write', 'sleep', 'talk'] : ['write', 'sleep', 'talk'];
+}
+function noonAct(key) {
+  const t = S.trip, L = legById(t.leg); const ship = t.mode === 'ship';
+  const better = (n) => { const unf = S.stories.filter(x => !x.filed && x.q < 4).sort((a, b) => b.q - a.q).slice(0, n); unf.forEach(x => x.q++); return unf; };
+  if (key === 'write') { const u = better(1); if (u.length) return { text: `You work up your notes on "${u[0].t}". It reads better now.`, fx: { health: -1 } }; return { text: 'You fill pages with sketches of the people aboard.', fx: { health: -1, story: [ship ? `Sketches from the ${L.carrier}` : `Notes from the ${L.carrier}`, 1] } }; }
+  if (key === 'steno') { const u = better(2); return { text: u.length ? `You dictate until 4 a.m. and the stenographer keeps up. ${u.map(x => '"' + x.t + '"').join(' and ')} improve.` : 'You dictate until 4 a.m. The stenographer fills a notebook.', fx: { health: -4, read: 1, story: u.length ? null : ['Dictated on the special', 2] } }; }
+  if (key === 'rest' || key === 'sleep') return { text: ship ? 'You spend the day in a deck chair with a rug over your knees.' : 'You sleep through the morning with the blind down.', fx: { health: hasItem('gown') ? 8 : 6 } };
+  if (key === 'sport') return rand() < 0.35 ? { text: 'You keep score at the cricket and stay for the evening concert.', fx: { health: 3, story: ['Cricket and quoits on deck', 1] } } : { text: 'Quoits in the morning, songs in the evening.', fx: { health: 3 } };
+  // mix / talk: a passenger's story you have not heard yet
+  const pool = ship ? ['Talk at the captain\'s table', 'Stories from the smoking room', 'A fellow passenger\'s tale', 'Gossip on the promenade deck'] : ['Talk in the smoking car', 'A drummer\'s stories', 'A fellow traveler\'s tale'];
+  const fresh = pool.find(x => !S.stories.find(y => y.t === x));
+  if (fresh && rand() < 0.55) return { text: 'Someone tells you a story worth printing.', fx: { read: 1, story: [fresh, 2] } };
+  return { text: 'Pleasant company, but nothing you can print.', fx: { health: 1 } };
+}
+function fireNoon() {
+  const t = S.trip, L = legById(t.leg); S.routine = S.routine || {};
+  const total = legMiles(t), durH = (t.arrive - t.dep) / H; const sinceH = Math.min(24, (S.clock - t.dep) / H);
+  const r = seeded('noon' + t.leg + Math.round(S.clock / H)); const run = Math.round(total / durH * sinceH * (0.94 + r * 0.12));
+  const togo = Math.max(0, Math.round(total * (1 - (S.clock - t.dep) / (t.arrive - t.dep)))); const day = Math.floor((S.clock - t.dep) / (24 * H)) + 1;
+  t.noon = noonAfter(t, S.clock + H);
+  const head = t.mode === 'ship' ? `Noon run: ${run} miles` : `Noon, day ${day} on the line`;
+  const rk = S.routine[t.mode];
+  if (rk && noonOptions(t).includes(rk)) { const res = noonAct(rk); const out = applyFx(res.fx); toast(`${head}. ${NOON_LABEL[rk]}: ${out.join(', ') || res.text}`); updateHUD(); save(); return 'keep'; }
+  const text = t.mode === 'ship' ? `The officer posts the day's run by the companionway: ${run} miles since yesterday noon, about ${togo} to go to ${NODES[t.to].name}. How will you spend the day?` : `The conductor says you made ${run} miles since yesterday noon, about ${togo} to go to ${NODES[t.to].name}. How will you spend the day?`;
+  const md = choiceModal(head, text, noonOptions(t).map(k => ({ label: NOON_LABEL[k], run: () => { const keep = md.card.querySelector('#keepday'); if (keep && keep.checked) S.routine[t.mode] = k; return noonAct(k); } })),
+    { kicker: (t.mode === 'ship' ? 'At sea' : 'On the line') + ', day ' + day, src: t.mode === 'ship' ? 'Bly checked the noon run daily (ch. XVI); miles computed from distance and schedule' : 'Miles computed from distance and schedule', after: () => updateTravelBar() });
+  const lab = el('label', 'keepday', `<input type="checkbox" id="keepday"> Make this my daily routine ${t.mode === 'ship' ? 'at sea' : 'on trains'} (cancel from the travel bar)`);
+  md.card.querySelector('.choices').before(lab);
+}
+
+// ---------- stops inside a leg ----------
+let shore = null; // { id, sails, warned, missed } while the player walks a port of call
+function fireStop(st) {
+  st.done = true; const t = S.trip, L = legById(t.leg); const def = (STOPS[t.leg] || []).find(x => x.id === st.id) || {}; const info = STOP_INFO[st.id];
+  if (!info) return;
+  if (def.kind !== 'shore') { choiceModal(info.title, info.text, info.choices, { kicker: info.kicker, src: info.src, after: () => updateTravelBar() }); return; }
+  const n = NODES[st.id]; const sails = st.at + def.stay * H;
+  const text = `${def.text} The ship sails at ${fmtTime(sails, n.tz)} local time, ${fmtDur(sails - S.clock)} from now, and she will not wait.`;
+  let go = false;
+  choiceModal(`${n.name}: ${fmtDur(sails - S.clock)} in port`, text, [
+    { label: 'Go ashore', run: () => { go = true; return { text: `Be back at the gangway by ${fmtTime(sails, n.tz)}. Listen for the whistle.` }; } },
+    { label: 'Stay aboard and rest', fx: { health: 4 } },
+    { label: 'Stay aboard and write', run: () => noonAct('write') },
+  ], { kicker: 'Port of call', src: def.src, after: () => { if (go) enterShore(st, sails); else { S.clock = Math.max(S.clock, sails); updateTravelBar(); } } });
+}
+function enterShore(st, sails) {
+  const t = S.trip, L = legById(t.leg), info = STOP_INFO[st.id], n = NODES[st.id];
+  shore = { id: st.id, sails, warned: 0, missed: false };
+  t.events.filter(e => !e.done && e.at < sails + 10 * 60000).forEach((e, i) => { e.at = sails + (10 + i) * 60000; }); // nothing happens aboard while you are ashore
+  W3.stop(); const p = localParts(S.clock, n.tz);
+  setView('port3d');
+  W3.buildPort(st.id, { venues: info.venues.map(v => ({ key: v.key, sign: v.sign, label: v.label })), ship: L.carrier, station: false, hour: p.h + p.mi / 60, rain: 0, snow: false,
+    boardLabel: 'Gangway: back aboard', people: [{ key: 'shore_boat', label: 'A boatman' }, { key: 'shore_local', label: 'A local' }] });
+  $('#portbar').innerHTML = `<span id="shoretxt"></span><button id="toboard">Back aboard (M)</button>`;
+  $('#toboard').onclick = () => shoreReboard(); shoreBar(); logEv(`Went ashore at ${n.name}`);
+}
+function shoreBar() {
+  const el2 = $('#shoretxt'); if (!el2 || !shore) return; const n = NODES[shore.id]; const left = shore.sails - S.clock;
+  el2.innerHTML = `${esc(n.name)}: <b>all aboard at ${fmtTime(shore.sails, n.tz)}</b> (${left > 0 ? fmtDur(left) : 'now'}). Walk with WASD, press <b>E</b> at a red marker.`;
+  el2.classList.toggle('urgent', left < 30 * 60000);
+}
+function shoreTick() {
+  const left = shore.sails - S.clock;
+  if (shore.warned < 1 && left < 30 * 60000) { shore.warned = 1; toast('The ship\'s whistle: all aboard in thirty minutes.'); }
+  if (shore.warned < 2 && left < 10 * 60000) { shore.warned = 2; toast('Two blasts on the whistle: ten minutes. The boatmen are calling.'); }
+  if (!shore.missed && left < -5 * 60000) { shore.missed = true; shoreMissed(); }
+}
+function shoreVenue(v) {
+  const info = STOP_INFO[shore.id], n = NODES[shore.id]; const k = v.key; const sv = info.venues.find(x => x.key === k);
+  const until = () => `The ship sails at ${fmtTime(shore.sails, n.tz)}; it is now ${fmtTime(S.clock, n.tz)}.`;
+  if (k === 'board') return shoreReboard();
+  if (k === 'shore_sight') return choiceModal(sv.title, sv.text + ' ' + until(), sv.choices.map(c => Object.assign({}, c, { run: () => { S.clock += c.hours * H; } })).concat([{ label: 'Not now', fx: {} }]), { kicker: n.name, src: sv.src });
+  if (k === 'shore_cafe') return choiceModal(sv.label, 'Coffee, a newspaper a few days old, and a chair that stays still. ' + until(), [{ label: 'Coffee and the papers (30 m)', fx: { health: 3, gbp: -0.05 }, run: () => { S.clock += 0.5 * H; } }, { label: 'Not now', fx: {} }], { kicker: n.name });
+  if (k === 'shore_boat') return choiceModal('A boatman', 'He will row you out to the ship for a shilling, whenever you like. ' + until(), [{ label: 'Row me out now', fx: { gbp: -0.05 }, run: () => { shore.boat = true; } }, { label: 'Later', fx: {} }], { kicker: n.name, after: () => { if (shore && shore.boat) shoreReboard(); } });
+  if (k === 'shore_local') return choiceModal('A local', 'He points you up the hill to the sights and tells you the steamers always leave on time. "Listen for the whistle," he says.', [{ label: 'Thank him', fx: {} }], { kicker: n.name });
+}
+function shoreReboard() {
+  if (!shore) return; const n = NODES[shore.id]; logEv(`Back aboard at ${n.name}`); shore = null; W3.stop(); enterTravelScene();
+  toast(`Back aboard. The ship sails from ${n.name} on time.`);
+}
+function shoreMissed() {
+  const n = NODES[shore.id], L = legById(S.trip.leg); W3.stop();
+  choiceModal('The ship has sailed', `You reach the water at ${fmtTime(S.clock, n.tz)} and see the ${L.carrier} standing out to sea.`, [
+    { label: 'Hire a boat and chase her (£2)', roll: { p: 0.6, ok: { text: 'Four oarsmen catch her in the roads. A rope ladder comes down, and the passengers cheer you aboard.', fx: { gbp: -2, health: -4, read: 1, story: [`Chasing the steamer out of ${n.name}`, 2] } }, bad: { text: 'She outruns the boat. You follow by the next mail steamer and lose most of two days.', fx: { gbp: -2, hours: 40 } } } },
+    { label: 'Wire ahead and follow by the next steamer', fx: { gbp: -0.5, hours: 40 } },
+  ], { kicker: n.name, src: 'Boat fare, odds and delay are design estimates', after: () => { shore = null; enterTravelScene(); } });
 }
 function sierraEvent() {
   choiceModal('The Sierra is shut', 'Blizzards, avalanches and derailments have closed the mountain line for days. Bly\'s special went south around the blockade, via the Mojave and Arizona.', [
@@ -3537,6 +3864,8 @@ function helpPanel() {
   <li><b>The sailing board</b> lists every real departure from your port, with fares, travel time ranges and risks. Book one, then go aboard.</li>
   <li><b>Ports</b> can be walked in 3D: WASD or arrows to move, mouse to look (click to lock the pointer, Esc to free it), Shift to hurry, <b>E</b> at a red marker.</li>
   <li><b>At sea or on the line</b>, use Steam ahead to skip forward. Events stop the clock and ask for a decision.</li>
+  <li><b>Each day at noon</b> on a long leg, the noon card posts the day's run and asks how you spend the day: write, rest or mix with the passengers. Tick the box to make a choice your routine; the travel bar shows it, and a click cancels it.</li>
+  <li><b>Ports of call</b>: the P&O mail steamer calls at Gibraltar and Malta. Go ashore and walk the town, but be back at the gangway before she sails. Trains halt at junctions such as Ogden and Winnipeg.</li>
   <li><b>Telegraph</b> your stories home. Readership opens doors; cables cost money by the word.</li>
   <li><b>The pledge</b> meter falls when you charter trains or bribe your way through. Rival papers notice.</li>
   <li><b>Money</b>: English gold and notes work everywhere. American money loses value in the East. The World's letter of credit pays fares.</li>
@@ -3549,7 +3878,8 @@ function toggleQuality() { W3.setQuality(W3.quality() === 'low' ? 'high' : 'low'
 // ---------- frame and resume ----------
 function frame(dt) {
   if (paused || !S) return;
-  if (view === 'port3d') { S.clock += dt * timeScalePort * 1000; if (S.ticket && S.ticket.leg && S.clock > S.ticket.utc + 5 * 60000) { W3.stop(); setView('map'); renderBoard(); checkTicketMissed(); return; } }
+  if (view === 'port3d' && shore) { S.clock += dt * timeScalePort * 1000; shoreTick(); }
+  else if (view === 'port3d') { S.clock += dt * timeScalePort * 1000; if (S.ticket && S.ticket.leg && S.clock > S.ticket.utc + 5 * 60000) { W3.stop(); setView('map'); renderBoard(); checkTicketMissed(); return; } }
   if (view === 'travel' || view === 'chart') travelTick(dt);
   hudTimer += dt; lightTimer += dt;
   if (hudTimer > 0.25) { hudTimer = 0; updateHUD(); if (view === 'chart') drawMap($('#mapcv')); }
@@ -3571,10 +3901,10 @@ function boot() {
   W3.init($('#view3d'));
   W3.onFrame(frame);
   W3.onNear(v => { const p = $('#prompt'); if (v && (view === 'port3d' || view === 'travel')) { p.hidden = false; p.innerHTML = `<b>E</b> ${esc(v.label)}`; } else p.hidden = true; });
-  W3.onInteract(v => { if (view === 'travel' && v.key === 'saloon') { W3.buildSaloon({ carrier: legById(S.trip.leg).carrier, sea: 0.2 }); return; } if (view === 'travel' && v.key === 'deckdoor') { enterTravelScene(); return; } if (view === 'travel' && v.key === 'cabin') { W3.buildCabin({ sea: 0.25 }); return; } if (view === 'travel' && v.key === 'rest') { S.health = Math.min(100, S.health + (hasItem('gown') ? 12 : 8)); S.clock = Math.min(S.trip.arrive - 60000, S.clock + 4 * H); const nx = S.trip.events.find(e => !e.done); if (nx && S.clock > nx.at) S.clock = nx.at - 60000; toast('You rest four hours in your berth.'); updateHUD(); return; } if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
+  W3.onInteract(v => { if (view === 'travel' && v.key === 'saloon') { W3.buildSaloon({ carrier: legById(S.trip.leg).carrier, sea: 0.2 }); return; } if (view === 'travel' && v.key === 'deckdoor') { enterTravelScene(); return; } if (view === 'travel' && v.key === 'cabin') { W3.buildCabin({ sea: 0.25 }); return; } if (view === 'travel' && v.key === 'rest') { S.health = Math.min(100, S.health + (hasItem('gown') ? 12 : 8)); S.clock = Math.min(S.trip.arrive - 60000, S.clock + 4 * H); const nx = nextInterrupt(S.trip); if (S.clock > nx) S.clock = nx - 60000; toast('You rest four hours in your berth.'); updateHUD(); return; } if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
   $('#prompt').addEventListener('click', () => W3.interactNear());
   $('#b-map').onclick = toggleChart; $('#b-bag').onclick = bagPanel; $('#b-file').onclick = telegraphOffice; $('#b-help').onclick = helpPanel;
-  $('#tb-ff').onclick = toggleFF; $('#tb-chart').onclick = toggleChart;
+  $('#tb-ff').onclick = toggleFF; $('#tb-chart').onclick = toggleChart; $('#tb-rt').onclick = () => { if (S.trip && S.routine) { delete S.routine[S.trip.mode]; toast('Daily routine cancelled. The noon card will ask again.'); updateTravelBar(); save(); } };
   window.addEventListener('keydown', e => {
     if (!S || view === 'title' || view === 'pack' || view === 'end') return;
     if (!$('#modal').hidden) { if (e.code === 'Escape') { const c = $('#modal [data-close]'); if (c) c.click(); } return; }
@@ -3583,7 +3913,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), police: () => W3.debugPolice(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)), summit: () => W3.toSummit(), descend: () => W3.fromSummit(), venue: (k) => onVenue({ key: k }) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, noon: () => fireNoon(), trip: (id, utc) => { const L = legById(id); S.node = L.from; S.ticket = null; if (utc) S.clock = utc; startTrip(L, S.clock); }, stopNow: () => { const st = S.trip && (S.trip.stops || []).find(x => !x.done); if (st) { S.clock = st.at; fireStop(st); } }, get shore() { return shore; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), police: () => W3.debugPolice(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)), summit: () => W3.toSummit(), descend: () => W3.fromSummit(), venue: (k) => onVenue({ key: k }) };
   showTitle();
 }
 boot();

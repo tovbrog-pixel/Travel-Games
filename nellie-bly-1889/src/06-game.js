@@ -20,14 +20,18 @@ function setView(v) {
 
 // ---------- HUD ----------
 function curTZ() {
+  if (shore) return NODES[shore.id].tz;
   if (!S.trip) return node().tz;
-  const a = NODES[S.trip.from].tz, b = NODES[S.trip.to].tz; let d = b - a; if (d > 12) d -= 24; if (d < -12) d += 24;
-  const f = Math.max(0, Math.min(1, (S.clock - S.trip.dep) / (S.trip.arrive - S.trip.dep))); let z = a + d * f; if (z > 12) z -= 24; if (z < -12) z += 24; return z;
+  return tripTZ(S.trip, S.clock);
+}
+function tripTZ(t, utc) {
+  const a = NODES[t.from].tz, b = NODES[t.to].tz; let d = b - a; if (d > 12) d -= 24; if (d < -12) d += 24;
+  const f = Math.max(0, Math.min(1, (utc - t.dep) / (t.arrive - t.dep))); let z = a + d * f; if (z > 12) z -= 24; if (z < -12) z += 24; return z;
 }
 function updateHUD() {
   if (!S) return;
   const tz = curTZ();
-  $('#h-place').textContent = S.trip ? (S.trip.mode === 'ship' ? 'At sea' : 'By rail') + ', for ' + NODES[S.trip.to].name : node().name;
+  $('#h-place').textContent = shore ? 'Ashore at ' + NODES[shore.id].name : S.trip ? (S.trip.mode === 'ship' ? 'At sea' : 'By rail') + ', for ' + NODES[S.trip.to].name : node().name;
   $('#h-time').textContent = fmtDateTime(S.clock, tz) + (S.trip ? ' (local)' : '');
   $('#h-elapsed').textContent = 'Day ' + (Math.floor(elapsed() / (24 * H)) + 1) + ' · ' + fmtDur(elapsed());
   $('#m-purse').textContent = fmtGBP(S.cashGBP) + ' + $' + S.cashUSD.toFixed(0);
@@ -39,7 +43,7 @@ function updateHUD() {
   const tk = $('#h-ticket');
   if (S.ticket && S.ticket.leg && !S.trip) { const L = legById(S.ticket.leg); const left = S.ticket.utc - S.clock; tk.hidden = false; tk.innerHTML = `<b>${esc(L.carrier)}</b> to ${esc(NODES[L.to].name)} · ${left > 0 ? 'sails in ' + fmtDur(left) : 'sailing now'}`; tk.classList.toggle('urgent', left < 1.5 * H); }
   else tk.hidden = true;
-  if (S.trip) updateTravelBar();
+  if (shore) shoreBar(); else if (S.trip) updateTravelBar();
 }
 function updateTravelBar() {
   const t = S.trip, L = legById(t.leg); const f = Math.max(0, Math.min(1, (S.clock - t.dep) / (t.arrive - t.dep)));
@@ -47,6 +51,7 @@ function updateTravelBar() {
   $('#tb-fill').style.width = (f * 100).toFixed(1) + '%';
   $('#tb-eta').textContent = 'Arrives ' + fmtDateTime(t.arrive, NODES[t.to].tz) + ' · ' + fmtDur(t.arrive - S.clock) + ' to go';
   $('#tb-ff').textContent = ff ? 'Stop' : (L.mode === 'ship' ? 'Steam ahead' : 'Run ahead');
+  const rk = S.routine && S.routine[t.mode]; const rb = $('#tb-rt'); rb.hidden = !rk; if (rk) rb.textContent = 'Daily routine: ' + NOON_LABEL[rk] + ' ✕';
 }
 
 // ---------- modal ----------
@@ -365,9 +370,10 @@ function graniteTemple() {
 function portSnow() { const m = new Date(S.clock).getUTCMonth(); if (!['newyork', 'chicago'].includes(S.node) || !(m === 11 || m <= 1)) return false; const k = 'snow:' + S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.ks !== k) { portWx = Object.assign(portWx || {}, { ks: k, s: rand() < 0.5 }); } return portWx.s; } // design choice: winter snow in the northern American cities
 function portRain(n) { const k = S.node + ':' + Math.floor(S.clock / (6 * H)); if (!portWx || portWx.k !== k) portWx = { k, r: n.style === 'english' && rand() < 0.4 ? 0.6 : 0 }; return portWx.r; }
 function enterOffice(kind, v) { officeFrom = { x: v.x, z: v.z }; const n = node(); const hour = localParts(S.clock, n.tz); W3.buildOffice({ kind, node: S.node, style: n.style, hour: hour.h + hour.mi / 60 }); $('#portbar').innerHTML = `<span>${esc(kind === 'telegraph' ? 'The telegraph office' : 'The steamship booking hall')}, ${esc(n.name)}: press <b>E</b> at the counter, or at the door to go back out.</span><button id="toboard">Sailing board (M)</button>`; $('#toboard').onclick = () => leavePort3D(); }
-function leavePort3D() { W3.stop(); setView('map'); renderBoard(); }
+function leavePort3D() { if (shore) return shoreReboard(); W3.stop(); setView('map'); renderBoard(); }
 function onVenue(v) {
   if (paused) return;
+  if (shore) return shoreVenue(v);
   const k = v.key;
   if (k === 'board' || k === 'station' || k === 'quay') { if (k === 'board' && S.ticket && S.ticket.leg && S.ticket.utc - S.clock < 3 * H) { W3.stop(); goAboard(); return; } leavePort3D(); return; }
   if (k === 'officecounter') { if (W3.officeKind() === 'telegraph') return telegraphOffice(); leavePort3D(); return; }
@@ -412,12 +418,19 @@ function startTrip(leg, dep) {
   S.ticket = null;
   // choose events
   const when = leg.mode === 'ship' ? 'sea' : 'rail'; const region = NODES[leg.from].region;
-  const pool = EVENTS.filter(e => e.when === when && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S)) && (e.where.length === 0 || e.where.includes(leg.id) || e.where.includes(region)));
+  const pool = EVENTS.filter(e => !e.fixAt && e.when === when && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S)) && (e.where.length === 0 || e.where.includes(leg.id) || e.where.includes(region)));
   const maxN = dur > 200 ? 4 : dur > 60 ? 3 : dur > 20 ? 2 : 1; const chosen = [];
   pool.sort(() => rand() - 0.5).forEach(e => { if (chosen.length < maxN && rand() < e.chance * (e.where.length ? 1 : 0.7)) chosen.push(e.id); });
   if (leg.winterRisk === 'sierra') { const mo = localParts(dep, NODES[leg.from].tz).m; if ((mo === 0 || mo === 11 || mo === 1) && rand() < 0.75) chosen.unshift('_sierra'); }
-  chosen.forEach((id, i) => S.trip.events.push({ id, at: dep + dur * H * ((i + 1) / (chosen.length + 1)) * (0.75 + rand() * 0.4), done: false }));
+  chosen.forEach((id, i) => { const E = EVENTS.find(e => e.id === id); S.trip.events.push({ id, at: E && E.pos != null ? dep + dur * H * E.pos : dep + dur * H * ((i + 1) / (chosen.length + 1)) * (0.75 + rand() * 0.4), done: false }); });
+  // New Year's Eve aboard: pinned to 11 p.m. on December 31, local time at the port of departure
+  EVENTS.filter(e => e.fixAt === 'newyear' && e.when === when && e.where.includes(leg.id) && (!e.once || !S.eventsSeen[e.id]) && (!e.req || e.req(S))).forEach(e => {
+    const tz = NODES[leg.from].tz, p = localParts(dep, tz); const ny = Date.UTC(p.y + 1, 0, 1) - tz * H - H;
+    if (ny > dep + H && ny < dep + dur * H - H) S.trip.events.push({ id: e.id, at: ny, done: false });
+  });
   S.trip.events.sort((a, b) => a.at - b.at);
+  S.trip.stops = (STOPS[leg.id] || []).map(st => ({ id: st.id, at: dep + dur * H * st.at, done: false }));
+  S.trip.noon = dur >= 20 ? noonAfter(S.trip, dep + 2 * H) : null; // the noon run card: trips of a day or more
   logEv(`Departed on the ${leg.carrier}`);
   enterTravelScene(); save();
 }
@@ -441,14 +454,27 @@ const EGYPT_RAIL = /^(pscairo|cairops|cairosuez|suezcairo|alexcairo_x|alexcairo|
 function toggleFF() {
   if (!S.trip) return;
   if (ff) { ff = null; updateTravelBar(); return; }
-  const next = S.trip.events.find(e => !e.done); ff = { target: Math.min(next ? next.at : Infinity, S.trip.arrive) };
+  ff = { target: nextInterrupt(S.trip, true) };
   updateTravelBar();
+}
+// the next moment the voyage stops for the player: an event, a port of call or the noon card
+function nextInterrupt(t, skipRoutine) {
+  const ev = t.events.find(e => !e.done), st = (t.stops || []).find(x => !x.done);
+  let m = Math.min(ev ? ev.at : Infinity, st ? st.at : Infinity, t.arrive);
+  if (t.noon != null && t.noon < t.arrive - 8 * H && !(skipRoutine && S.routine && S.routine[t.mode])) m = Math.min(m, t.noon);
+  return m;
 }
 function travelTick(dt) {
   const t = S.trip; if (!t) return;
   const rate = (ff ? 8 * H : 4 * 60000) * DEBUG_SPEED; // fast: 8 game hours per second; walking: 4 game minutes per second
-  let nc = S.clock + dt * rate; const next = t.events.find(e => !e.done);
-  if (next && nc >= next.at) { nc = next.at; S.clock = nc; ff = null; fireTripEvent(next); return; }
+  let nc = S.clock + dt * rate; const next = t.events.find(e => !e.done), st = (t.stops || []).find(x => !x.done);
+  if (t.noon != null && t.noon < S.clock - 0.5 * H) t.noon = noonAfter(t, S.clock); // slept or went ashore through noon: wait for tomorrow's
+  const due = [];
+  if (next) due.push([next.at, () => fireTripEvent(next)]);
+  if (st) due.push([st.at, () => fireStop(st)]);
+  if (t.noon != null && t.noon < t.arrive - 8 * H) due.push([t.noon, () => fireNoon()]);
+  due.sort((a, b) => a[0] - b[0]);
+  if (due.length && nc >= due[0][0] && due[0][0] < t.arrive) { S.clock = Math.max(S.clock, due[0][0]); const keep = ff; ff = null; if (due[0][1]() === 'keep' && keep) ff = keep; return; }
   if (nc >= t.arrive) { S.clock = t.arrive; ff = null; arrive(); return; }
   if (ff && nc >= ff.target) ff = null;
   S.clock = nc;
@@ -458,6 +484,108 @@ function fireTripEvent(ev) {
   if (ev.id === '_sierra') return sierraEvent();
   const E = EVENTS.find(e => e.id === ev.id); if (!E) return;
   choiceModal(E.title, E.text, E.choices, { kicker: S.trip.mode === 'ship' ? 'At sea' : 'On the line', src: E.src, after: () => { updateTravelBar(); } });
+}
+// ---------- the daily noon card ----------
+// Bly checked the ship's noon run every day on the Pacific (ch. XVI). The card shows the day's run and asks how to spend the day.
+// Miles are computed: great-circle distance between the ports, times a route factor, spread over the leg's running time.
+const NOON_LABEL = { write: 'Write up notes', rest: 'Rest', mix: 'Mix with passengers', sport: 'Deck games and concerts', sleep: 'Sleep', talk: 'Talk with passengers', steno: 'Dictate to the stenographer' };
+function noonAfter(t, utc) { const tz = tripTZ(t, utc); const loc = utc + tz * H; let n = Math.floor(loc / (24 * H)) * 24 * H + 12 * H; if (n <= loc) n += 24 * H; return n - tz * H; }
+function legMiles(t) {
+  const a = NODES[t.from], b = NODES[t.to], r = Math.PI / 180;
+  const c = Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
+  const gc = Math.acos(Math.max(-1, Math.min(1, c))) * 3440; // nautical miles
+  return t.mode === 'ship' ? gc * 1.08 : gc * 1.151 * 1.3; // ships: nautical miles by the sea road; rail: statute miles by the line (route factors are estimates)
+}
+function noonOptions(t) {
+  const L = legById(t.leg);
+  if (t.mode === 'ship') return ['write', 'rest', 'mix', 'sport'];
+  return /special/.test(L.id) ? ['steno', 'write', 'sleep', 'talk'] : ['write', 'sleep', 'talk'];
+}
+function noonAct(key) {
+  const t = S.trip, L = legById(t.leg); const ship = t.mode === 'ship';
+  const better = (n) => { const unf = S.stories.filter(x => !x.filed && x.q < 4).sort((a, b) => b.q - a.q).slice(0, n); unf.forEach(x => x.q++); return unf; };
+  if (key === 'write') { const u = better(1); if (u.length) return { text: `You work up your notes on "${u[0].t}". It reads better now.`, fx: { health: -1 } }; return { text: 'You fill pages with sketches of the people aboard.', fx: { health: -1, story: [ship ? `Sketches from the ${L.carrier}` : `Notes from the ${L.carrier}`, 1] } }; }
+  if (key === 'steno') { const u = better(2); return { text: u.length ? `You dictate until 4 a.m. and the stenographer keeps up. ${u.map(x => '"' + x.t + '"').join(' and ')} improve.` : 'You dictate until 4 a.m. The stenographer fills a notebook.', fx: { health: -4, read: 1, story: u.length ? null : ['Dictated on the special', 2] } }; }
+  if (key === 'rest' || key === 'sleep') return { text: ship ? 'You spend the day in a deck chair with a rug over your knees.' : 'You sleep through the morning with the blind down.', fx: { health: hasItem('gown') ? 8 : 6 } };
+  if (key === 'sport') return rand() < 0.35 ? { text: 'You keep score at the cricket and stay for the evening concert.', fx: { health: 3, story: ['Cricket and quoits on deck', 1] } } : { text: 'Quoits in the morning, songs in the evening.', fx: { health: 3 } };
+  // mix / talk: a passenger's story you have not heard yet
+  const pool = ship ? ['Talk at the captain\'s table', 'Stories from the smoking room', 'A fellow passenger\'s tale', 'Gossip on the promenade deck'] : ['Talk in the smoking car', 'A drummer\'s stories', 'A fellow traveler\'s tale'];
+  const fresh = pool.find(x => !S.stories.find(y => y.t === x));
+  if (fresh && rand() < 0.55) return { text: 'Someone tells you a story worth printing.', fx: { read: 1, story: [fresh, 2] } };
+  return { text: 'Pleasant company, but nothing you can print.', fx: { health: 1 } };
+}
+function fireNoon() {
+  const t = S.trip, L = legById(t.leg); S.routine = S.routine || {};
+  const total = legMiles(t), durH = (t.arrive - t.dep) / H; const sinceH = Math.min(24, (S.clock - t.dep) / H);
+  const r = seeded('noon' + t.leg + Math.round(S.clock / H)); const run = Math.round(total / durH * sinceH * (0.94 + r * 0.12));
+  const togo = Math.max(0, Math.round(total * (1 - (S.clock - t.dep) / (t.arrive - t.dep)))); const day = Math.floor((S.clock - t.dep) / (24 * H)) + 1;
+  t.noon = noonAfter(t, S.clock + H);
+  const head = t.mode === 'ship' ? `Noon run: ${run} miles` : `Noon, day ${day} on the line`;
+  const rk = S.routine[t.mode];
+  if (rk && noonOptions(t).includes(rk)) { const res = noonAct(rk); const out = applyFx(res.fx); toast(`${head}. ${NOON_LABEL[rk]}: ${out.join(', ') || res.text}`); updateHUD(); save(); return 'keep'; }
+  const text = t.mode === 'ship' ? `The officer posts the day's run by the companionway: ${run} miles since yesterday noon, about ${togo} to go to ${NODES[t.to].name}. How will you spend the day?` : `The conductor says you made ${run} miles since yesterday noon, about ${togo} to go to ${NODES[t.to].name}. How will you spend the day?`;
+  const md = choiceModal(head, text, noonOptions(t).map(k => ({ label: NOON_LABEL[k], run: () => { const keep = md.card.querySelector('#keepday'); if (keep && keep.checked) S.routine[t.mode] = k; return noonAct(k); } })),
+    { kicker: (t.mode === 'ship' ? 'At sea' : 'On the line') + ', day ' + day, src: t.mode === 'ship' ? 'Bly checked the noon run daily (ch. XVI); miles computed from distance and schedule' : 'Miles computed from distance and schedule', after: () => updateTravelBar() });
+  const lab = el('label', 'keepday', `<input type="checkbox" id="keepday"> Make this my daily routine ${t.mode === 'ship' ? 'at sea' : 'on trains'} (cancel from the travel bar)`);
+  md.card.querySelector('.choices').before(lab);
+}
+
+// ---------- stops inside a leg ----------
+let shore = null; // { id, sails, warned, missed } while the player walks a port of call
+function fireStop(st) {
+  st.done = true; const t = S.trip, L = legById(t.leg); const def = (STOPS[t.leg] || []).find(x => x.id === st.id) || {}; const info = STOP_INFO[st.id];
+  if (!info) return;
+  if (def.kind !== 'shore') { choiceModal(info.title, info.text, info.choices, { kicker: info.kicker, src: info.src, after: () => updateTravelBar() }); return; }
+  const n = NODES[st.id]; const sails = st.at + def.stay * H;
+  const text = `${def.text} The ship sails at ${fmtTime(sails, n.tz)} local time, ${fmtDur(sails - S.clock)} from now, and she will not wait.`;
+  let go = false;
+  choiceModal(`${n.name}: ${fmtDur(sails - S.clock)} in port`, text, [
+    { label: 'Go ashore', run: () => { go = true; return { text: `Be back at the gangway by ${fmtTime(sails, n.tz)}. Listen for the whistle.` }; } },
+    { label: 'Stay aboard and rest', fx: { health: 4 } },
+    { label: 'Stay aboard and write', run: () => noonAct('write') },
+  ], { kicker: 'Port of call', src: def.src, after: () => { if (go) enterShore(st, sails); else { S.clock = Math.max(S.clock, sails); updateTravelBar(); } } });
+}
+function enterShore(st, sails) {
+  const t = S.trip, L = legById(t.leg), info = STOP_INFO[st.id], n = NODES[st.id];
+  shore = { id: st.id, sails, warned: 0, missed: false };
+  t.events.filter(e => !e.done && e.at < sails + 10 * 60000).forEach((e, i) => { e.at = sails + (10 + i) * 60000; }); // nothing happens aboard while you are ashore
+  W3.stop(); const p = localParts(S.clock, n.tz);
+  setView('port3d');
+  W3.buildPort(st.id, { venues: info.venues.map(v => ({ key: v.key, sign: v.sign, label: v.label })), ship: L.carrier, station: false, hour: p.h + p.mi / 60, rain: 0, snow: false,
+    boardLabel: 'Gangway: back aboard', people: [{ key: 'shore_boat', label: 'A boatman' }, { key: 'shore_local', label: 'A local' }] });
+  $('#portbar').innerHTML = `<span id="shoretxt"></span><button id="toboard">Back aboard (M)</button>`;
+  $('#toboard').onclick = () => shoreReboard(); shoreBar(); logEv(`Went ashore at ${n.name}`);
+}
+function shoreBar() {
+  const el2 = $('#shoretxt'); if (!el2 || !shore) return; const n = NODES[shore.id]; const left = shore.sails - S.clock;
+  el2.innerHTML = `${esc(n.name)}: <b>all aboard at ${fmtTime(shore.sails, n.tz)}</b> (${left > 0 ? fmtDur(left) : 'now'}). Walk with WASD, press <b>E</b> at a red marker.`;
+  el2.classList.toggle('urgent', left < 30 * 60000);
+}
+function shoreTick() {
+  const left = shore.sails - S.clock;
+  if (shore.warned < 1 && left < 30 * 60000) { shore.warned = 1; toast('The ship\'s whistle: all aboard in thirty minutes.'); }
+  if (shore.warned < 2 && left < 10 * 60000) { shore.warned = 2; toast('Two blasts on the whistle: ten minutes. The boatmen are calling.'); }
+  if (!shore.missed && left < -5 * 60000) { shore.missed = true; shoreMissed(); }
+}
+function shoreVenue(v) {
+  const info = STOP_INFO[shore.id], n = NODES[shore.id]; const k = v.key; const sv = info.venues.find(x => x.key === k);
+  const until = () => `The ship sails at ${fmtTime(shore.sails, n.tz)}; it is now ${fmtTime(S.clock, n.tz)}.`;
+  if (k === 'board') return shoreReboard();
+  if (k === 'shore_sight') return choiceModal(sv.title, sv.text + ' ' + until(), sv.choices.map(c => Object.assign({}, c, { run: () => { S.clock += c.hours * H; } })).concat([{ label: 'Not now', fx: {} }]), { kicker: n.name, src: sv.src });
+  if (k === 'shore_cafe') return choiceModal(sv.label, 'Coffee, a newspaper a few days old, and a chair that stays still. ' + until(), [{ label: 'Coffee and the papers (30 m)', fx: { health: 3, gbp: -0.05 }, run: () => { S.clock += 0.5 * H; } }, { label: 'Not now', fx: {} }], { kicker: n.name });
+  if (k === 'shore_boat') return choiceModal('A boatman', 'He will row you out to the ship for a shilling, whenever you like. ' + until(), [{ label: 'Row me out now', fx: { gbp: -0.05 }, run: () => { shore.boat = true; } }, { label: 'Later', fx: {} }], { kicker: n.name, after: () => { if (shore && shore.boat) shoreReboard(); } });
+  if (k === 'shore_local') return choiceModal('A local', 'He points you up the hill to the sights and tells you the steamers always leave on time. "Listen for the whistle," he says.', [{ label: 'Thank him', fx: {} }], { kicker: n.name });
+}
+function shoreReboard() {
+  if (!shore) return; const n = NODES[shore.id]; logEv(`Back aboard at ${n.name}`); shore = null; W3.stop(); enterTravelScene();
+  toast(`Back aboard. The ship sails from ${n.name} on time.`);
+}
+function shoreMissed() {
+  const n = NODES[shore.id], L = legById(S.trip.leg); W3.stop();
+  choiceModal('The ship has sailed', `You reach the water at ${fmtTime(S.clock, n.tz)} and see the ${L.carrier} standing out to sea.`, [
+    { label: 'Hire a boat and chase her (£2)', roll: { p: 0.6, ok: { text: 'Four oarsmen catch her in the roads. A rope ladder comes down, and the passengers cheer you aboard.', fx: { gbp: -2, health: -4, read: 1, story: [`Chasing the steamer out of ${n.name}`, 2] } }, bad: { text: 'She outruns the boat. You follow by the next mail steamer and lose most of two days.', fx: { gbp: -2, hours: 40 } } } },
+    { label: 'Wire ahead and follow by the next steamer', fx: { gbp: -0.5, hours: 40 } },
+  ], { kicker: n.name, src: 'Boat fare, odds and delay are design estimates', after: () => { shore = null; enterTravelScene(); } });
 }
 function sierraEvent() {
   choiceModal('The Sierra is shut', 'Blizzards, avalanches and derailments have closed the mountain line for days. Bly\'s special went south around the blockade, via the Mojave and Arizona.', [
@@ -535,6 +663,8 @@ function helpPanel() {
   <li><b>The sailing board</b> lists every real departure from your port, with fares, travel time ranges and risks. Book one, then go aboard.</li>
   <li><b>Ports</b> can be walked in 3D: WASD or arrows to move, mouse to look (click to lock the pointer, Esc to free it), Shift to hurry, <b>E</b> at a red marker.</li>
   <li><b>At sea or on the line</b>, use Steam ahead to skip forward. Events stop the clock and ask for a decision.</li>
+  <li><b>Each day at noon</b> on a long leg, the noon card posts the day's run and asks how you spend the day: write, rest or mix with the passengers. Tick the box to make a choice your routine; the travel bar shows it, and a click cancels it.</li>
+  <li><b>Ports of call</b>: the P&O mail steamer calls at Gibraltar and Malta. Go ashore and walk the town, but be back at the gangway before she sails. Trains halt at junctions such as Ogden and Winnipeg.</li>
   <li><b>Telegraph</b> your stories home. Readership opens doors; cables cost money by the word.</li>
   <li><b>The pledge</b> meter falls when you charter trains or bribe your way through. Rival papers notice.</li>
   <li><b>Money</b>: English gold and notes work everywhere. American money loses value in the East. The World's letter of credit pays fares.</li>
@@ -547,7 +677,8 @@ function toggleQuality() { W3.setQuality(W3.quality() === 'low' ? 'high' : 'low'
 // ---------- frame and resume ----------
 function frame(dt) {
   if (paused || !S) return;
-  if (view === 'port3d') { S.clock += dt * timeScalePort * 1000; if (S.ticket && S.ticket.leg && S.clock > S.ticket.utc + 5 * 60000) { W3.stop(); setView('map'); renderBoard(); checkTicketMissed(); return; } }
+  if (view === 'port3d' && shore) { S.clock += dt * timeScalePort * 1000; shoreTick(); }
+  else if (view === 'port3d') { S.clock += dt * timeScalePort * 1000; if (S.ticket && S.ticket.leg && S.clock > S.ticket.utc + 5 * 60000) { W3.stop(); setView('map'); renderBoard(); checkTicketMissed(); return; } }
   if (view === 'travel' || view === 'chart') travelTick(dt);
   hudTimer += dt; lightTimer += dt;
   if (hudTimer > 0.25) { hudTimer = 0; updateHUD(); if (view === 'chart') drawMap($('#mapcv')); }
@@ -569,10 +700,10 @@ function boot() {
   W3.init($('#view3d'));
   W3.onFrame(frame);
   W3.onNear(v => { const p = $('#prompt'); if (v && (view === 'port3d' || view === 'travel')) { p.hidden = false; p.innerHTML = `<b>E</b> ${esc(v.label)}`; } else p.hidden = true; });
-  W3.onInteract(v => { if (view === 'travel' && v.key === 'saloon') { W3.buildSaloon({ carrier: legById(S.trip.leg).carrier, sea: 0.2 }); return; } if (view === 'travel' && v.key === 'deckdoor') { enterTravelScene(); return; } if (view === 'travel' && v.key === 'cabin') { W3.buildCabin({ sea: 0.25 }); return; } if (view === 'travel' && v.key === 'rest') { S.health = Math.min(100, S.health + (hasItem('gown') ? 12 : 8)); S.clock = Math.min(S.trip.arrive - 60000, S.clock + 4 * H); const nx = S.trip.events.find(e => !e.done); if (nx && S.clock > nx.at) S.clock = nx.at - 60000; toast('You rest four hours in your berth.'); updateHUD(); return; } if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
+  W3.onInteract(v => { if (view === 'travel' && v.key === 'saloon') { W3.buildSaloon({ carrier: legById(S.trip.leg).carrier, sea: 0.2 }); return; } if (view === 'travel' && v.key === 'deckdoor') { enterTravelScene(); return; } if (view === 'travel' && v.key === 'cabin') { W3.buildCabin({ sea: 0.25 }); return; } if (view === 'travel' && v.key === 'rest') { S.health = Math.min(100, S.health + (hasItem('gown') ? 12 : 8)); S.clock = Math.min(S.trip.arrive - 60000, S.clock + 4 * H); const nx = nextInterrupt(S.trip); if (S.clock > nx) S.clock = nx - 60000; toast('You rest four hours in your berth.'); updateHUD(); return; } if (view === 'travel' && v.key.startsWith('npc')) return npcTalk(v); if (view === 'port3d') onVenue(v); });
   $('#prompt').addEventListener('click', () => W3.interactNear());
   $('#b-map').onclick = toggleChart; $('#b-bag').onclick = bagPanel; $('#b-file').onclick = telegraphOffice; $('#b-help').onclick = helpPanel;
-  $('#tb-ff').onclick = toggleFF; $('#tb-chart').onclick = toggleChart;
+  $('#tb-ff').onclick = toggleFF; $('#tb-chart').onclick = toggleChart; $('#tb-rt').onclick = () => { if (S.trip && S.routine) { delete S.routine[S.trip.mode]; toast('Daily routine cancelled. The noon card will ask again.'); updateTravelBar(); save(); } };
   window.addEventListener('keydown', e => {
     if (!S || view === 'title' || view === 'pack' || view === 'end') return;
     if (!$('#modal').hidden) { if (e.code === 'Escape') { const c = $('#modal [data-close]'); if (c) c.click(); } return; }
@@ -581,7 +712,7 @@ function boot() {
     if (e.code === 'Space' && (view === 'travel' || view === 'chart')) { e.preventDefault(); toggleFF(); }
   });
   window.addEventListener('resize', () => { if (view === 'map' || view === 'chart') drawMap($('#mapcv')); });
-  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), police: () => W3.debugPolice(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)), summit: () => W3.toSummit(), descend: () => W3.fromSummit(), venue: (k) => onVenue({ key: k }) };
+  window.__bly = { get S() { return S; }, get view() { return view; }, allDepartures, book, goAboard, toggleFF, enterPort3D, leavePort3D, renderBoard, legById, speed(x) { DEBUG_SPEED = x; }, noon: () => fireNoon(), trip: (id, utc) => { const L = legById(id); S.node = L.from; S.ticket = null; if (utc) S.clock = utc; startTrip(L, S.clock); }, stopNow: () => { const st = S.trip && (S.trip.stops || []).find(x => !x.done); if (st) { S.clock = st.at; fireStop(st); } }, get shore() { return shore; }, cam: (...a) => W3.debugCam(...a), lineup: (f) => W3.debugLineup(f), nan: () => W3.debugNaN(), info: () => W3.debugInfo(), quality: (q) => W3.setQuality(q), pick: (x, y) => W3.debugPick(x, y), porters: () => W3.debugPorters(), police: () => W3.debugPolice(), office: (k) => enterOffice(k, { x: 0, z: 16 }), saloon: () => W3.buildSaloon({ carrier: 'P&O', sea: 0.2 }), cabin: () => W3.buildCabin({ sea: 0.2 }), rain(x) { DEBUG_RAIN = x; }, snow(x) { DEBUG_SNOW = x; }, ship(c) { DEBUG_SHIP = c; }, storm: (o) => W3.buildDeck(Object.assign({ carrier: 'O&O', sea: 0.8, storm: true, hour: 15, funnels: 1, people: [] }, o)), train: (o) => W3.buildTrain(Object.assign({ carrier: 'x', hour: 11, speed: 18 }, o)), summit: () => W3.toSummit(), descend: () => W3.fromSummit(), venue: (k) => onVenue({ key: k }) };
   showTitle();
 }
 boot();

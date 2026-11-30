@@ -179,3 +179,25 @@ Main source: Karl Baedeker, *Egypt, Part First: Lower Egypt*, 2nd ed. (Leipsic, 
 - Cairo: mashrabiya bays on the houses; the Citadel on its spur of the Mokattam; the Alabaster Mosque's lead domes and two slender Ottoman minarets. Alexandria: Pompey's Pillar on its hill; the fort on the Pharos point.
 
 Design choices (no source): walking on the plateau runs 2.4 times faster to keep the distances playable; Mena House sits about 650 m north-west of the Great Pyramid; Cairo on the Giza horizon is drawn larger than its true size so it reads from the summit.
+
+## Life aboard: noon card, ports of call, place events
+
+Source text: Nellie Bly, *Around the World in Seventy-Two Days* (1890), UPenn Digital Library edition, https://digital.library.upenn.edu/women/bly/world/world.html (fetched).
+
+| Feature | What the game uses | Source |
+| --- | --- | --- |
+| Noon card | Bly checked the ship's posted run every day on the Pacific | Bly, ch. XVI |
+| Event `deckchair` | No deck stewards; passengers fought for chairs under the awnings | Bly, ch. VI |
+| Event `seconddinner` | Brindisi passengers dined second, after the London passengers; a seating row | Bly, ch. VI |
+| Event `searchlight` | Electric light at the bow, swung bank to bank at night in the canal | Bly, ch. VII |
+| Stop `ismailia` | The ship anchored at Ismailia for passengers; the Khedive's palace in a green forest | Bly, ch. VII |
+| Event `concert` | Cricket on deck; concerts on the second-class deck | Bly, ch. VII-X |
+| Event `malaccafog` | Damp, foggy weather in the Straits of Malacca | Bly, ch. X |
+| Event `floodedcabin` | Flooded cabin in the monsoon; a passenger broke his nose | Bly, ch. XI |
+| Events `newyear`, `monkeybite` | New Year's Eve games, punch, champagne and oysters; the monkey bit the stewardess | Bly, ch. XIV |
+| Event `walter` | The steward Walter's bottle trick, hidden egg and mustard mishap | Bly, ch. XVI |
+| Stop `merced`; events `dodgecity`, `kansascity`, `joliet`; stop `logansport` | Band and the newsboy's tray at Merced; resolutions from the mayor of Dodge City; the stop outside Kansas City limits to save half an hour; the Chicago Press Club at Joliet and breakfast at Kinsley's; dinner watched through the windows at Logansport | Bly, ch. XVII |
+
+General knowledge, no source fetched: Gibraltar and Malta as P&O calls on the London-Brindisi mail route and the homeward run; Ogden as the Central Pacific/Union Pacific junction; Winnipeg as a Canadian Pacific division point; the Great Siege galleries at Gibraltar (1782-83); St John's church of the Knights and the Upper Barrakka in Valletta; the shapes of the Rock and the Valletta bastions in 3D (the Valletta dome is a generic church dome, an inference).
+
+Design estimates (no source): every stop's position along the leg and its hours in port; the miles on the noon card (great-circle distance times a route factor of 1.08 at sea and 1.3 by rail, spread over the game's running time for the leg); event positions on the special by rail distance; the fog delay; the boat fare, odds and 40-hour delay for a missed ship; the time costs of shore sights; the passenger-story titles; the strength and readership effects of every choice. The ship lies at the quay in Gibraltar and Malta for play; in 1889 most calls there were made at anchor, with launches and boats ashore (inference).

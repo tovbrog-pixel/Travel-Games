@@ -15,6 +15,9 @@ const NODES = {
   paris:       { name: 'Paris', lat: 48.86, lon: 2.35, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
   havre:       { name: 'Havre', lat: 49.49, lon: 0.10, tz: 0.15, style: 'french', cur: 'frf', cable: 0.055, region: 'europe' },
   brindisi:    { name: 'Brindisi', lat: 40.64, lon: 17.94, tz: 1, style: 'italian', cur: 'lira', cable: 0.065, region: 'europe' },
+  // ports of call inside a leg: these appear only as shore visits, never on the chart (the chart draws nodes from LEGS)
+  gibraltar:   { name: 'Gibraltar', lat: 36.14, lon: -5.35, tz: 0, style: 'italian', cur: 'gbp', cable: 0.05, region: 'europe', stopOnly: true },
+  malta:       { name: 'Valletta, Malta', lat: 35.90, lon: 14.51, tz: 1, style: 'italian', cur: 'gbp', cable: 0.06, region: 'europe', stopOnly: true },
   portsaid:    { name: 'Port Said', lat: 31.26, lon: 32.30, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
   suez:        { name: 'Suez', lat: 29.97, lon: 32.55, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
   alexandria:  { name: 'Alexandria', lat: 31.20, lon: 29.92, tz: 2, style: 'portsaid', cur: 'gbp', cable: 0.13, region: 'egypt' },
@@ -364,4 +367,34 @@ const MARKET = {
   paris: [['Exposition guidebook', 0.1, 'guidebook']],
   penang: [['Photograph proof', 0.15, 'photo']],
   hongkong: [['Silk fan', 0.4, 'fan']],
+};
+
+// ----- Stops inside a leg -----
+// at: fraction of the leg's running time when the stop begins. stay: hours in port.
+// The fractions follow sailing distance; the stay hours are design estimates.
+// kind 'shore': the player may walk ashore in 3D and must be back before the ship sails.
+// kind 'card': a short halt played as a single choice.
+const STOPS = {
+  ldnsea: [
+    { id: 'gibraltar', kind: 'shore', at: 0.43, stay: 4, src: 'P&O mail route London-Gibraltar-Malta-Brindisi (leg source); stay is a design estimate',
+      text: 'The steamer anchors under the Rock to coal and land the mails. A launch runs passengers to the Waterport.' },
+    { id: 'malta', kind: 'shore', at: 0.83, stay: 6, src: 'P&O mail route London-Gibraltar-Malta-Brindisi (leg source); stay is a design estimate',
+      text: 'The steamer enters the Grand Harbour between the forts and moors to coal. Boatmen crowd the ladder.' },
+  ],
+  w_brit5: [
+    { id: 'malta', kind: 'shore', at: 0.17, stay: 6, src: 'P&O homeward route via Malta and Gibraltar (general knowledge); stay is a design estimate',
+      text: 'The Britannia enters the Grand Harbour between the forts and moors to coal. Boatmen crowd the ladder.' },
+    { id: 'gibraltar', kind: 'shore', at: 0.57, stay: 4, src: 'P&O homeward route via Malta and Gibraltar (general knowledge); stay is a design estimate',
+      text: 'The Britannia anchors under the Rock to coal and land the mails. A launch runs passengers to the Waterport.' },
+  ],
+  canal: [{ id: 'ismailia', kind: 'card', at: 0.45, stay: 1 }],
+  canal2: [{ id: 'ismailia', kind: 'card', at: 0.45, stay: 1 }],
+  w_brit3: [{ id: 'ismailia', kind: 'card', at: 0.55, stay: 1 }],
+  overland: [{ id: 'ogden', kind: 'card', at: 0.42, stay: 1 }],
+  w_fastmail: [{ id: 'ogden', kind: 'card', at: 0.66, stay: 1 }],
+  cprail: [{ id: 'winnipeg', kind: 'card', at: 0.62, stay: 0.75 }],
+  w_cprail: [{ id: 'winnipeg', kind: 'card', at: 0.38, stay: 0.75 }],
+  santafe: [{ id: 'merced', kind: 'card', at: 0.05, stay: 0.25 }],
+  special: [{ id: 'merced', kind: 'card', at: 0.05, stay: 0.25 }],
+  pennsy: [{ id: 'logansport', kind: 'card', at: 0.3, stay: 0.5 }],
 };
