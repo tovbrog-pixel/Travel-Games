@@ -109,3 +109,27 @@ No game data changed. Period details, all general knowledge with no source fetch
 - Winter snow in New York, Chicago and Montreal.
 
 Design choices (no source): how often New York and Chicago get snow on a winter visit (half of six-hour windows), the timing of the made-up berths (9 p.m. to 6 a.m.), lit-window interiors, shop light spill, sun shafts, and the night-sky effects.
+
+## Ship hulls (separate profiles, fetched sources)
+
+Each ship class has its own hull in `PROFILES` (src/05-world3d.js). Port lengths are about 0.8 of the real length so every ship fits the quay; the deck scene keeps one walkable length for all ships.
+
+| Profile | Ships | Built from | Source |
+| --- | --- | --- | --- |
+| augusta | Augusta Victoria (HAPAG, 1889) | 140.5 x 16.9 m, straight stem, 3 funnels, 3 masts | [gottschfamily.net](https://gottschfamily.net/steamer.html); [GG Archives](https://www.ggarchives.com/OceanTravel/ImmigrantShips/AugusteVictoria.html) |
+| jubilee | Victoria (1887), Britannia (1887), P&O Jubilee class | 465 ft x 52 ft; steel screw four-mast barque; Britannia photographed with three yards on fore and main | [SA Maritime Museum](https://passengers.history.sa.gov.au/node/921673); [Wikipedia, SS Britannia (1887)](https://www.wikipedia.org/wiki/SS_Britannia_(1887)); [RMG negative](https://www.rmg.co.uk/collections/objects/rmgc-object-941311) |
+| oriental | Oriental (P&O, 1889) | 410.5 x 48 ft, three-mast steamer | [SA Maritime Museum](https://passengers.history.sa.gov.au/node/933193) |
+| oceanic | Oceanic (White Star, chartered to O&O) | 420 x 41 ft, one short funnel, four masts carrying sail; buff funnel with black top | [Wikipedia, SS Oceanic (1870)](https://en.wikipedia.org/wiki/SS_Oceanic_(1870)); [theyard.info](https://www.theyard.info/ships/ships.asp?entryid=73); [Wikipedia, White Star Line](https://Www.wikipedia.org/wiki/White_Star_Line) |
+| abyssinia | Abyssinia and the Canadian Pacific Pacific steamers | 363 x 42 ft, one funnel, three masts, barque-rigged (Parthia trio) | [Ocean Liners Magazine](https://oceanlinersmagazine.com/2020/12/18/abyssinia-rescue/); [Wikipedia, SS Parthia](https://EN.wikipedia.com/wiki/SS_Parthia_(1870)) |
+| bothnia | Bothnia (Cunard, 1874) | 422 x 42 ft, barque-rigged on three masts | [Wikipedia, SS Bothnia](https://Www.wikipedia.org/wiki/SS_Bothnia) |
+| ems | Ems (NDL, 1884) | 430 x 47 ft, four masts, two funnels; sister Eider had yards on the foremast | [GG Archives](https://www.ggarchives.com/OT/Ships/Ems.html); [GG Archives, Eider](https://www.ggarchives.com/OceanTravel/ImmigrantShips/Eider.html) |
+| preussen | Preussen (NDL steamer, 1886) | 388.4 x 45 ft, steel screw steam brig | [SA Maritime Museum](https://passengers.history.sa.gov.au/node/934271) |
+| bourgogne | La Bourgogne and the French Line steamer | 495 x 52 ft, four masts, two small funnels | [GG Archives](https://www.ggarchives.com/OceanTravel/ImmigrantShips/LaBourgogne.html); [shippingtandy.com](https://shippingtandy.com/?p=19100) |
+
+Estimates and inferences (no source fetched): funnel counts for the Jubilee class (2), Oriental (1), Bothnia (1) and Preussen (1); the yard counts on Augusta Victoria, Oriental, Oceanic and Ems beyond what the sources state; clipper bows on the Jubilee class, Oceanic, Abyssinia and Bothnia (Oceanic's "knife-like prow" is the only sourced bow); the Cunard express steamer drawn as Etruria with two funnels and three masts (general knowledge); and the Thames, P&O mail, Bombay and China steamers, British India and Austrian Lloyd steamers, and coasters, all drawn as generic types.
+
+### Passes 71-100 (scenery, design choices)
+
+No game data changed. General knowledge, no source fetched: coaling by basket from lighters at Port Said, Aden, Colombo and Singapore; boys diving for coins thrown from ships at Aden and Port Said; deck quoits and shuffleboard on liners; dolphins and flying fish in warm seas; tea chests and casks on the quays; telegraph wires along streets; lamplighters at dusk; London police helmets; Sikh police in Hong Kong and the Straits; newsboys in Western cities; minarets, church spires, the dagoba, Chinese temple halls, pagodas and torii as skyline types; station name boards and enamel signs. The chart's night shading uses a standard approximation of the sun's declination and hour angle.
+
+Design choices (no source): the painted advertisement wording, the shop signboard texts, the wall map's simplified coastlines, the exact placement and number of crowds, police, newsboys and vehicles, and all light, haze, fog and rainbow effects.
